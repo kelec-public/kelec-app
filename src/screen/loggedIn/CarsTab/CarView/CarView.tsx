@@ -23,7 +23,7 @@ import { useCarProfile } from "../../../../packages/kelec-car-page/services/useC
 import { useCarData } from "../../../../packages/kelec-car-page/services/useCarData";
 import CarViewHeader from "../../../../packages/kelec-car-page/views/CarViewHeader";
 import SoftErrorBanner from "../../../../packages/kelec-car-page/views/SoftErrorBanner";
-import { retrofitConnectedStatus, retrofitRegistrationCountry } from "../../../../packages/kelec-garage";
+import { refreshConnectedStatus, retrofitRegistrationCountry } from "../../../../packages/kelec-garage";
 import { usePreferences } from "../../../../packages/kelec-preferences";
 import { syncWithAppleWatch } from "../../../../packages/kelec-settings/services/appleWatchSync";
 
@@ -57,10 +57,10 @@ function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: Car
     const { sync: syncHvac } = useHvac();
     const { sync: syncLocation, isMapVisible } = useCarLocation();
     const onNetworkLoaded = useCallback(async () => {
-        // pays d'immatriculation et connectedStatus des voitures ajoutées avant qu'on les enregistre :
-        // en tâche de fond, sans bloquer le rafraîchissement (ne rejettent jamais)
+        // en tâche de fond, sans bloquer le rafraîchissement (ne rejettent jamais) :
+        // pays d'immatriculation des voitures ajoutées avant qu'on l'enregistre, et connectedStatus (tous les 3 jours)
         retrofitRegistrationCountry(account);
-        retrofitConnectedStatus(account);
+        refreshConnectedStatus(account);
         await Promise.all([syncCharges(), syncHvac(), syncLocation()]);
     }, [syncCharges, syncHvac, syncLocation, account]);
 
