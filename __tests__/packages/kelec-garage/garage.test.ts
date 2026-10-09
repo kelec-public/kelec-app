@@ -4,7 +4,7 @@ import UserAccount from "../../../src/lib/clients/accounts/userAccount";
 import CarModel from "../../../src/lib/clients/cars/carModel";
 import { RenaultCredentials } from "../../../src/lib/clients/carMakers/renaultCredentials";
 import * as sharedPlatformsData from "../../../src/lib/storage/sharedPlatformsData";
-import { AccountRepository, CarImageRepository, GarageService, useCarImage } from "../../../src/packages/kelec-garage";
+import { AccountRepository, CarImageRepository, ConnectedStatusRepository, GarageService, useCarImage } from "../../../src/packages/kelec-garage";
 import { renderHook } from "@testing-library/react-native";
 
 const car = (vin: string, email: string) =>
@@ -115,5 +115,17 @@ describe('CarImageRepository', () => {
 
         const { result } = renderHook(() => useCarImage('VIN8'));
         expect(result.current).toBe('photo');
+    });
+});
+
+describe('ConnectedStatusRepository', () => {
+    test('enregistre le connectedStatus tel quel sous <vin>/connectedStatus', async () => {
+        const status = { connected: true, pbo: true, services: ['202'], applicableFeatures: [{ featureId: 4, status: 'ACTIVATED' }] };
+
+        expect(await ConnectedStatusRepository.get('VIN1')).toBeNull();
+        await ConnectedStatusRepository.save('VIN1', status);
+
+        expect(JSON.parse((await AsyncStorage.getItem('VIN1/connectedStatus'))!)).toEqual(status);
+        expect(await ConnectedStatusRepository.get('VIN1')).toEqual(status);
     });
 });
