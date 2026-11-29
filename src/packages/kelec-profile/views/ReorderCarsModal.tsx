@@ -34,6 +34,8 @@ type Props = {
     readonly measureImageSlots: () => Promise<(Rect | undefined)[]>;
     /** Vrai tant que les images sont dans l'écran « Modifier l'ordre » : la page compte cache les siennes. */
     readonly onImagesAwayChange: (away: boolean) => void;
+    /** Se résout quand la page compte affiche ces voitures (dans cet ordre) à leur place. */
+    readonly waitForImagesShown: (vins: string[]) => Promise<void>;
     readonly onClose: () => void;
     readonly onConfirm: (vins: string[]) => void;
 }
@@ -72,7 +74,7 @@ function ReorderCarsModal(props: Props): React.JSX.Element {
     );
 }
 
-function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChange, onClose, onConfirm, onHidden }: ContentProps): React.JSX.Element {
+function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChange, waitForImagesShown, onClose, onConfirm, onHidden }: ContentProps): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
     const theme = useTheme();
     const { languageHandler } = useContext(MainContext);
@@ -179,11 +181,15 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
                 : [];
             return Promise.all([
                 new Promise<void>(resolve => timing(reveal, 0).start(() => resolve())),
-                flight.fly(flights, value => timing(value, 1)),
-            ]);
-        }).then(() => {
+                // les copies restent posées à l'arrivée, par-dessus les vraies images
+                flight.fly(flights, value => timing(value, 1), true),
+            ]).then(() => flights.length > 0);
+        }).then(async hasFlown => {
             if (!alive.current) return;
+            // les vraies images réapparaissent sous les copies, puis la modale (et ses copies) disparaît
             onImagesAwayChange(false);
+            if (hasFlown) await waitForImagesShown(confirmed.current ? controller.vins() : initialVins);
+            if (!alive.current) return;
             onHidden();
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps

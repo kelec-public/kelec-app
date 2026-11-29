@@ -143,7 +143,7 @@ test('should show the first car in large and the others in my vehicles', async (
     await waitFor(() => {
         const featured = screen.getByTestId('profileFeaturedCar');
         expect(within(featured).getByTestId('profileCarRowModel').props.children).toBe('model1');
-        expect(screen.getByText('myVehicles')).toBeDefined();
+        expect(screen.getByTestId('profileMyVehiclesTitle')).toBeDefined();
         expect(screen.getByTestId('profileViewReorderButton')).toBeDefined();
     });
 });

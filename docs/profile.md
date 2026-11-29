@@ -31,7 +31,7 @@ kelec-garage/                         (domaine partagé, importé via index.ts)
 │   ├── accountRepository.ts    load / save du compte (clés "account" + "kelecNextGen")
 │   ├── passwordVault.ts        Mots de passe dans le stockage chiffré natif (clé <vin>_password)
 │   ├── carTypeRepository.ts    Modèle technique de la voiture (<vin>/carType)
-│   ├── carImageRepository.ts   Image de la voiture : get / save (+ envoi aux widgets natifs), toImageUri
+│   ├── carImageRepository.ts   Image de la voiture : get / save (+ envoi aux widgets natifs), peek (copie en mémoire), toImageUri
 │   ├── garageService.ts        reorderCars, renameCar, deleteCar (modifie le UserAccount + enregistre)
 │   ├── session.ts              logOut : efface les identifiants du trousseau, tout le stockage local et le compte des widgets
 │   └── carLabel.ts             carLabel (« modèle · plaque », ou « modèle · VIN » sans plaque), findCar (voiture du garage par VIN)
@@ -148,7 +148,11 @@ Si un mot de passe n'y est pas encore (anciennes versions, où il était stocké
   du haut en JS (`useSafeAreaInsets` + `initialMetrics`), pas avec une `SafeAreaView` native qui l'applique parfois après la mesure
   (les images arrivaient trop haut puis sautaient). Les cadres (grande carte, grille, ligne) n'ont pas la même forme et chaque photo
   a ses proportions : on vole de la voiture **dessinée** à la voiture dessinée (`containIn`, avec les proportions lues par `Image.getSize`),
-  sinon un léger décalage apparaissait selon la voiture placée dans chaque cadre. Chaque ouverture crée un contenu neuf (`key`), même pendant une fermeture en cours. La modale est `statusBarTranslucent`
+  sinon un léger décalage apparaissait selon la voiture placée dans chaque cadre.
+  Après confirmation, une voiture qui change de place est un nouveau composant (ex. grille → grande carte) : son image est recréée.
+  Pour éviter un flash (surtout sur Android, qui décode l'image) : `CarImageRepository` garde en mémoire les photos déjà lues (`peek`,
+  utilisé par `useCarImage` au premier rendu), et les copies volantes restent posées à l'arrivée jusqu'à ce que la page compte
+  affiche ses images à leur place (`onLoad`, par « place:VIN », 1 s maximum), puis la modale disparaît. Chaque ouverture crée un contenu neuf (`key`), même pendant une fermeture en cours. La modale est `statusBarTranslucent`
   pour que ses coordonnées soient celles de la fenêtre sur Android.
   `LayoutAnimation` n'a pas été retenu : avec la nouvelle architecture, réordonner des enfants est traité comme une suppression + création (fondu), pas comme un déplacement.
 - `GarageService.moveCar` et `UserAccount.moveCar` sont remplacés par `reorderCars(vins)`.

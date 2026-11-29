@@ -3,12 +3,13 @@ import { CarImageRepository } from "../services/carImageRepository";
 
 /** Image enregistrée d'une voiture ('' tant qu'elle n'est pas chargée ou si elle n'existe pas). */
 export function useCarImage(vin: string): string {
-    const [image, setImage] = useState('');
+    // tout de suite la photo déjà lue, puis celle du stockage (qui fait foi)
+    const [image, setImage] = useState(() => CarImageRepository.peek(vin) ?? '');
 
     useEffect(() => {
         let isMounted = true;
         CarImageRepository.get(vin).then(stored => {
-            if (isMounted && stored) setImage(stored);
+            if (isMounted) setImage(stored ?? '');
         });
         return () => {
             isMounted = false;

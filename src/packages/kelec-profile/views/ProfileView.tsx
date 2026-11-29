@@ -20,6 +20,8 @@ import { measureInWindow } from '../controllers/useCarFlight';
 const BAR_MARGIN = 10;
 /** Hauteur du fondu au-dessus des boutons. */
 const FADE_HEIGHT = 50;
+/** Au-delà, l'écran « Modifier l'ordre » se ferme même si une image de la page compte n'est pas encore affichée. */
+const IMAGES_SHOWN_TIMEOUT_MS = 1000;
 
 /** Onglet « Compte » : la première voiture en grand, les autres dans « Mes véhicules », et la barre d'actions en bas. */
 function ProfileView(): React.JSX.Element {
@@ -39,6 +41,30 @@ function ProfileView(): React.JSX.Element {
     const imageSlots = useRef<(CarImageHandle | null)[]>([]);
     const measureImageSlots = useCallback(() => Promise.all(cars.map((_, index) => measureInWindow(imageSlots.current[index]))), [cars]);
     const [imagesAway, setImagesAway] = useState(false);
+
+    // images affichées, par place : « place:VIN ». À la fermeture de « Modifier l'ordre », les copies volantes
+    // restent posées jusqu'à ce que les vraies images soient affichées à leur place (sinon : un flash, surtout sur Android)
+    const shownImages = useRef(new Set<string>()).current;
+    const shownCallbacks = useRef(new Map<string, (shown: boolean) => void>()).current;
+    const onImageShown = (index: number, vin: string) => {
+        const key = `${index}:${vin}`;
+        let callback = shownCallbacks.get(key);
+        if (!callback) {
+            // fonction stable par place et par voiture : CarImage s'en sert dans un effet
+            callback = (shown: boolean) => (shown ? shownImages.add(key) : shownImages.delete(key));
+            shownCallbacks.set(key, callback);
+        }
+        return callback;
+    };
+    const waitForImagesShown = useCallback((vins: string[]) => new Promise<void>(resolve => {
+        const deadline = Date.now() + IMAGES_SHOWN_TIMEOUT_MS;
+        const check = () => {
+            const allShown = vins.every((vin, index) => shownImages.has(`${index}:${vin}`));
+            if (allShown || Date.now() > deadline) resolve();
+            else requestAnimationFrame(check);
+        };
+        check();
+    }), [shownImages]);
 
     return (
         <View
@@ -62,11 +88,12 @@ function ProfileView(): React.JSX.Element {
                             onDelete={() => controller.confirmDelete(featured)}
                             imageRef={image => { imageSlots.current[0] = image; }}
                             hideImage={imagesAway}
+                            onImageShownChange={onImageShown(0, featured.carModel.getVin())}
                         />
                     )}
                     {others.length > 0 && (
                         <>
-                            <Text style={styles.sectionTitle}>{languageHandler.getTranslation("myVehicles")}</Text>
+                            <Text testID="profileMyVehiclesTitle" style={styles.sectionTitle}>{languageHandler.getTranslation("myVehicles")}</Text>
                             <View style={styles.grid}>
                                 {others.map((car, index) => {
                                     const vin = car.carModel.getVin();
@@ -78,6 +105,7 @@ function ProfileView(): React.JSX.Element {
                                             onDelete={() => controller.confirmDelete(car)}
                                             imageRef={image => { imageSlots.current[index + 1] = image; }}
                                             hideImage={imagesAway}
+                                            onImageShownChange={onImageShown(index + 1, vin)}
                                         />
                                     );
                                 })}
@@ -107,6 +135,7 @@ function ProfileView(): React.JSX.Element {
                 cars={cars}
                 visible={controller.isReordering}
                 measureImageSlots={measureImageSlots}
+                waitForImagesShown={waitForImagesShown}
                 onImagesAwayChange={setImagesAway}
                 onClose={controller.closeReorder}
                 onConfirm={controller.saveOrder}

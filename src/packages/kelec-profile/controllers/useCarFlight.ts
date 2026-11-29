@@ -32,15 +32,21 @@ export function useCarFlight(base: { width: number; height: number }) {
     const progress = useRef(new Animated.Value(0)).current;
     const [flights, setFlights] = useState<Flight[]>([]);
 
-    const fly = useCallback((next: Flight[], animation: (value: Animated.Value) => Animated.CompositeAnimation) =>
+    /**
+     * Lance le vol. Les copies volantes disparaissent à l'arrivée, sauf avec `keepAtEnd` : elles restent posées
+     * à l'arrivée (ex. le temps que les vraies images de la page compte soient affichées), jusqu'à `land()`.
+     */
+    const fly = useCallback((next: Flight[], animation: (value: Animated.Value) => Animated.CompositeAnimation, keepAtEnd = false) =>
         new Promise<void>(resolve => {
             progress.setValue(0);
             setFlights(next);
             animation(progress).start(() => {
-                setFlights([]);
+                if (!keepAtEnd) setFlights([]);
                 resolve();
             });
         }), [progress]);
+
+    const land = useCallback(() => setFlights([]), []);
 
     /** Taille de l'image volante (sans agrandissement). */
     const sizeOf = (flight: Flight) => flight.aspect
@@ -64,5 +70,5 @@ export function useCarFlight(base: { width: number; height: number }) {
         };
     };
 
-    return { flights, isFlying: flights.length > 0, fly, styleOf };
+    return { flights, isFlying: flights.length > 0, fly, land, styleOf };
 }
