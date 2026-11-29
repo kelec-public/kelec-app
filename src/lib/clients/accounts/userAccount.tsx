@@ -1,4 +1,4 @@
-import Account, { MoveDirection } from "./account";
+import Account from "./account";
 
 export interface UserAccountInterface {
     cars: Account[];
@@ -15,22 +15,6 @@ class UserAccount implements UserAccountInterface {
 
     getCars(): Account[] {
         return this.cars;
-    }
-
-    moveCar = (vin: string, direction: MoveDirection) => {
-        // move the car up in the list of cars
-        const index = this.cars.findIndex(car => car.car?.getVin() === vin);
-        if (index > -1) {
-            if (direction === MoveDirection.UP) {
-                const temp = this.cars[index - 1];
-                this.cars[index - 1] = this.cars[index];
-                this.cars[index] = temp;
-            } else {
-                const temp = this.cars[index + 1];
-                this.cars[index + 1] = this.cars[index];
-                this.cars[index] = temp;
-            }
-        }
     }
 
     deleteACar = (vin: string) => {

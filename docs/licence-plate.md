@@ -1,7 +1,7 @@
 # Plaques d'immatriculation (`kelec-licence-plate`)
 
 Package de domaine partagé : il écrit une plaque selon les règles de son pays d'immatriculation.
-Utilisé par `kelec-profile` (`CarRow`) et `kelec-login` (`CarSelector`).
+Utilisé par `kelec-profile` (`CarIdentity`) et `kelec-login` (`CarSelector`).
 
 ## API
 

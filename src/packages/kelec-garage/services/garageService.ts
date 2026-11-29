@@ -1,5 +1,5 @@
 import UserAccount from "../../../lib/clients/accounts/userAccount";
-import Account, { MoveDirection } from "../../../lib/clients/accounts/account";
+import Account from "../../../lib/clients/accounts/account";
 import { RenaultCredentials } from "../../../lib/clients/carMakers/renaultCredentials";
 import { AccountRepository } from "./accountRepository";
 
@@ -29,8 +29,18 @@ export class GarageService {
         return true;
     }
 
-    async moveCar(vin: string, direction: MoveDirection): Promise<void> {
-        this.user.moveCar(vin, direction);
+    /**
+     * Range les voitures dans l'ordre des VIN donnés (la première est celle mise en avant dans l'app).
+     * Les voitures absentes de la liste gardent leur ordre relatif, après celles listées.
+     */
+    async reorderCars(vins: string[]): Promise<void> {
+        const rank = (account: Account) => {
+            const index = vins.indexOf(account.getCar()?.getVin() ?? "");
+            return index === -1 ? vins.length : index;
+        };
+        // tri stable : les voitures non listées restent dans le même ordre
+        const sorted = [...this.user.getCars()].sort((a, b) => rank(a) - rank(b));
+        this.user.getCars().splice(0, sorted.length, ...sorted);
         await this.save();
     }
 

@@ -3,6 +3,11 @@
 L'onglet « Compte » liste les voitures de l'utilisateur. Il permet de les réordonner,
 de les renommer, de les supprimer et d'en ajouter une.
 
+Il n'y a pas de « véhicule par défaut » : la **première voiture de la liste** est affichée en grand,
+les autres sont dans « Mes véhicules » (grille de deux colonnes). En bas, deux boutons flottent sur le contenu, sans panneau :
+« Ajouter un véhicule » (bouton plein) et, avec plusieurs voitures, « Modifier l'ordre » (rond, en verre sur iOS 26+).
+Un fondu de la couleur du fond, derrière eux, efface les cartes qui défilent dessous.
+
 - **`kelec-profile`** (feature) : l'écran, avec ses contrôleurs et ses vues.
 - **`kelec-garage`** (domaine partagé) : les voitures de l'utilisateur. On y trouve la persistance du compte, les mots de passe,
   le modèle technique de chaque voiture, son image, les actions sur la liste et la déconnexion.
@@ -26,8 +31,8 @@ kelec-garage/                         (domaine partagé, importé via index.ts)
 │   ├── accountRepository.ts    load / save du compte (clés "account" + "kelecNextGen")
 │   ├── passwordVault.ts        Mots de passe dans le stockage chiffré natif (clé <vin>_password)
 │   ├── carTypeRepository.ts    Modèle technique de la voiture (<vin>/carType)
-│   ├── carImageRepository.ts   Image de la voiture : get / save (+ envoi aux widgets natifs), toImageUri
-│   ├── garageService.ts        moveCar, renameCar, deleteCar (modifie le UserAccount + enregistre)
+│   ├── carImageRepository.ts   Image de la voiture : get / save (+ envoi aux widgets natifs), peek (copie en mémoire), toImageUri
+│   ├── garageService.ts        reorderCars, renameCar, deleteCar (modifie le UserAccount + enregistre)
 │   ├── session.ts              logOut : efface les identifiants du trousseau, tout le stockage local et le compte des widgets
 │   └── carLabel.ts             carLabel (« modèle · plaque », ou « modèle · VIN » sans plaque), findCar (voiture du garage par VIN)
 ├── controllers/
@@ -36,13 +41,26 @@ kelec-garage/                         (domaine partagé, importé via index.ts)
 
 kelec-profile/                        (feature)
 ├── controllers/
-│   ├── useProfileController.ts Liste des voitures, mode édition, actions (+ reloadUser), confirmation de suppression
-│   └── useShakeAnimation.ts    Tremblement des cartes en mode édition
+│   ├── useProfileController.ts Liste des voitures, ouverture de « Modifier l'ordre », actions (+ reloadUser), confirmation de suppression
+│   ├── useReorderController.ts Ordre en cours de modification (enregistré seulement à la confirmation)
+│   ├── useCarFlight.ts         Images de voiture qui volent entre la page compte et « Modifier l'ordre » (matched geometry)
+│   ├── useCarImages.ts         Images de plusieurs voitures et leurs proportions, chargées d'un coup (avant le vol)
+│   ├── useShownImages.ts       Images affichées sur la page compte, par place (la modale attend qu'elles le soient pour disparaître)
+│   └── useRowPositions.ts      Position animée de chaque ligne de « Modifier l'ordre » (glisse jusqu'à sa nouvelle place)
+├── services/
+│   ├── carOrder.ts             moveItem / sameOrder (fonctions pures)
+│   ├── flight.ts               placeBoxOn / containIn : position et échelle d'une image volante
+│   └── waitUntil.ts            Attente d'une condition, image par image, avec délai maximum
 └── views/
-    ├── ProfileView.tsx         Écran (onglet « Compte »)
-    ├── ProfileHeader.tsx       Titre + boutons (édition / ajout, ou « Ajouter une voiture » s'il n'y a qu'une voiture)
-    ├── CarRow.tsx              Une voiture : logo, nom, plaque ou VIN, image, actions
-    ├── CarRowAction.tsx        Bouton icône + libellé (et emplacement vide pour garder l'alignement)
+    ├── ProfileView.tsx         Écran (onglet « Compte ») : grande carte, « Mes véhicules », barre du bas
+    ├── ProfileHeader.tsx       Titre
+    ├── FeaturedCarCard.tsx     Première voiture, en grand (image à gauche, nom et actions à droite)
+    ├── CarTile.tsx             Une autre voiture, dans la grille de « Mes véhicules »
+    ├── CarIdentity.tsx         Logo + constructeur, nom, plaque ou VIN
+    ├── CarActions.tsx          Boutons « Renommer » (+ boîte de dialogue) et « Supprimer »
+    ├── CarImage.tsx            Image de la voiture
+    ├── ProfileActionsBar.tsx   Boutons du bas : « Ajouter un véhicule », « Modifier l'ordre » (GlassButton)
+    ├── ReorderCarsModal.tsx    Écran « Modifier l'ordre » : monter / descendre, puis « Confirmer les modifications »
     ├── RenameCarDialog.tsx     Boîte de dialogue de renommage
 ```
 
@@ -51,7 +69,7 @@ Le modèle `UserAccount` reste dans `src/lib`, parce qu'il est utilisé dans tou
 
 ## Flux d'une action
 
-1. La vue appelle le contrôleur (ex. `controller.moveCar(vin, MoveDirection.UP)`).
+1. La vue appelle le contrôleur (ex. `controller.renameCar(vin, name)`, ou `controller.saveOrder(vins)` à la confirmation de « Modifier l'ordre »).
 2. `useProfileController` appelle `GarageService`, qui modifie le `UserAccount` puis l'enregistre (`AccountRepository.save`).
 3. Le contrôleur appelle ensuite `reloadUser()` (`MainContext`) pour mettre toute l'app à jour.
 
@@ -114,6 +132,35 @@ Si un mot de passe n'y est pas encore (anciennes versions, où il était stocké
   proprement. Elle est maintenant gérée dans un effet avec nettoyage (`useShakeAnimation`).
 - **Renommage** : la boîte de dialogue repart du nom actuel à chaque ouverture. Avant, elle gardait le texte saisi puis annulé.
 
+### PR « redesign profile »
+
+- Nouvelle maquette : la première voiture en grand, les autres en grille, la barre « Ajouter un véhicule » / « Modifier l'ordre » en bas.
+  Le mode édition (crayon, cartes qui tremblent, flèches sur chaque carte) est remplacé par l'écran « Modifier l'ordre » :
+  l'ordre n'est enregistré qu'à la confirmation (`GarageService.reorderCars`), et la fermeture l'annule.
+- **Animation** : les lignes de « Modifier l'ordre » ont une hauteur fixe et sont placées en absolu. Quand l'ordre change,
+  chacune glisse (`Animated.spring`, pilote natif) jusqu'à sa nouvelle place, et la voiture déplacée grossit légèrement et passe au-dessus.
+- **Ouverture / fermeture** (`useCarFlight`) : les images des voitures passent de leur place sur la page compte à leur ligne
+  dans « Modifier l'ordre » (matched geometry). `ProfileView` mesure ses images (`measureInWindow`, par place : 0 = grande carte),
+  la modale calcule la place de l'image de chaque ligne (lignes de hauteur fixe). Une copie de chaque image vole (translate + scale
+  uniforme, pilote natif) pendant que les vraies sont cachées des deux côtés. Le fond s'assombrit et les cartes de l'écran apparaissent en même temps.
+  À la fermeture, chaque image revient à sa place sur la page compte : sa **nouvelle** place si l'ordre a été confirmé, l'ancienne sinon.
+  Tant que l'écran est ouvert, la page compte garde ses images cachées (elles sont « dans » la modale).
+  Les images sont chargées avant le départ (`useCarImages`), pour ne pas voler vides.
+  **Pièges** : la liste est mesurée juste avant chaque vol (une image après la mise en page), pas dans `onLayout` ; l'en-tête prend sa marge
+  du haut en JS (`useSafeAreaInsets` + `initialMetrics`), pas avec une `SafeAreaView` native qui l'applique parfois après la mesure
+  (les images arrivaient trop haut puis sautaient). Les cadres (grande carte, grille, ligne) n'ont pas la même forme et chaque photo
+  a ses proportions : on vole de la voiture **dessinée** à la voiture dessinée (`containIn`, avec les proportions lues par `Image.getSize`),
+  sinon un léger décalage apparaissait selon la voiture placée dans chaque cadre.
+  Après confirmation, une voiture qui change de place est un nouveau composant (ex. grille → grande carte) : son image est recréée.
+  Pour éviter un flash (surtout sur Android, qui décode l'image) : `CarImageRepository` garde en mémoire les photos déjà lues (`peek`,
+  utilisé par `useCarImage` au premier rendu), et les copies volantes restent posées à l'arrivée jusqu'à ce que la page compte
+  affiche ses images à leur place (`onLoad`, par « place:VIN », 1 s maximum), puis la modale disparaît. Chaque ouverture crée un contenu neuf (`key`), même pendant une fermeture en cours. La modale est `statusBarTranslucent`
+  pour que ses coordonnées soient celles de la fenêtre sur Android.
+  `LayoutAnimation` n'a pas été retenu : avec la nouvelle architecture, réordonner des enfants est traité comme une suppression + création (fondu), pas comme un déplacement.
+- `GarageService.moveCar` et `UserAccount.moveCar` sont remplacés par `reorderCars(vins)`.
+- Les maquettes ont une poignée de glisser-déposer sur chaque ligne de « Modifier l'ordre » : elle n'est pas implémentée
+  (pas de bibliothèque de gestes dans l'app). On réordonne avec les flèches.
+
 ## Tests
 
 - `__tests__/packages/kelec-garage/account.test.ts` :
@@ -125,4 +172,9 @@ Si un mot de passe n'y est pas encore (anciennes versions, où il était stocké
   - actions de `GarageService`, dont la suppression : les identifiants sont effacés et les données conservées ;
   - un VIN inconnu ne fait rien ;
   - `CarImageRepository`.
-- Tests d'intégration existants : `__tests__/ProfileView/ProfileView.test.tsx` et `RenameCar.test.tsx`.
+- `__tests__/packages/kelec-profile/` : `moveItem` / `sameOrder`, `placeBoxOn` / `containIn`, `waitUntil`, et les hooks
+  (`useReorderController`, `useCarFlight`, `useCarImages`, `useShownImages`), `CarImage` (signalement « affichée »).
+- `__tests__/ProfileView/ReorderTransition.test.tsx` : le vol des images, aller et retour (confirmation, annulation).
+  jest ne met rien en page : `measureInWindow` est simulé et la mise en page de la liste est signalée à la main (`onLayout`).
+- Tests d'intégration : `__tests__/ProfileView/ProfileView.test.tsx` (grande carte, « Modifier l'ordre » : monter, descendre, annuler ; suppression ; ajout)
+  et `RenameCar.test.tsx`.

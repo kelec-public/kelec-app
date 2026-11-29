@@ -1,10 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Account, { CarMaker, MoveDirection } from "../../../src/lib/clients/accounts/account";
+import Account, { CarMaker } from "../../../src/lib/clients/accounts/account";
 import UserAccount from "../../../src/lib/clients/accounts/userAccount";
 import CarModel from "../../../src/lib/clients/cars/carModel";
 import { RenaultCredentials } from "../../../src/lib/clients/carMakers/renaultCredentials";
 import * as sharedPlatformsData from "../../../src/lib/storage/sharedPlatformsData";
-import { AccountRepository, CarImageRepository, GarageService } from "../../../src/packages/kelec-garage";
+import { AccountRepository, CarImageRepository, GarageService, useCarImage } from "../../../src/packages/kelec-garage";
+import { renderHook } from "@testing-library/react-native";
 
 const car = (vin: string, email: string) =>
     new Account(email, 'password', CarMaker.RENAULT, new CarModel(vin, `model ${vin}`, '', CarMaker.RENAULT));
@@ -42,12 +43,15 @@ describe('GarageService', () => {
         expect(storageHandlerSaveCalled()).toBe(false);
     });
 
-    test('moveCar réordonne les voitures', async () => {
-        await garage.moveCar('VIN2', MoveDirection.UP);
-        expect(vins(user)).toEqual(['VIN2', 'VIN1', 'VIN3']);
+    test('reorderCars range les voitures dans l\'ordre des VIN et enregistre', async () => {
+        await garage.reorderCars(['VIN3', 'VIN1', 'VIN2']);
+        expect(vins(user)).toEqual(['VIN3', 'VIN1', 'VIN2']);
+        expect(saveAccount).toHaveBeenCalledWith(user);
+    });
 
-        await garage.moveCar('VIN2', MoveDirection.DOWN);
-        expect(vins(user)).toEqual(['VIN1', 'VIN2', 'VIN3']);
+    test('reorderCars garde les voitures non listées à la fin, dans leur ordre', async () => {
+        await garage.reorderCars(['VIN3', 'INCONNU']);
+        expect(vins(user)).toEqual(['VIN3', 'VIN1', 'VIN2']);
     });
 
     test('renameCar renomme la voiture', async () => {
@@ -86,5 +90,30 @@ describe('CarImageRepository', () => {
         expect(saveNativeImage).toHaveBeenCalledWith('base64', 'VIN1');
         expect(await AsyncStorage.getItem('VIN1/image')).toBe('base64');
         expect(await CarImageRepository.get('VIN1')).toBe('base64');
+    });
+
+    test('peek donne tout de suite la photo déjà lue ou enregistrée', async () => {
+        jest.spyOn(sharedPlatformsData, 'saveNativeImage').mockResolvedValue();
+        expect(CarImageRepository.peek('VIN9')).toBeNull();
+
+        await AsyncStorage.setItem('VIN9/image', 'lue');
+        await CarImageRepository.get('VIN9');
+        expect(CarImageRepository.peek('VIN9')).toBe('lue');
+
+        await CarImageRepository.save('VIN9', 'enregistrée');
+        expect(CarImageRepository.peek('VIN9')).toBe('enregistrée');
+
+        // le stockage fait foi : une photo effacée n'est plus en mémoire après la lecture suivante
+        await AsyncStorage.removeItem('VIN9/image');
+        expect(await CarImageRepository.get('VIN9')).toBeNull();
+        expect(CarImageRepository.peek('VIN9')).toBeNull();
+    });
+
+    test('useCarImage affiche dès le premier rendu une photo déjà lue', async () => {
+        await AsyncStorage.setItem('VIN8/image', 'photo');
+        await CarImageRepository.get('VIN8');
+
+        const { result } = renderHook(() => useCarImage('VIN8'));
+        expect(result.current).toBe('photo');
     });
 });

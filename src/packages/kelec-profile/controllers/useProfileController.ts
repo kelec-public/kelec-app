@@ -1,7 +1,7 @@
 import { useCallback, useContext, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import MainContext from "../../../lib/Contexts/MainContext";
-import Account, { MoveDirection } from "../../../lib/clients/accounts/account";
+import Account from "../../../lib/clients/accounts/account";
 import CarModel from "../../../lib/clients/cars/carModel";
 import { ViewsAvailable } from "../../../Main";
 import { GarageService } from "../../kelec-garage";
@@ -11,11 +11,11 @@ export type GarageCar = {
     carModel: CarModel;
 };
 
-/** Page compte : liste des voitures, mode édition (réordonner) et actions sur chaque voiture. */
+/** Page compte : liste des voitures, écran « Modifier l'ordre » et actions sur chaque voiture. */
 export function useProfileController() {
     const { languageHandler, currentUser, reloadUser, setCurrentView } = useContext(MainContext);
 
-    const [editMode, setEditMode] = useState(false);
+    const [isReordering, setIsReordering] = useState(false);
 
     const cars = useMemo<GarageCar[]>(
         () => currentUser.getCars().flatMap(account => {
@@ -53,15 +53,22 @@ export function useProfileController() {
         );
     }, [languageHandler, run, garage]);
 
+    const saveOrder = useCallback(async (vins: string[]) => {
+        setIsReordering(false);
+        await run(() => garage.reorderCars(vins));
+    }, [run, garage]);
+
     return {
+        /** La première voiture est mise en avant (grande carte), les autres sont dans « Mes véhicules ». */
         cars,
         hasMultipleCars: cars.length > 1,
 
-        editMode,
-        toggleEditMode: () => setEditMode(mode => !mode),
-        openAddCar: () => setCurrentView(ViewsAvailable.LOGIN),
+        isReordering,
+        openReorder: () => setIsReordering(true),
+        closeReorder: () => setIsReordering(false),
+        saveOrder,
 
-        moveCar: (vin: string, direction: MoveDirection) => run(() => garage.moveCar(vin, direction)),
+        openAddCar: () => setCurrentView(ViewsAvailable.LOGIN),
         renameCar: (vin: string, name: string) => run(() => garage.renameCar(vin, name)),
         confirmDelete,
     };

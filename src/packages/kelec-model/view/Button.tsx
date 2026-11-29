@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import Text from '../../../screen/Common/CustomText';
 import { ActivityIndicator, Animated, Pressable, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { spacerL, spacerM, spacerXL } from './Spacers';
+import { spacerL, spacerM, spacerS, spacerXL } from './Spacers';
 import { useTheme } from '@react-navigation/native';
 import { ButtonStyle, Gradient } from '../../../../theme/buttonStyles';
 import LinearGradient from 'react-native-linear-gradient';
@@ -15,6 +15,8 @@ type ButtonProps = {
     readonly isLoading?: boolean;
     readonly testID?: string;
     readonly icon?: string;
+    /** Avec un texte : icône collée au bord droit (par défaut) ou juste avant le texte. */
+    readonly iconPosition?: 'start' | 'end';
     readonly fillHeight?: boolean;
 }
 
@@ -28,7 +30,7 @@ const getGradientProps = (gradient: Gradient) => ({
 });
 
 const Button = (props: ButtonProps): React.JSX.Element => {
-    const { buttonStyle, text, onPress, disabled, isLoading, testID, icon, fillHeight } = props;
+    const { buttonStyle, text, onPress, disabled, isLoading, testID, icon, iconPosition = 'end', fillHeight } = props;
 
     const theme = useTheme();
     const finalStyle = buttonStyle ?? theme.buttons.primary;
@@ -108,7 +110,9 @@ const Button = (props: ButtonProps): React.JSX.Element => {
                         name={icon}
                         size={spacerL}
                         color={finalStyle.colors.iconTint}
-                        style={{ position: text ? 'absolute' : 'relative', right: text ? 10 : 0 }}
+                        style={text && iconPosition === 'end'
+                            ? { position: 'absolute', right: 10 }
+                            : { position: 'relative', marginRight: text ? spacerS : 0 }}
                     />
                 )}
                 {text && (
