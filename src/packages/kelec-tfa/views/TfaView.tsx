@@ -14,10 +14,12 @@ type Props = {
     readonly route: { params: TfaRouteParams };
     /** Appelé en quittant l'écran (ex. la page voiture relâche son verrou « TFA en cours »). */
     readonly onTfaCompleted?: () => void;
+    /** Appelé une fois le code validé, après le retour à l'écran précédent (ex. relancer la connexion). */
+    readonly onTfaValidated?: () => void;
 };
 
 /** Écran TFA Renault, utilisé par l'ajout de voiture et par la page voiture. */
-const TfaView = ({ navigation, route, onTfaCompleted }: Props) => {
+const TfaView = ({ navigation, route, onTfaCompleted, onTfaValidated }: Props) => {
     const { languageHandler } = useContext(MainContext);
     const { regToken, successMessageKey } = route.params;
 
@@ -26,7 +28,7 @@ const TfaView = ({ navigation, route, onTfaCompleted }: Props) => {
         navigation.goBack();
     };
 
-    const flow = useTfaFlow({ regToken, successMessageKey, onExit });
+    const flow = useTfaFlow({ regToken, successMessageKey, onExit, onValidated: onTfaValidated });
 
     const renderContent = () => {
         switch (flow.status) {

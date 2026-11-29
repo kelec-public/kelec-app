@@ -3,6 +3,6 @@ export const TFA_ROUTE = 'TfaView' as const;
 
 export type TfaRouteParams = {
     regToken: string;
-    /** Clé de traduction du message affiché une fois le TFA validé (dépend de l'écran appelant). */
-    successMessageKey: string;
+    /** Clé de traduction du message affiché une fois le TFA validé (dépend de l'écran appelant). Aucun message si absente. */
+    successMessageKey?: string;
 };

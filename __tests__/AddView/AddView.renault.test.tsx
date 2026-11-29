@@ -17,6 +17,25 @@ jest.spyOn(sharedPlatformsData, 'saveNativeImage').mockImplementation(mockSaveNa
 
 jest.spyOn(Alert, 'alert').mockImplementation(() => { });
 
+// TFA Renault : on ne teste ici que l'enchaînement avec l'ajout de voiture (le TFA lui-même : TfaView.test.tsx)
+const mockTfaClient = {
+    getDeviceId: jest.fn().mockResolvedValue(undefined),
+    initTfaSequence: jest.fn().mockResolvedValue(undefined),
+    getTfaEmails: jest.fn().mockResolvedValue({ obfuscated: 'j***@example.com' }),
+    sendTfaCode: jest.fn().mockResolvedValue(undefined),
+    validateTfaCode: jest.fn().mockResolvedValue(undefined),
+    finalizeTfa: jest.fn().mockResolvedValue(undefined),
+    finalizeRegistration: jest.fn().mockResolvedValue(undefined),
+};
+jest.mock('../../src/lib/clients/carMakers/renault/renaultTfaClient', () => ({
+    __esModule: true,
+    default: jest.fn().mockImplementation(() => mockTfaClient),
+    TFA_ERRORS: {
+        WRONG_VERIFICATION_CODE: 'WRONG_VERIFICATION_CODE',
+        MAXIMUM_VERIFICATION_EXCEEDED: 'MAXIMUM_VERIFICATION_EXCEEDED',
+    },
+}));
+
 
 let mockImageFetch = jest.fn()
 jest.mock('../../src/lib/graphics/imageFetcher', () => {
@@ -522,4 +541,71 @@ test('Should open TFA view', async () => {
     await waitFor(async () => {
         expect(getByTestId('TfaView')).toBeTruthy();
     });
+});
+
+test('Should log in again by itself once the TFA is validated', async () => {
+    mockImageFetch = jest.fn().mockReturnValue('image');
+    const mockCars = require('./mocks/mockRenaultCars.json');
+
+    global.fetch = jest.fn()
+        // première connexion : TFA demandé
+        .mockResolvedValueOnce({
+            json: jest.fn().mockResolvedValueOnce({
+                statusCode: 403,
+                errorDetails: "Pending Two-Factor Authentication"
+            })
+        })
+        // après le TFA : connexion relancée automatiquement
+        .mockResolvedValueOnce({
+            json: jest.fn().mockResolvedValueOnce({
+                statusCode: 200,
+                data: { personId: "personId" },
+                sessionInfo: { cookieName: "cookieName", cookieValue: "cookieValue" }
+            })
+        }).mockResolvedValueOnce({
+            json: jest.fn().mockResolvedValueOnce({ statusCode: 200, id_token: "id_token" })
+        }).mockResolvedValueOnce({
+            json: jest.fn().mockResolvedValueOnce({
+                firstName: "firstName",
+                lastName: "lastName",
+                accounts: [{ accountId: "accountId", accountType: "MYRENAULT", accountStatus: "ACTIVE" }]
+            })
+        })
+        // liste des voitures
+        .mockResolvedValueOnce({
+            json: jest.fn().mockResolvedValueOnce({ statusCode: 200, id_token: "id_token" })
+        }).mockResolvedValueOnce({
+            json: jest.fn().mockResolvedValueOnce(mockCars)
+        })
+        .mockResolvedValue({ hasError: true });
+
+    const { getByTestId, queryAllByTestId } = render(<App />);
+    await waitFor(() => {
+        expect(getByTestId('loginView')).toBeTruthy();
+    });
+
+    await fireEventAsync.press(getByTestId('renaultLogo'));
+    await fireEventAsync.press(getByTestId('nextStepButton'));
+    await waitFor(() => {
+        expect(getByTestId('credentialsStepView')).toBeTruthy();
+    });
+    await fireEventAsync.changeText(getByTestId('emailInput'), 'email');
+    await fireEventAsync.changeText(getByTestId('passwordInput'), 'password');
+    await fireEventAsync.press(getByTestId('loginButton'));
+
+    // saisie du code TFA
+    await waitFor(() => {
+        expect(getByTestId('tfaCodeInput', { includeHiddenElements: true })).toBeTruthy();
+    });
+    await fireEventAsync.changeText(getByTestId('tfaCodeInput', { includeHiddenElements: true }), '123456');
+    await fireEventAsync.press(getByTestId('tfaNextButton'));
+
+    // sans rappuyer sur « suivant » : on arrive au choix de la voiture
+    await waitFor(() => {
+        expect(mockTfaClient.validateTfaCode).toHaveBeenCalledWith('123456');
+        expect(getByTestId('addViewSelector')).toBeTruthy();
+        expect(queryAllByTestId('carRowCard').length).toBe(3);
+    });
+    // aucun message « vous allez être redirigé »
+    expect(Alert.alert).not.toHaveBeenCalled();
 });

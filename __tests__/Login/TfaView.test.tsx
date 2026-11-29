@@ -49,6 +49,7 @@ jest.mock("../../src/lib/clients/carMakers/renault/renaultTfaClient", () => {
 });
 
 const onTfaCompletedMock = jest.fn();
+const onTfaValidatedMock = jest.fn();
 
 const mockLanguageHandler = {
     getTranslation: (key: string) => key,
@@ -77,8 +78,8 @@ const mockRoute = {
     key: 'TfaView-test',
     name: 'TfaView' as const,
     params: {
+        // ajout de voiture : pas de message, la connexion est relancée (onTfaValidated)
         regToken: 'fake-reg-token-123',
-        successMessageKey: 'youLlBeRedirectedToPreviousScreenClickNext',
     },
 };
 
@@ -103,6 +104,7 @@ describe('TfaView', () => {
         const { getByTestId } = render(
             <MainContext.Provider value={mockContextValue as any}><TfaView
                 onTfaCompleted={onTfaCompletedMock}
+                onTfaValidated={onTfaValidatedMock}
                 navigation={mockNavigation}
                 route={mockRoute}></TfaView>
             </MainContext.Provider>
@@ -132,8 +134,11 @@ describe('TfaView', () => {
         await waitFor(() => {
             expect(tfaClientMock.validateTfaCode).toHaveBeenCalledWith('123456');
             expect(onTfaCompletedMock).toHaveBeenCalled();
-            expect(Alert.alert).toHaveBeenCalledWith('youLlBeRedirectedToPreviousScreenClickNext');
+            expect(mockNavigation.goBack).toHaveBeenCalled();
+            expect(onTfaValidatedMock).toHaveBeenCalledTimes(1);
         });
+        // aucun message à fermer : on enchaîne directement sur la connexion
+        expect(Alert.alert).not.toHaveBeenCalled();
     });
 
     test('enters code succesfully from car page', async () => {
@@ -243,6 +248,7 @@ describe('TfaView', () => {
         const { getByTestId } = render(
             <MainContext.Provider value={mockContextValue as any}><TfaView
                 onTfaCompleted={onTfaCompletedMock}
+                onTfaValidated={onTfaValidatedMock}
                 navigation={mockNavigation}
                 route={mockRoute}></TfaView>
             </MainContext.Provider>
@@ -270,7 +276,10 @@ describe('TfaView', () => {
         await waitFor(() => {
             expect(tfaClientMock.validateTfaCode).toHaveBeenCalledWith('123456');
             expect(Alert.alert).toHaveBeenCalledWith('maximumAllowedTriesExceeded');
+            expect(onTfaCompletedMock).toHaveBeenCalled();
         });
+        // code non validé : on ne relance pas la connexion
+        expect(onTfaValidatedMock).not.toHaveBeenCalled();
     });
 
     test('resend code works', async () => {
