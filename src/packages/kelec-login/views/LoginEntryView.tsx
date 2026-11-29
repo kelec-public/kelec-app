@@ -8,6 +8,7 @@ import Account from "../../../lib/clients/accounts/account";
 import CredentialsView from "./Steps/Step2/CredentialsView";
 import SelectACarView from "./Steps/Step3/SelectACarView";
 import { useColorScheme, View } from "react-native";
+import { useState } from "react";
 import { CAR_TYPE_ROUTE, CarTypeRouteParams, CarTypeScreen } from "../../kelec-car-type";
 import { TFA_ROUTE, TfaRouteParams, TfaView } from "../../kelec-tfa";
 import { Palette } from "../../../../theme/_palette";
@@ -42,6 +43,8 @@ const LoginEntryView = () => {
 
 
   const flow = useAddCarFlow();
+  // incrémenté à chaque TFA validé : l'écran identifiants relance alors la connexion
+  const [tfaValidations, setTfaValidations] = useState(0);
 
   return (
     <View testID="loginView" style={{ flex: 1 }}>
@@ -67,6 +70,7 @@ const LoginEntryView = () => {
                   <CredentialsView
                     selectedCarMaker={flow.carMaker}
                     setAccount={flow.setAccount}
+                    tfaValidations={tfaValidations}
                     {...props}
                   />
                 ) : null
@@ -74,7 +78,9 @@ const LoginEntryView = () => {
             </Stack.Screen>
             <Stack.Screen name={TFA_ROUTE}>
               {props =>
-                flow.carMaker ? <TfaView {...props} /> : null
+                flow.carMaker ? (
+                  <TfaView {...props} onTfaValidated={() => setTfaValidations(count => count + 1)} />
+                ) : null
               }
             </Stack.Screen>
             <Stack.Screen name="SelectACarView">

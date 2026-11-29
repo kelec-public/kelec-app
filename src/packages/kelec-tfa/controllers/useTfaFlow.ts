@@ -19,13 +19,15 @@ const errorMessageOf = (error: unknown): string => error instanceof Error ? erro
 
 type Params = {
     regToken: string;
-    successMessageKey: string;
+    successMessageKey?: string;
     /** Appelé en quittant l'écran (succès, trop d'essais ou retour). */
     onExit: () => void;
+    /** Appelé après onExit, seulement si le code a été validé. */
+    onValidated?: () => void;
 };
 
 /** Déroulé du TFA Renault : envoi du code, saisie, renvoi (avec délai), validation. */
-export function useTfaFlow({ regToken, successMessageKey, onExit }: Params) {
+export function useTfaFlow({ regToken, successMessageKey, onExit, onValidated }: Params) {
     const { languageHandler } = useContext(MainContext);
 
     // un seul client pour toute la séquence (créé au premier rendu)
@@ -109,8 +111,9 @@ export function useTfaFlow({ regToken, successMessageKey, onExit }: Params) {
             return;
         }
 
-        Alert.alert(languageHandler.getTranslation(successMessageKey));
+        if (successMessageKey) Alert.alert(languageHandler.getTranslation(successMessageKey));
         onExit();
+        onValidated?.();
     };
 
     return {
