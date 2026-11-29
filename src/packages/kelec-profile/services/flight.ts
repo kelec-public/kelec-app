@@ -12,3 +12,18 @@ export function placeBoxOn(rect: Rect, base: { width: number; height: number }) 
         scale: Math.min(rect.width / base.width, rect.height / base.height),
     };
 }
+
+/**
+ * Partie de `rect` où une image de proportions `aspect` (largeur / hauteur) est réellement dessinée en `contain` :
+ * le plus grand rectangle de ces proportions qui tient dans `rect`, centré.
+ */
+export function containIn(rect: Rect, aspect: number): Rect {
+    const width = Math.min(rect.width, rect.height * aspect);
+    const height = width / aspect;
+    return {
+        x: rect.x + (rect.width - width) / 2,
+        y: rect.y + (rect.height - height) / 2,
+        width,
+        height,
+    };
+}

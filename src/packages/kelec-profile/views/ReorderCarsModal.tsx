@@ -1,6 +1,6 @@
 import { ComponentRef, useContext, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Image, Modal, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
-import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@react-navigation/native";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Text from "../../../screen/Common/CustomText";
@@ -46,8 +46,12 @@ type ContentProps = Props & {
 function ReorderCarsModal(props: Props): React.JSX.Element {
     // la modale reste affichée pendant l'animation de fermeture
     const [mounted, setMounted] = useState(props.visible);
+    // un contenu neuf à chaque ouverture, même si la fermeture précédente s'anime encore
+    const [session, setSession] = useState(0);
     useEffect(() => {
-        if (props.visible) setMounted(true);
+        if (!props.visible) return;
+        setMounted(true);
+        setSession(current => current + 1);
     }, [props.visible]);
 
     return (
@@ -60,8 +64,9 @@ function ReorderCarsModal(props: Props): React.JSX.Element {
             onRequestClose={props.onClose}
         >
             {/* les marges de l'écran se lisent sous un SafeAreaProvider propre à la modale */}
-            <SafeAreaProvider>
-                <ReorderCarsContent {...props} onHidden={() => setMounted(false)} />
+            {/* initialMetrics : les vraies marges dès le premier affichage, sans saut de l'en-tête */}
+            <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+                <ReorderCarsContent key={session} {...props} onHidden={() => setMounted(false)} />
             </SafeAreaProvider>
         </Modal>
     );
@@ -71,7 +76,7 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
     const isDarkMode = useColorScheme() === 'dark';
     const theme = useTheme();
     const { languageHandler } = useContext(MainContext);
-    const { bottom } = useSafeAreaInsets();
+    const { top, bottom, left, right } = useSafeAreaInsets();
     const controller = useReorderController(cars, visible);
 
     const positionOf = useRowPositions(controller.order.map(car => car.carModel.getVin()), ROW_STEP);
@@ -95,7 +100,19 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
     const flight = useCarFlight(IMAGE_SIZE);
     const reveal = useRef(new Animated.Value(0)).current; // fond assombri et cartes de l'écran
     const [slots, setSlots] = useState<(Rect | undefined)[]>();
-    const [listOrigin, setListOrigin] = useState<Rect>();
+    // la liste est mesurée juste avant chaque vol, pas à son premier affichage : la marge du haut (encoche)
+    // et donc la place de la liste peuvent encore changer après coup, sans que la liste reçoive un nouvel onLayout
+    const [listLaidOut, setListLaidOut] = useState(false);
+    const measureList = () => new Promise<Rect | undefined>(resolve => {
+        // une image plus tard : la mise en page de l'écran est appliquée à l'écran
+        requestAnimationFrame(() => measureInWindow(listRef.current).then(resolve));
+    });
+
+    // contenu remplacé (nouvelle ouverture pendant la fermeture) : ses animations en cours ne doivent plus rien changer
+    const alive = useRef(true);
+    useEffect(() => () => {
+        alive.current = false;
+    }, []);
     const listRef = useRef<ComponentRef<typeof View>>(null);
     const confirmed = useRef(false);
     const opened = useRef(false);
@@ -116,10 +133,10 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
         controller.order.flatMap((car, rowIndex) => {
             const vin = car.carModel.getVin();
             const slot = slots?.[slotIndexOf(vin, rowIndex)];
-            const uri = images?.get(vin);
-            if (!slot || uri === undefined) return [];
+            const image = images?.get(vin);
+            if (!slot || !image) return [];
             const row = rowImageRect(origin, rowIndex);
-            return [{ vin, uri, from: toRows ? slot : row, to: toRows ? row : slot }];
+            return [{ vin, uri: image.uri, aspect: image.aspect, from: toRows ? slot : row, to: toRows ? row : slot }];
         });
 
     const spring = (value: Animated.Value, toValue: number) => Animated.spring(value, {
@@ -134,13 +151,17 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
 
     // ouverture : dès que tout est mesuré et que les images sont chargées
     useEffect(() => {
-        if (!visible || opened.current || !slots || !listOrigin || !images) return;
+        if (!visible || opened.current || !slots || !listLaidOut || !images) return;
         opened.current = true;
-        onImagesAwayChange(true);
-        spring(reveal, 1).start();
-        flight.fly(flightsBetween(listOrigin, (vin) => initialVins.indexOf(vin), true), value => spring(value, 1));
+        measureList().then(listOrigin => {
+            if (!alive.current) return;
+            onImagesAwayChange(true);
+            spring(reveal, 1).start();
+            const flights = listOrigin ? flightsBetween(listOrigin, (vin) => initialVins.indexOf(vin), true) : [];
+            flight.fly(flights, value => spring(value, 1));
+        });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [visible, slots, listOrigin, images]);
+    }, [visible, slots, listLaidOut, images]);
 
     // fermeture : chaque image retourne à sa place sur la page compte (la nouvelle, si l'ordre a été confirmé)
     useEffect(() => {
@@ -151,13 +172,17 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
             easing: Easing.inOut(Easing.cubic),
             useNativeDriver: true,
         });
-        const flights = opened.current && listOrigin
-            ? flightsBetween(listOrigin, (vin, rowIndex) => confirmed.current ? rowIndex : initialVins.indexOf(vin), false)
-            : [];
-        Promise.all([
-            new Promise<void>(resolve => timing(reveal, 0).start(() => resolve())),
-            flight.fly(flights, value => timing(value, 1)),
-        ]).then(() => {
+        // mesurée à nouveau : la liste a pu défiler
+        (opened.current ? measureList() : Promise.resolve(undefined)).then(listOrigin => {
+            const flights = listOrigin
+                ? flightsBetween(listOrigin, (vin, rowIndex) => confirmed.current ? rowIndex : initialVins.indexOf(vin), false)
+                : [];
+            return Promise.all([
+                new Promise<void>(resolve => timing(reveal, 0).start(() => resolve())),
+                flight.fly(flights, value => timing(value, 1)),
+            ]);
+        }).then(() => {
+            if (!alive.current) return;
             onImagesAwayChange(false);
             onHidden();
         });
@@ -173,7 +198,9 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
         <View testID="reorderCarsModal" style={styles.fill} pointerEvents={visible ? 'auto' : 'none'}>
             <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: reveal }]} />
             <Animated.View style={[styles.fill, { opacity: reveal }]}>
-                <SafeAreaView edges={['top', 'left', 'right']} style={[styles.header, surface]}>
+                {/* marge du haut lue en JS (initialMetrics) et non par une SafeAreaView native : celle-ci applique sa marge
+                    quand elle veut, parfois après la mesure de la liste, qui serait alors trop haute pour les images volantes */}
+                <View style={[styles.header, surface, { paddingTop: top, paddingLeft: left, paddingRight: right }]}>
                     <View style={styles.headerContent}>
                         <Icon name="swap-vert" size={24} color={iconColour} />
                         <Text style={styles.title} numberOfLines={1}>{languageHandler.getTranslation("changeOrder")}</Text>
@@ -181,13 +208,13 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
                             <Icon name="close" size={28} color={iconColour} />
                         </TouchableOpacity>
                     </View>
-                </SafeAreaView>
+                </View>
 
                 <ScrollView contentContainerStyle={styles.list}>
                     {/* lignes placées en absolu : elles glissent jusqu'à leur nouvelle place (useRowPositions) */}
                     <View
                         ref={listRef}
-                        onLayout={() => measureInWindow(listRef.current).then(setListOrigin)}
+                        onLayout={() => setListLaidOut(true)}
                         style={{ height: Math.max(controller.order.length * ROW_STEP - ROW_GAP, 0) }}
                     >
                         {controller.order.map((car, index) => {
@@ -214,7 +241,7 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
                                     {/* pendant le vol, c'est la copie volante qui est affichée */}
                                     <Image
                                         style={[styles.image, rowImagesHidden && styles.hidden]}
-                                        source={{ uri: images?.get(vin) ?? '' }}
+                                        source={{ uri: images?.get(vin)?.uri ?? '' }}
                                     />
                                     <View style={styles.names}>
                                         <Text style={styles.maker} numberOfLines={1}>{CAR_MAKER_DISPLAY[carModel.getCarmaker()]}</Text>

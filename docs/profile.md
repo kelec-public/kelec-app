@@ -142,7 +142,12 @@ Si un mot de passe n'y est pas encore (anciennes versions, où il était stocké
   uniforme, pilote natif) pendant que les vraies sont cachées des deux côtés. Le fond s'assombrit et les cartes de l'écran apparaissent en même temps.
   À la fermeture, chaque image revient à sa place sur la page compte : sa **nouvelle** place si l'ordre a été confirmé, l'ancienne sinon.
   Tant que l'écran est ouvert, la page compte garde ses images cachées (elles sont « dans » la modale).
-  Les images sont chargées avant le départ (`useCarImages`), pour ne pas voler vides. La modale est `statusBarTranslucent`
+  Les images sont chargées avant le départ (`useCarImages`), pour ne pas voler vides.
+  **Pièges** : la liste est mesurée juste avant chaque vol (une image après la mise en page), pas dans `onLayout` ; l'en-tête prend sa marge
+  du haut en JS (`useSafeAreaInsets` + `initialMetrics`), pas avec une `SafeAreaView` native qui l'applique parfois après la mesure
+  (les images arrivaient trop haut puis sautaient). Les cadres (grande carte, grille, ligne) n'ont pas la même forme et chaque photo
+  a ses proportions : on vole de la voiture **dessinée** à la voiture dessinée (`containIn`, avec les proportions lues par `Image.getSize`),
+  sinon un léger décalage apparaissait selon la voiture placée dans chaque cadre. Chaque ouverture crée un contenu neuf (`key`), même pendant une fermeture en cours. La modale est `statusBarTranslucent`
   pour que ses coordonnées soient celles de la fenêtre sur Android.
   `LayoutAnimation` n'a pas été retenu : avec la nouvelle architecture, réordonner des enfants est traité comme une suppression + création (fondu), pas comme un déplacement.
 - `GarageService.moveCar` et `UserAccount.moveCar` sont remplacés par `reorderCars(vins)`.
