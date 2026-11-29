@@ -4,8 +4,9 @@ L'onglet « Compte » liste les voitures de l'utilisateur. Il permet de les réo
 de les renommer, de les supprimer et d'en ajouter une.
 
 Il n'y a pas de « véhicule par défaut » : la **première voiture de la liste** est affichée en grand,
-les autres sont dans « Mes véhicules » (grille de deux colonnes). En bas, une barre posée sur le contenu
-contient « Ajouter un véhicule » et, avec plusieurs voitures, le bouton « Modifier l'ordre ».
+les autres sont dans « Mes véhicules » (grille de deux colonnes). En bas, deux boutons flottent sur le contenu, sans panneau :
+« Ajouter un véhicule » (bouton plein) et, avec plusieurs voitures, « Modifier l'ordre » (rond, en verre sur iOS 26+).
+Un fondu de la couleur du fond, derrière eux, efface les cartes qui défilent dessous.
 
 - **`kelec-profile`** (feature) : l'écran, avec ses contrôleurs et ses vues.
 - **`kelec-garage`** (domaine partagé) : les voitures de l'utilisateur. On y trouve la persistance du compte, les mots de passe,
@@ -56,7 +57,7 @@ kelec-profile/                        (feature)
     ├── CarIdentity.tsx         Logo + constructeur, nom, plaque ou VIN
     ├── CarActions.tsx          Boutons « Renommer » (+ boîte de dialogue) et « Supprimer »
     ├── CarImage.tsx            Image de la voiture
-    ├── ProfileActionsBar.tsx   Barre du bas : « Ajouter un véhicule », « Modifier l'ordre »
+    ├── ProfileActionsBar.tsx   Boutons du bas : « Ajouter un véhicule », « Modifier l'ordre » (GlassButton)
     ├── ReorderCarsModal.tsx    Écran « Modifier l'ordre » : monter / descendre, puis « Confirmer les modifications »
     ├── RenameCarDialog.tsx     Boîte de dialogue de renommage
 ```

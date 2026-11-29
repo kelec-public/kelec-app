@@ -2,6 +2,8 @@ import { useCallback, useContext, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@react-navigation/native';
+import LinearGradient from 'react-native-linear-gradient';
+import Color from 'color';
 import commonStyles from '../../../lib/graphics/commonStyle';
 import MainContext from '../../../lib/Contexts/MainContext';
 import Text from '../../../screen/Common/CustomText';
@@ -16,6 +18,8 @@ import { CarImageHandle } from './CarImage';
 import { measureInWindow } from '../controllers/useCarFlight';
 
 const BAR_MARGIN = 10;
+/** Hauteur du fondu au-dessus des boutons. */
+const FADE_HEIGHT = 50;
 
 /** Onglet « Compte » : la première voiture en grand, les autres dans « Mes véhicules », et la barre d'actions en bas. */
 function ProfileView(): React.JSX.Element {
@@ -81,6 +85,13 @@ function ProfileView(): React.JSX.Element {
                         </>
                     )}
                 </ScrollView>
+                {/* fondu derrière les boutons : en défilant, les cartes s'effacent au lieu de passer sèchement dessous */}
+                <LinearGradient
+                    pointerEvents="none"
+                    colors={[Color(theme.colors.background).alpha(0).toString(), theme.colors.background]}
+                    locations={[0, FADE_HEIGHT / (FADE_HEIGHT + barHeight / 2)]}
+                    style={[styles.fade, { height: barBottom + barHeight + FADE_HEIGHT }]}
+                />
                 <View
                     style={[styles.bar, { bottom: barBottom }]}
                     onLayout={event => setBarHeight(event.nativeEvent.layout.height)}
@@ -121,6 +132,12 @@ const styles = StyleSheet.create({
         flexWrap: 'wrap',
         justifyContent: 'space-between',
         rowGap: 10,
+    },
+    fade: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
     },
     bar: {
         position: 'absolute',

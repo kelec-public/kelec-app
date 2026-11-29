@@ -31,6 +31,7 @@ Bouton icône, avec texte éventuel. Utilisé par :
 | `BottomSheet` | croix de fermeture (toutes les bottom sheets) |
 | `StepLayout` | croix de fermeture (`addBackButton`) |
 | `TemperaturePicker` (kelec-hvac) | + et − |
+| `ProfileActionsBar` (kelec-profile) | « Modifier l'ordre » (rond, à côté du bouton plein « Ajouter un véhicule ») |
 | `CarViewHeader` (kelec-car-page) | café |
 | `SummaryCard` | roue crantée (modèle du véhicule) |
 | `ChargesHistoryView`, `ActiveFiltersRow`, `ChargeMonthHeader` (kelec-charge-history) | retour, « … », chips de filtres, nombre de charges du mois (replie le mois) |
