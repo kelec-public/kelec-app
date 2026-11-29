@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Account, { CarMaker, MoveDirection } from "../../../src/lib/clients/accounts/account";
+import Account, { CarMaker } from "../../../src/lib/clients/accounts/account";
 import UserAccount from "../../../src/lib/clients/accounts/userAccount";
 import CarModel from "../../../src/lib/clients/cars/carModel";
 import { RenaultCredentials } from "../../../src/lib/clients/carMakers/renaultCredentials";
@@ -42,12 +42,15 @@ describe('GarageService', () => {
         expect(storageHandlerSaveCalled()).toBe(false);
     });
 
-    test('moveCar réordonne les voitures', async () => {
-        await garage.moveCar('VIN2', MoveDirection.UP);
-        expect(vins(user)).toEqual(['VIN2', 'VIN1', 'VIN3']);
+    test('reorderCars range les voitures dans l\'ordre des VIN et enregistre', async () => {
+        await garage.reorderCars(['VIN3', 'VIN1', 'VIN2']);
+        expect(vins(user)).toEqual(['VIN3', 'VIN1', 'VIN2']);
+        expect(saveAccount).toHaveBeenCalledWith(user);
+    });
 
-        await garage.moveCar('VIN2', MoveDirection.DOWN);
-        expect(vins(user)).toEqual(['VIN1', 'VIN2', 'VIN3']);
+    test('reorderCars garde les voitures non listées à la fin, dans leur ordre', async () => {
+        await garage.reorderCars(['VIN3', 'INCONNU']);
+        expect(vins(user)).toEqual(['VIN3', 'VIN1', 'VIN2']);
     });
 
     test('renameCar renomme la voiture', async () => {

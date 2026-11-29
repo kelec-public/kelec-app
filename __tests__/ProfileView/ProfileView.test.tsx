@@ -2,10 +2,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import CarModel from "../../src/lib/clients/cars/carModel";
 import Account, { CarMaker } from "../../src/lib/clients/accounts/account";
 import App from "../../App";
-import { render, waitFor, screen, userEvent, act } from "@testing-library/react-native";
+import { render, waitFor, screen, userEvent, act, within } from "@testing-library/react-native";
 import { buildUserAccount } from "../../src/packages/kelec-garage";
 import * as sharedPlatformsData from '../../src/lib/storage/sharedPlatformsData';
-import { getBlackColour, getWhiteColour } from "../../src/lib/graphics/utils";
 import UserAccount from "../../src/lib/clients/accounts/userAccount";
 import { hasTab, selectTab } from '../../testUtils/tabs';
 import { Alert, AlertButton } from "react-native";
@@ -109,139 +108,108 @@ test('should render the profile view', async () => {
     });
 });
 
-test('should move the car up', async () => {
-    const user = JSON.parse(await AsyncStorage.getItem('account') ?? "");
-    const accountParsed = (await buildUserAccount(user, async () => null)).user;
-
-    expect(accountParsed?.getCars().length).toBe(3);
-    expect(accountParsed?.getCars()[0].car?.getVin()).toBe('vin1');
-    expect(accountParsed?.getCars()[1].car?.getVin()).toBe('vin2');
-    expect(accountParsed?.getCars()[2].car?.getVin()).toBe('vin3');
-
-    // we should have 3 cars in order
-
-    const UserEvent = userEvent.setup();
+/** Ouvre l'onglet compte puis l'écran « Modifier l'ordre ». */
+const openReorder = async (UserEvent: ReturnType<typeof userEvent.setup>) => {
     render(<App />);
     await waitFor(async () => {
         expect(hasTab('account')).toBe(true);
     });
-
-    // open the profile tab
-    await selectTab('account');
-    await waitFor(async () => {
-        expect(screen.getByTestId('profileView')).toBeDefined();
-    });
-
-    // enable edit mode
-
-    let profileViewEditCarsButton = screen.getByTestId('profileViewEditCarsButton');
-    await UserEvent.press(profileViewEditCarsButton);
-
-    await waitFor(async () => {
-        // verify only 2 buttons are available 
-        const moveTheCarUp = screen.queryAllByTestId('moveTheCarUp');
-        expect(moveTheCarUp.length).toBe(2);
-    });
-
-    // move the first car up
-    const moveTheCarUp = screen.queryAllByTestId('moveTheCarUp');
-    await UserEvent.press(moveTheCarUp[0]);
-    await waitFor(async () => {
-        // verify the widgets have been updated (useless in this case)
-        expect(mockSaveNativeAccount).toHaveBeenCalled();
-        const user = JSON.parse(await AsyncStorage.getItem('account') ?? "");
-        const accountParsed = (await buildUserAccount(user, async () => null)).user;
-
-        // verify the order of cars have been changed
-        expect(accountParsed?.getCars().length).toBe(3);
-        expect(accountParsed?.getCars()[0].car?.getVin()).toBe('vin2');
-        expect(accountParsed?.getCars()[1].car?.getVin()).toBe('vin1');
-        expect(accountParsed?.getCars()[2].car?.getVin()).toBe('vin3');
-
-        // and that the view has been rerendered
-        const profileCarRowModel = screen.queryAllByTestId('profileCarRowModel');
-        expect(profileCarRowModel.length).toBe(3);
-        expect(profileCarRowModel[0].props.children).toBe('model2');
-        expect(profileCarRowModel[1].props.children).toBe('model1');
-        expect(profileCarRowModel[2].props.children).toBe('model3');
-    });
-
-    // exit edit mode
-    profileViewEditCarsButton = screen.getByTestId('profileViewEditCarsButton');
-    await UserEvent.press(profileViewEditCarsButton);
-});
-
-test('should move the car down', async () => {
-    const user = JSON.parse(await AsyncStorage.getItem('account') ?? "");
-    const accountParsed = (await buildUserAccount(user, async () => null)).user;
-
-    expect(accountParsed?.getCars().length).toBe(3);
-    expect(accountParsed?.getCars()[0].car?.getVin()).toBe('vin1');
-    expect(accountParsed?.getCars()[1].car?.getVin()).toBe('vin2');
-    expect(accountParsed?.getCars()[2].car?.getVin()).toBe('vin3');
-
-    // we should have 3 cars in order
-
-    const UserEvent = userEvent.setup();
-    render(<App />);
-    await waitFor(async () => {
-        expect(hasTab('account')).toBe(true);
-    });
-
-    // open the profile tab
     await selectTab('account');
     await waitFor(() => {
         expect(screen.getByTestId('profileView')).toBeDefined();
     });
-
-    // enable edit mode
-
-    // check the edit icon is white first
-    const editIcon = screen.getByTestId('profileViewEditIcon');
-    expect(editIcon.props.style[0].color).toBe(getBlackColour(false));
-    let profileViewEditCarsButton = screen.getByTestId('profileViewEditCarsButton');
-    await UserEvent.press(profileViewEditCarsButton);
-    await waitFor(async () => {
-        // check the edit icon is black
-        const editIcon = screen.getByTestId('profileViewEditIcon');
-        expect(editIcon.props.style[0].color).toBe(getWhiteColour(false));
-
+    await UserEvent.press(screen.getByTestId('profileViewReorderButton'));
+    await waitFor(() => {
+        expect(screen.getByTestId('reorderCarsModal')).toBeDefined();
+        expect(screen.queryAllByTestId('reorderCarRow').length).toBe(3);
     });
-    await waitFor(async () => {
-        // verify only 2 buttons are available 
-        const moveTheCarDown = screen.queryAllByTestId('moveTheCarDown');
-        expect(moveTheCarDown.length).toBe(2);
-    });
+};
 
-    // move the first car down
+const savedVins = async () => {
+    const user = JSON.parse(await AsyncStorage.getItem('account') ?? "");
+    const accountParsed = (await buildUserAccount(user, async () => null)).user;
+    return accountParsed?.getCars().map(account => account.car?.getVin());
+};
+
+const reorderModels = () => screen.queryAllByTestId('reorderCarModel').map(text => text.props.children);
+const profileModels = () => screen.queryAllByTestId('profileCarRowModel').map(text => text.props.children);
+
+test('should show the first car in large and the others in my vehicles', async () => {
+    render(<App />);
+    await waitFor(async () => {
+        expect(hasTab('account')).toBe(true);
+    });
+    await selectTab('account');
+    await waitFor(() => {
+        const featured = screen.getByTestId('profileFeaturedCar');
+        expect(within(featured).getByTestId('profileCarRowModel').props.children).toBe('model1');
+        expect(screen.getByText('myVehicles')).toBeDefined();
+        expect(screen.getByTestId('profileViewReorderButton')).toBeDefined();
+    });
+});
+
+test('should move the car up', async () => {
+    const UserEvent = userEvent.setup();
+    await openReorder(UserEvent);
+
+    // aux bords, le bouton est désactivé
+    const moveTheCarUp = screen.queryAllByTestId('moveTheCarUp');
+    expect(moveTheCarUp[0].props.accessibilityState?.disabled).toBe(true);
+    expect(moveTheCarUp[1].props.accessibilityState?.disabled).toBe(false);
+
+    // rien n'est enregistré avant la confirmation
+    expect(screen.getByTestId('reorderConfirmButton').props.accessibilityState?.disabled).toBe(true);
+    await UserEvent.press(moveTheCarUp[1]);
+    await waitFor(() => {
+        expect(reorderModels()).toEqual(['model2', 'model1', 'model3']);
+    });
+    expect(await savedVins()).toEqual(['vin1', 'vin2', 'vin3']);
+
+    await UserEvent.press(screen.getByTestId('reorderConfirmButton'));
+    await waitFor(async () => {
+        expect(mockSaveNativeAccount).toHaveBeenCalled();
+        expect(await savedVins()).toEqual(['vin2', 'vin1', 'vin3']);
+        // la page est rechargée, et la nouvelle première voiture est mise en avant
+        expect(screen.queryAllByTestId('reorderCarsModal').length).toBe(0);
+        expect(profileModels()).toEqual(['model2', 'model1', 'model3']);
+    });
+});
+
+test('should move the car down', async () => {
+    const UserEvent = userEvent.setup();
+    await openReorder(UserEvent);
+
     const moveTheCarDown = screen.queryAllByTestId('moveTheCarDown');
+    expect(moveTheCarDown[2].props.accessibilityState?.disabled).toBe(true);
     await UserEvent.press(moveTheCarDown[0]);
-    await waitFor(async () => {
-        const user = JSON.parse(await AsyncStorage.getItem('account') ?? "");
-        const accountParsed = (await buildUserAccount(user, async () => null)).user;
-
-        // verify the order of cars have been changed
-        expect(accountParsed?.getCars().length).toBe(3);
-        expect(accountParsed?.getCars()[0].car?.getVin()).toBe('vin2');
-        expect(accountParsed?.getCars()[1].car?.getVin()).toBe('vin1');
-        expect(accountParsed?.getCars()[2].car?.getVin()).toBe('vin3');
-
-        // and that the view has been rerendered
-        const profileCarRowModel = screen.queryAllByTestId('profileCarRowModel');
-        expect(profileCarRowModel.length).toBe(3);
-        expect(profileCarRowModel[0].props.children).toBe('model2');
-        expect(profileCarRowModel[1].props.children).toBe('model1');
-        expect(profileCarRowModel[2].props.children).toBe('model3');
+    await UserEvent.press(screen.queryAllByTestId('moveTheCarDown')[1]);
+    await waitFor(() => {
+        expect(reorderModels()).toEqual(['model2', 'model3', 'model1']);
     });
-    // exit edit mode
 
-    profileViewEditCarsButton = screen.getByTestId('profileViewEditCarsButton');
-    await UserEvent.press(profileViewEditCarsButton);
+    await UserEvent.press(screen.getByTestId('reorderConfirmButton'));
     await waitFor(async () => {
-        // check the edit icon is black again
-        const editIcon = screen.getByTestId('profileViewEditIcon');
-        expect(editIcon.props.style[0].color).toBe(getBlackColour(false));
+        expect(await savedVins()).toEqual(['vin2', 'vin3', 'vin1']);
+        expect(profileModels()).toEqual(['model2', 'model3', 'model1']);
+    });
+});
 
+test('should discard the new order when closing', async () => {
+    const UserEvent = userEvent.setup();
+    await openReorder(UserEvent);
+
+    await UserEvent.press(screen.queryAllByTestId('moveTheCarDown')[0]);
+    await UserEvent.press(screen.getByTestId('reorderCloseButton'));
+    await waitFor(() => {
+        expect(screen.queryAllByTestId('reorderCarsModal').length).toBe(0);
+    });
+    expect(await savedVins()).toEqual(['vin1', 'vin2', 'vin3']);
+    expect(profileModels()).toEqual(['model1', 'model2', 'model3']);
+
+    // à la réouverture, l'écran repart de l'ordre enregistré
+    await UserEvent.press(screen.getByTestId('profileViewReorderButton'));
+    await waitFor(() => {
+        expect(reorderModels()).toEqual(['model1', 'model2', 'model3']);
     });
 });
 
@@ -345,9 +313,8 @@ test('should delete cars', async () => {
         const profileCarRowModel = screen.queryAllByTestId('profileCarRowModel');
         expect(profileCarRowModel.length).toBe(0);
 
-        // the edit mode button should not be displayed
-        const profileViewEditCarsButton = screen.queryAllByTestId('profileViewEditCarsButton');
-        expect(profileViewEditCarsButton.length).toBe(0);
+        // the reorder button should not be displayed
+        expect(screen.queryAllByTestId('profileViewReorderButton').length).toBe(0);
     });
 });
 

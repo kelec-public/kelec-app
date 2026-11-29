@@ -1,16 +1,33 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useContext, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@react-navigation/native';
 import commonStyles from '../../../lib/graphics/commonStyle';
+import MainContext from '../../../lib/Contexts/MainContext';
+import Text from '../../../screen/Common/CustomText';
+import { Fonts } from '../../../../theme/typography';
 import { useProfileController } from '../controllers/useProfileController';
 import ProfileHeader from './ProfileHeader';
-import CarRow from './CarRow';
+import FeaturedCarCard from './FeaturedCarCard';
+import CarTile from './CarTile';
+import ProfileActionsBar from './ProfileActionsBar';
+import ReorderCarsModal from './ReorderCarsModal';
 
-/** Onglet « Compte » : les voitures de l'utilisateur. */
+const BAR_MARGIN = 10;
+
+/** Onglet « Compte » : la première voiture en grand, les autres dans « Mes véhicules », et la barre d'actions en bas. */
 function ProfileView(): React.JSX.Element {
     const theme = useTheme();
+    const { languageHandler } = useContext(MainContext);
     const controller = useProfileController();
     const { cars } = controller;
+    const [featured, ...others] = cars;
+
+    // iOS : la marge du bas comprend la barre d'onglets flottante (voir docs/tab-bar.md) ;
+    // Android : la barre d'onglets réserve déjà sa hauteur
+    const { bottom } = useSafeAreaInsets();
+    const barBottom = (Platform.OS === 'ios' ? bottom : 0) + BAR_MARGIN;
+    const [barHeight, setBarHeight] = useState(0);
 
     return (
         <View
@@ -19,47 +36,83 @@ function ProfileView(): React.JSX.Element {
         >
             {/* gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté */}
             <SafeAreaView style={[commonStyles.flex]} edges={['top', 'left', 'right']}>
-                <ProfileHeader
-                    hasMultipleCars={controller.hasMultipleCars}
-                    editMode={controller.editMode}
-                    onToggleEditMode={controller.toggleEditMode}
-                    onAddCar={controller.openAddCar}
-                />
-                <View style={commonStyles.navSeparator}></View>
-                <View style={[commonStyles.flex, styles.mainWrapper, { backgroundColor: theme.colors.background }]}>
-                    <ScrollView
-                        style={commonStyles.flex}
-                        // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
-                        contentInsetAdjustmentBehavior="automatic"
-                    >
-                        {cars.map((car, index) => {
-                            const vin = car.carModel.getVin();
-                            return (
-                                <CarRow
-                                    key={vin}
-                                    carModel={car.carModel}
-                                    index={index}
-                                    isLast={index === cars.length - 1}
-                                    editMode={controller.editMode}
-                                    onMove={direction => controller.moveCar(vin, direction)}
-                                    onRename={name => controller.renameCar(vin, name)}
-                                    onDelete={() => controller.confirmDelete(car)}
-                                />
-                            );
-                        })}
-                    </ScrollView>
+                <ProfileHeader />
+                <View style={commonStyles.navSeparator} />
+                <ScrollView
+                    style={commonStyles.flex}
+                    contentContainerStyle={[styles.content, { paddingBottom: barHeight + 2 * BAR_MARGIN }]}
+                    // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
+                    contentInsetAdjustmentBehavior="automatic"
+                >
+                    {featured && (
+                        <FeaturedCarCard
+                            carModel={featured.carModel}
+                            onRename={name => controller.renameCar(featured.carModel.getVin(), name)}
+                            onDelete={() => controller.confirmDelete(featured)}
+                        />
+                    )}
+                    {others.length > 0 && (
+                        <>
+                            <Text style={styles.sectionTitle}>{languageHandler.getTranslation("myVehicles")}</Text>
+                            <View style={styles.grid}>
+                                {others.map(car => {
+                                    const vin = car.carModel.getVin();
+                                    return (
+                                        <CarTile
+                                            key={vin}
+                                            carModel={car.carModel}
+                                            onRename={name => controller.renameCar(vin, name)}
+                                            onDelete={() => controller.confirmDelete(car)}
+                                        />
+                                    );
+                                })}
+                            </View>
+                        </>
+                    )}
+                </ScrollView>
+                <View
+                    style={[styles.bar, { bottom: barBottom }]}
+                    onLayout={event => setBarHeight(event.nativeEvent.layout.height)}
+                >
+                    <ProfileActionsBar
+                        canReorder={controller.hasMultipleCars}
+                        onAddCar={controller.openAddCar}
+                        onReorder={controller.openReorder}
+                    />
                 </View>
             </SafeAreaView>
+            <ReorderCarsModal
+                cars={cars}
+                visible={controller.isReordering}
+                onClose={controller.closeReorder}
+                onConfirm={controller.saveOrder}
+            />
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    mainWrapper: {
+    content: {
         paddingTop: 15,
-        flex: 1,
-        paddingHorizontal: 15,
-        gap: 10
+        paddingHorizontal: 20,
+    },
+    sectionTitle: {
+        fontFamily: Fonts.light,
+        fontSize: 16,
+        textTransform: 'uppercase',
+        marginTop: 25,
+        marginBottom: 10,
+    },
+    grid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        rowGap: 10,
+    },
+    bar: {
+        position: 'absolute',
+        left: 20,
+        right: 20,
     },
 });
 
