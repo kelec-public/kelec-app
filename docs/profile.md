@@ -42,9 +42,12 @@ kelec-profile/                        (feature)
 ├── controllers/
 │   ├── useProfileController.ts Liste des voitures, ouverture de « Modifier l'ordre », actions (+ reloadUser), confirmation de suppression
 │   ├── useReorderController.ts Ordre en cours de modification (enregistré seulement à la confirmation)
+│   ├── useCarFlight.ts         Images de voiture qui volent entre la page compte et « Modifier l'ordre » (matched geometry)
+│   ├── useCarImages.ts         Images de plusieurs voitures, chargées d'un coup (avant le vol)
 │   └── useRowPositions.ts      Position animée de chaque ligne de « Modifier l'ordre » (glisse jusqu'à sa nouvelle place)
 ├── services/
-│   └── carOrder.ts             moveItem / sameOrder (fonctions pures)
+│   ├── carOrder.ts             moveItem / sameOrder (fonctions pures)
+│   └── flight.ts               placeBoxOn : position et échelle d'une image volante sur un rectangle
 └── views/
     ├── ProfileView.tsx         Écran (onglet « Compte ») : grande carte, « Mes véhicules », barre du bas
     ├── ProfileHeader.tsx       Titre
@@ -133,6 +136,14 @@ Si un mot de passe n'y est pas encore (anciennes versions, où il était stocké
   l'ordre n'est enregistré qu'à la confirmation (`GarageService.reorderCars`), et la fermeture l'annule.
 - **Animation** : les lignes de « Modifier l'ordre » ont une hauteur fixe et sont placées en absolu. Quand l'ordre change,
   chacune glisse (`Animated.spring`, pilote natif) jusqu'à sa nouvelle place, et la voiture déplacée grossit légèrement et passe au-dessus.
+- **Ouverture / fermeture** (`useCarFlight`) : les images des voitures passent de leur place sur la page compte à leur ligne
+  dans « Modifier l'ordre » (matched geometry). `ProfileView` mesure ses images (`measureInWindow`, par place : 0 = grande carte),
+  la modale calcule la place de l'image de chaque ligne (lignes de hauteur fixe). Une copie de chaque image vole (translate + scale
+  uniforme, pilote natif) pendant que les vraies sont cachées des deux côtés. Le fond s'assombrit et les cartes de l'écran apparaissent en même temps.
+  À la fermeture, chaque image revient à sa place sur la page compte : sa **nouvelle** place si l'ordre a été confirmé, l'ancienne sinon.
+  Tant que l'écran est ouvert, la page compte garde ses images cachées (elles sont « dans » la modale).
+  Les images sont chargées avant le départ (`useCarImages`), pour ne pas voler vides. La modale est `statusBarTranslucent`
+  pour que ses coordonnées soient celles de la fenêtre sur Android.
   `LayoutAnimation` n'a pas été retenu : avec la nouvelle architecture, réordonner des enfants est traité comme une suppression + création (fondu), pas comme un déplacement.
 - `GarageService.moveCar` et `UserAccount.moveCar` sont remplacés par `reorderCars(vins)`.
 - Les maquettes ont une poignée de glisser-déposer sur chaque ligne de « Modifier l'ordre » : elle n'est pas implémentée

@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useCallback, useContext, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@react-navigation/native';
@@ -12,6 +12,8 @@ import FeaturedCarCard from './FeaturedCarCard';
 import CarTile from './CarTile';
 import ProfileActionsBar from './ProfileActionsBar';
 import ReorderCarsModal from './ReorderCarsModal';
+import { CarImageHandle } from './CarImage';
+import { measureInWindow } from '../controllers/useCarFlight';
 
 const BAR_MARGIN = 10;
 
@@ -28,6 +30,11 @@ function ProfileView(): React.JSX.Element {
     const { bottom } = useSafeAreaInsets();
     const barBottom = (Platform.OS === 'ios' ? bottom : 0) + BAR_MARGIN;
     const [barHeight, setBarHeight] = useState(0);
+
+    // images des voitures par place (0 : grande carte) : elles volent vers l'écran « Modifier l'ordre » et en reviennent
+    const imageSlots = useRef<(CarImageHandle | null)[]>([]);
+    const measureImageSlots = useCallback(() => Promise.all(cars.map((_, index) => measureInWindow(imageSlots.current[index]))), [cars]);
+    const [imagesAway, setImagesAway] = useState(false);
 
     return (
         <View
@@ -49,13 +56,15 @@ function ProfileView(): React.JSX.Element {
                             carModel={featured.carModel}
                             onRename={name => controller.renameCar(featured.carModel.getVin(), name)}
                             onDelete={() => controller.confirmDelete(featured)}
+                            imageRef={image => { imageSlots.current[0] = image; }}
+                            hideImage={imagesAway}
                         />
                     )}
                     {others.length > 0 && (
                         <>
                             <Text style={styles.sectionTitle}>{languageHandler.getTranslation("myVehicles")}</Text>
                             <View style={styles.grid}>
-                                {others.map(car => {
+                                {others.map((car, index) => {
                                     const vin = car.carModel.getVin();
                                     return (
                                         <CarTile
@@ -63,6 +72,8 @@ function ProfileView(): React.JSX.Element {
                                             carModel={car.carModel}
                                             onRename={name => controller.renameCar(vin, name)}
                                             onDelete={() => controller.confirmDelete(car)}
+                                            imageRef={image => { imageSlots.current[index + 1] = image; }}
+                                            hideImage={imagesAway}
                                         />
                                     );
                                 })}
@@ -84,6 +95,8 @@ function ProfileView(): React.JSX.Element {
             <ReorderCarsModal
                 cars={cars}
                 visible={controller.isReordering}
+                measureImageSlots={measureImageSlots}
+                onImagesAwayChange={setImagesAway}
                 onClose={controller.closeReorder}
                 onConfirm={controller.saveOrder}
             />

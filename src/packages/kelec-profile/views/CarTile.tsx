@@ -1,25 +1,28 @@
+import { Ref } from "react";
 import { StyleSheet, View, useColorScheme } from "react-native";
 import { useTheme } from "@react-navigation/native";
 import CarModel from "../../../lib/clients/cars/carModel";
 import CarIdentity from "./CarIdentity";
 import CarActions from "./CarActions";
-import CarImage from "./CarImage";
+import CarImage, { CarImageHandle } from "./CarImage";
 import { borderColour } from "./profileStyles";
 
 type Props = {
     readonly carModel: CarModel;
     readonly onRename: (name: string) => void;
     readonly onDelete: () => void;
+    readonly imageRef?: Ref<CarImageHandle>;
+    readonly hideImage?: boolean;
 }
 
 /** Une voiture de « Mes véhicules » (grille de deux colonnes) : image, nom puis actions. */
-function CarTile({ carModel, onRename, onDelete }: Props): React.JSX.Element {
+function CarTile({ carModel, onRename, onDelete, imageRef, hideImage }: Props): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
     const theme = useTheme();
 
     return (
         <View style={[styles.tile, { backgroundColor: theme.colors.primaryContainer, borderColor: borderColour(isDarkMode) }]}>
-            <CarImage vin={carModel.getVin()} style={styles.image} />
+            <CarImage vin={carModel.getVin()} style={styles.image} imageRef={imageRef} hidden={hideImage} />
             <View style={styles.identity}>
                 <CarIdentity carModel={carModel} />
             </View>
