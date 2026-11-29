@@ -89,9 +89,59 @@ export function isSameEveryDay(slots: OffPeakSlot[]): boolean {
     return daySchedules(slots).length === 1;
 }
 
-/** Minutes d'heures creuses par semaine. */
+/** Heures creuses d'un jour du calendrier, en minutes dans la journée, triées et fusionnées. */
+export type DayCoverage = {
+    days: Weekday[];
+    ranges: [number, number][];
+};
+
+/**
+ * Heures creuses du jour donné : les plages qui commencent ce jour-là, et le matin des plages de la veille qui passent minuit
+ * (22:00 → 06:00 le vendredi couvre le samedi de 00h à 06h, pas le vendredi matin).
+ */
+function rangesOnDay(slots: OffPeakSlot[], day: Weekday): [number, number][] {
+    const previousDay = ((day + 6) % 7) as Weekday;
+    const covered = new Array<boolean>(DAY_MINUTES).fill(false);
+    slots.forEach(slot => {
+        const [first, morning] = slotMinutes(slot);
+        // une plage qui passe minuit : `first` est le soir, `morning` le lendemain matin
+        if (slotStartsOn(slot, day)) covered.fill(true, first[0], first[1]);
+        if (morning && slotStartsOn(slot, previousDay)) covered.fill(true, morning[0], morning[1]);
+    });
+    const ranges: [number, number][] = [];
+    covered.forEach((isOffPeak, minute) => {
+        if (!isOffPeak) return;
+        const last = ranges.at(-1);
+        if (last?.[1] === minute) last[1] = minute + 1;
+        else ranges.push([minute, minute + 1]);
+    });
+    return ranges;
+}
+
+/** Minutes couvertes par des plages fusionnées. */
+export function rangesMinutes(ranges: [number, number][]): number {
+    return ranges.reduce((total, [start, end]) => total + end - start, 0);
+}
+
+/**
+ * Heures creuses de chaque jour du calendrier (pour les frises), les jours identiques regroupés,
+ * dans l'ordre de la semaine (à partir du lundi). Une seule entrée quand tous les jours sont pareils.
+ */
+export function dayCoverages(slots: OffPeakSlot[]): DayCoverage[] {
+    const coverages = new Map<string, DayCoverage>();
+    for (const day of WEEKDAYS) {
+        const ranges = rangesOnDay(slots, day);
+        const key = JSON.stringify(ranges);
+        const coverage = coverages.get(key);
+        if (coverage) coverage.days.push(day);
+        else coverages.set(key, { days: [day], ranges });
+    }
+    return [...coverages.values()];
+}
+
+/** Minutes d'heures creuses par semaine ; un temps couvert par deux plages ne compte qu'une fois. */
 export function offPeakMinutesPerWeek(slots: OffPeakSlot[]): number {
-    return daySchedules(slots).reduce((total, schedule) => total + offPeakMinutesPerDay(schedule.slots) * schedule.days.length, 0);
+    return dayCoverages(slots).reduce((total, coverage) => total + rangesMinutes(coverage.ranges) * coverage.days.length, 0);
 }
 
 /** Nom du jour au format du téléphone (« lun. », « Mon »). Le 7 janvier 2024 est un dimanche. */

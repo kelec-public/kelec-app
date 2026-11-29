@@ -19,7 +19,7 @@ import PriceRow from "./PriceRow";
 import OffPeakTimeline from "./OffPeakTimeline";
 import { tariffEnd, withPeriod } from "../services/tariffList";
 import { currencySymbol, formatLocalDate } from "../services/priceFormat";
-import { daySchedules, formatDays, formatDuration, offPeakMinutesPerDay, offPeakMinutesPerWeek, offPeakSaving } from "../services/offPeakSummary";
+import { dayCoverages, formatDays, formatDuration, offPeakMinutesPerWeek, offPeakSaving, rangesMinutes } from "../services/offPeakSummary";
 import DayPicker from "./DayPicker";
 
 type Props = {
@@ -70,8 +70,9 @@ function TariffEditorView({ vehicleName, draft, tariffs, currency, canDelete, on
         onChange({ offPeakSlots: draft.offPeakSlots.map((slot, i) => i === index ? update(slot) : slot) });
     };
 
-    // une frise par groupe de jours quand les heures creuses changent selon le jour
-    const schedules = daySchedules(draft.offPeakSlots);
+    // une frise par groupe de jours quand les heures creuses changent selon le jour (jours du calendrier :
+    // le matin d'une plage qui passe minuit est sur la frise du lendemain)
+    const schedules = dayCoverages(draft.offPeakSlots);
     const sameEveryDay = schedules.length === 1;
 
     const kindChoices = (['flat', 'peakOffPeak'] as TariffKind[]).map(kind => (
@@ -177,11 +178,11 @@ function TariffEditorView({ vehicleName, draft, tariffs, currency, canDelete, on
                             {cardHeader(
                                 t("offPeakSlots"),
                                 sameEveryDay
-                                    ? t("offPeakTotalPerDay").replace('{duration}', formatDuration(offPeakMinutesPerDay(draft.offPeakSlots)))
+                                    ? t("offPeakTotalPerDay").replace('{duration}', formatDuration(rangesMinutes(schedules[0].ranges)))
                                     : t("offPeakTotalPerWeek").replace('{duration}', formatDuration(offPeakMinutesPerWeek(draft.offPeakSlots))),
                             )}
                             {sameEveryDay ? (
-                                <OffPeakTimeline slots={draft.offPeakSlots} />
+                                <OffPeakTimeline ranges={schedules[0].ranges} />
                             ) : (
                                 <View style={styles.schedules}>
                                     {schedules.map((schedule, index) => (
@@ -189,12 +190,12 @@ function TariffEditorView({ vehicleName, draft, tariffs, currency, canDelete, on
                                             <View style={styles.scheduleHeader}>
                                                 <Text style={[subTitle2, styles.scheduleDays]}>{formatDays(schedule.days)}</Text>
                                                 <Text style={[subTitle2, { color: NEUTRAL_300 }]}>
-                                                    {formatDuration(offPeakMinutesPerDay(schedule.slots))}
+                                                    {formatDuration(rangesMinutes(schedule.ranges))}
                                                 </Text>
                                             </View>
                                             <OffPeakTimeline
                                                 testID={'offPeakTimeline' + index}
-                                                slots={schedule.slots}
+                                                ranges={schedule.ranges}
                                                 showHours={index === schedules.length - 1}
                                             />
                                         </View>
