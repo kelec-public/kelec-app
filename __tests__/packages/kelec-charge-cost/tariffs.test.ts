@@ -4,7 +4,7 @@ import { draftFromTariff, newDraft, parseChargingLoss, parsePrice, tariffFromDra
 import { canDeleteTariff, deleteTariff, tariffEnd, tariffStatus, upsertTariff, withPeriod } from "../../../src/packages/kelec-charge-cost/services/tariffList";
 import { TariffRepository } from "../../../src/packages/kelec-charge-cost/services/tariffRepository";
 import { currencySymbol, formatKwhPrice, formatPrice, formatPricePerKwh } from "../../../src/packages/kelec-charge-cost/services/priceFormat";
-import { daySchedules, formatDays, formatDuration, isSameEveryDay, offPeakMinutesPerDay, offPeakMinutesPerWeek, offPeakRanges, offPeakSaving, peakSlots } from "../../../src/packages/kelec-charge-cost/services/offPeakSummary";
+import { dayCoverages, daySchedules, formatDays, formatDuration, isSameEveryDay, offPeakMinutesPerDay, offPeakMinutesPerWeek, offPeakRanges, offPeakSaving, peakSlots } from "../../../src/packages/kelec-charge-cost/services/offPeakSummary";
 
 const flat = (id: string, validFrom: string | null, pricePerKwh = 0.2): FlatTariff =>
     ({ id, validFrom, kind: 'flat', pricePerKwh });
@@ -48,36 +48,12 @@ describe("tariff draft", () => {
         expect(tariffFromDraft({ ...draft, offPeakSlots: [{ start: '22:00', end: '22:00' }] })).toEqual({ ok: false, errorKey: 'invalidOffPeakSlot' });
     });
 
-    test("off-peak slots cannot overlap", () => {
-        const draft = { ...newDraft('a', [], new Date()), kind: 'peakOffPeak' as const, peakPrice: "0.27", offPeakPrice: "0.21" };
-        const withSlots = (...slots: [string, string][]) =>
-            tariffFromDraft({ ...draft, offPeakSlots: slots.map(([start, end]) => ({ start, end })) });
-        const overlap = { ok: false, errorKey: 'offPeakSlotsOverlap' };
-        // plage qui passe minuit, puis une plage dans sa partie du matin
-        expect(withSlots(['22:00', '06:00'], ['03:00', '07:00'])).toEqual(overlap);
-        // … ou dans sa partie du soir
-        expect(withSlots(['22:00', '06:00'], ['21:00', '23:00'])).toEqual(overlap);
-        expect(withSlots(['12:00', '14:00'], ['13:00', '15:00'])).toEqual(overlap);
-        expect(withSlots(['12:00', '16:00'], ['13:00', '14:00'])).toEqual(overlap);
-        expect(withSlots(['22:00', '06:00'], ['23:00', '01:00'])).toEqual(overlap);
-        // plages qui se touchent, ou séparées : acceptées
-        expect(withSlots(['22:00', '06:00'], ['06:00', '07:00']).ok).toBe(true);
-        expect(withSlots(['22:00', '06:00'], ['12:30', '14:30']).ok).toBe(true);
-        expect(withSlots(['20:00', '22:00'], ['22:00', '06:00']).ok).toBe(true);    });
-
-    test("off-peak slots on different days", () => {
+    test("overlapping off-peak slots are accepted (the time is counted once)", () => {
         const draft = { ...newDraft('a', [], new Date()), kind: 'peakOffPeak' as const, peakPrice: "0.27", offPeakPrice: "0.21" };
         const withSlots = (...offPeakSlots: OffPeakSlot[]) => tariffFromDraft({ ...draft, offPeakSlots });
-        const overlap = { ok: false, errorKey: 'offPeakSlotsOverlap' };
-        // mêmes heures, jours différents : acceptées
-        expect(withSlots({ start: '22:00', end: '06:00', days: [1, 2, 3, 4, 5] }, { start: '20:00', end: '08:00', days: [6, 0] }).ok).toBe(true);
+        expect(withSlots({ start: '22:00', end: '06:00' }, { start: '03:00', end: '07:00' }).ok).toBe(true);
         // le vendredi soir déborde sur le samedi matin
-        expect(withSlots({ start: '22:00', end: '06:00', days: [5] }, { start: '03:00', end: '07:00', days: [6] })).toEqual(overlap);
-        expect(withSlots({ start: '22:00', end: '06:00', days: [5] }, { start: '06:00', end: '07:00', days: [6] }).ok).toBe(true);
-        // du samedi soir au dimanche matin (fin de la semaine)
-        expect(withSlots({ start: '22:00', end: '06:00', days: [6] }, { start: '01:00', end: '02:00', days: [0] })).toEqual(overlap);
-        // une plage de tous les jours chevauche celle d'un seul jour
-        expect(withSlots({ start: '22:00', end: '06:00' }, { start: '23:00', end: '01:00', days: [3] })).toEqual(overlap);
+        expect(withSlots({ start: '22:00', end: '06:00', days: [1, 2, 3, 4, 5] }, { start: '00:00', end: '01:00', days: [6, 0] }).ok).toBe(true);
         // aucun jour : refusé
         expect(withSlots({ start: '22:00', end: '06:00', days: [] })).toEqual({ ok: false, errorKey: 'invalidOffPeakSlot' });
     });
@@ -281,13 +257,29 @@ describe("off-peak summary", () => {
         expect(isSameEveryDay([])).toBe(true);
     });
 
+    test("timelines show calendar days: the morning of a slot over midnight is on the next day", () => {
+        const nights: OffPeakSlot = { start: '22:00', end: '06:00', days: [1, 2, 3, 4, 5] };
+        const weekend: OffPeakSlot = { start: '00:00', end: '01:00', days: [6, 0] };
+        expect(dayCoverages([nights, weekend])).toEqual([
+            { days: [1], ranges: [[1320, 1440]] },
+            { days: [2, 3, 4, 5], ranges: [[0, 360], [1320, 1440]] },
+            // le samedi matin vient de la plage du vendredi ; 00:00 → 01:00 est fusionné dedans
+            { days: [6], ranges: [[0, 360]] },
+            { days: [0], ranges: [[0, 60]] },
+        ]);
+        expect(dayCoverages([{ start: '22:00', end: '06:00' }])).toEqual([
+            { days: [1, 2, 3, 4, 5, 6, 0], ranges: [[0, 360], [1320, 1440]] },
+        ]);
+    });
+
     test("total per week", () => {
         expect(offPeakMinutesPerWeek([{ start: '22:00', end: '06:00' }])).toBe(7 * 8 * 60);
         expect(offPeakMinutesPerWeek([
             { start: '22:00', end: '06:00', days: [1, 2, 3, 4, 5] },
             { start: '00:00', end: '12:00', days: [6, 0] },
             { start: '12:00', end: '00:00', days: [6, 0] },
-        ])).toBe(5 * 8 * 60 + 2 * 24 * 60);
+        // lundi : 22h → 24h ; mardi – vendredi : 8 h ; samedi et dimanche : 24 h (le samedi matin de la plage du vendredi compte une fois)
+        ])).toBe(2 * 60 + 4 * 8 * 60 + 2 * 24 * 60);
     });
 
     test("days as text: three days in a row or more become a range", () => {
