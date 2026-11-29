@@ -27,6 +27,31 @@ const IMAGE_HEIGHT = 58;
 const IMAGE_LEFT = 12;
 const IMAGE_SIZE = { width: IMAGE_WIDTH, height: IMAGE_HEIGHT };
 
+/** Ressort de l'ouverture (sans rebond visible). */
+const spring = (value: Animated.Value, toValue: number) => Animated.spring(value, {
+    toValue,
+    useNativeDriver: true,
+    stiffness: 200,
+    damping: 26,
+    mass: 1,
+    restDisplacementThreshold: 0.001,
+    restSpeedThreshold: 0.001,
+});
+
+/** Animation de la fermeture (fond, vol du retour). */
+const closing = (value: Animated.Value, toValue: number) => Animated.timing(value, {
+    toValue,
+    duration: 380,
+    easing: Easing.inOut(Easing.cubic),
+    useNativeDriver: true,
+});
+
+/** Se résout à l'image suivante. */
+const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+/** Lance une animation et se résout à sa fin. */
+const play = (animation: Animated.CompositeAnimation) => new Promise<void>(resolve => animation.start(() => resolve()));
+
 type Props = {
     readonly cars: GarageCar[];
     readonly visible: boolean;
@@ -105,10 +130,11 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
     // la liste est mesurée juste avant chaque vol, pas à son premier affichage : la marge du haut (encoche)
     // et donc la place de la liste peuvent encore changer après coup, sans que la liste reçoive un nouvel onLayout
     const [listLaidOut, setListLaidOut] = useState(false);
-    const measureList = () => new Promise<Rect | undefined>(resolve => {
+    const measureList = async () => {
         // une image plus tard : la mise en page de l'écran est appliquée à l'écran
-        requestAnimationFrame(() => measureInWindow(listRef.current).then(resolve));
-    });
+        await nextFrame();
+        return measureInWindow(listRef.current);
+    };
 
     // contenu remplacé (nouvelle ouverture pendant la fermeture) : ses animations en cours ne doivent plus rien changer
     const alive = useRef(true);
@@ -141,57 +167,43 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
             return [{ vin, uri: image.uri, aspect: image.aspect, from: toRows ? slot : row, to: toRows ? row : slot }];
         });
 
-    const spring = (value: Animated.Value, toValue: number) => Animated.spring(value, {
-        toValue,
-        useNativeDriver: true,
-        stiffness: 200,
-        damping: 26,
-        mass: 1,
-        restDisplacementThreshold: 0.001,
-        restSpeedThreshold: 0.001,
-    });
-
     // ouverture : dès que tout est mesuré et que les images sont chargées
+    const open = async () => {
+        const listOrigin = await measureList();
+        if (!alive.current) return;
+        onImagesAwayChange(true);
+        spring(reveal, 1).start();
+        const flights = listOrigin ? flightsBetween(listOrigin, vin => initialVins.indexOf(vin), true) : [];
+        await flight.fly(flights, value => spring(value, 1));
+    };
+
+    // fermeture : chaque image retourne à sa place sur la page compte (la nouvelle, si l'ordre a été confirmé)
+    const close = async () => {
+        // mesurée à nouveau : la liste a pu défiler
+        const listOrigin = opened.current ? await measureList() : undefined;
+        const slotIndexOf = (vin: string, rowIndex: number) => confirmed.current ? rowIndex : initialVins.indexOf(vin);
+        const flights = listOrigin ? flightsBetween(listOrigin, slotIndexOf, false) : [];
+        await Promise.all([
+            play(closing(reveal, 0)),
+            // les copies restent posées à l'arrivée, par-dessus les vraies images
+            flight.fly(flights, value => closing(value, 1), true),
+        ]);
+        if (!alive.current) return;
+        // les vraies images réapparaissent sous les copies, puis la modale (et ses copies) disparaît
+        onImagesAwayChange(false);
+        if (flights.length > 0) await waitForImagesShown(confirmed.current ? controller.vins() : initialVins);
+        if (alive.current) onHidden();
+    };
+
     useEffect(() => {
         if (!visible || opened.current || !slots || !listLaidOut || !images) return;
         opened.current = true;
-        measureList().then(listOrigin => {
-            if (!alive.current) return;
-            onImagesAwayChange(true);
-            spring(reveal, 1).start();
-            const flights = listOrigin ? flightsBetween(listOrigin, (vin) => initialVins.indexOf(vin), true) : [];
-            flight.fly(flights, value => spring(value, 1));
-        });
+        open();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [visible, slots, listLaidOut, images]);
 
-    // fermeture : chaque image retourne à sa place sur la page compte (la nouvelle, si l'ordre a été confirmé)
     useEffect(() => {
-        if (visible) return;
-        const timing = (value: Animated.Value, toValue: number) => Animated.timing(value, {
-            toValue,
-            duration: 380,
-            easing: Easing.inOut(Easing.cubic),
-            useNativeDriver: true,
-        });
-        // mesurée à nouveau : la liste a pu défiler
-        (opened.current ? measureList() : Promise.resolve(undefined)).then(listOrigin => {
-            const flights = listOrigin
-                ? flightsBetween(listOrigin, (vin, rowIndex) => confirmed.current ? rowIndex : initialVins.indexOf(vin), false)
-                : [];
-            return Promise.all([
-                new Promise<void>(resolve => timing(reveal, 0).start(() => resolve())),
-                // les copies restent posées à l'arrivée, par-dessus les vraies images
-                flight.fly(flights, value => timing(value, 1), true),
-            ]).then(() => flights.length > 0);
-        }).then(async hasFlown => {
-            if (!alive.current) return;
-            // les vraies images réapparaissent sous les copies, puis la modale (et ses copies) disparaît
-            onImagesAwayChange(false);
-            if (hasFlown) await waitForImagesShown(confirmed.current ? controller.vins() : initialVins);
-            if (!alive.current) return;
-            onHidden();
-        });
+        if (!visible) close();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [visible]);
 
@@ -220,6 +232,7 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
                     {/* lignes placées en absolu : elles glissent jusqu'à leur nouvelle place (useRowPositions) */}
                     <View
                         ref={listRef}
+                        testID="reorderCarList"
                         onLayout={() => setListLaidOut(true)}
                         style={{ height: Math.max(controller.order.length * ROW_STEP - ROW_GAP, 0) }}
                     >
@@ -246,6 +259,7 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
                                 >
                                     {/* pendant le vol, c'est la copie volante qui est affichée */}
                                     <Image
+                                        testID="reorderCarImage"
                                         style={[styles.image, rowImagesHidden && styles.hidden]}
                                         source={{ uri: images?.get(vin)?.uri ?? '' }}
                                     />
@@ -287,6 +301,7 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
             {flight.flights.map(item => (
                 <Animated.Image
                     key={item.vin}
+                    testID="reorderFlyingImage"
                     pointerEvents="none"
                     source={{ uri: item.uri }}
                     style={[styles.flyingImage, flight.styleOf(item)]}

@@ -1,13 +1,16 @@
 import { MoveDirection } from "../../../lib/clients/accounts/account";
 
-/** Copie de la liste où l'élément `index` a échangé sa place avec son voisin. Aux bords, la liste est rendue telle quelle. */
+/** Copie de la liste où l'élément `index` a échangé sa place avec son voisin. Aux bords, une copie identique. */
 export function moveItem<T>(items: readonly T[], index: number, direction: MoveDirection): T[] {
     const target = direction === MoveDirection.UP ? index - 1 : index + 1;
-    const result = [...items];
-    if (index < 0 || index >= items.length || target < 0 || target >= items.length) return result;
+    const inBounds = (position: number) => position >= 0 && position < items.length;
+    if (!inBounds(index) || !inBounds(target)) return [...items];
 
-    [result[index], result[target]] = [result[target], result[index]];
-    return result;
+    return items.map((item, position) => {
+        if (position === index) return items[target];
+        if (position === target) return items[index];
+        return item;
+    });
 }
 
 /** Vrai si les deux listes ont les mêmes éléments dans le même ordre. */

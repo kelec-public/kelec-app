@@ -44,11 +44,13 @@ kelec-profile/                        (feature)
 │   ├── useProfileController.ts Liste des voitures, ouverture de « Modifier l'ordre », actions (+ reloadUser), confirmation de suppression
 │   ├── useReorderController.ts Ordre en cours de modification (enregistré seulement à la confirmation)
 │   ├── useCarFlight.ts         Images de voiture qui volent entre la page compte et « Modifier l'ordre » (matched geometry)
-│   ├── useCarImages.ts         Images de plusieurs voitures, chargées d'un coup (avant le vol)
+│   ├── useCarImages.ts         Images de plusieurs voitures et leurs proportions, chargées d'un coup (avant le vol)
+│   ├── useShownImages.ts       Images affichées sur la page compte, par place (la modale attend qu'elles le soient pour disparaître)
 │   └── useRowPositions.ts      Position animée de chaque ligne de « Modifier l'ordre » (glisse jusqu'à sa nouvelle place)
 ├── services/
 │   ├── carOrder.ts             moveItem / sameOrder (fonctions pures)
-│   └── flight.ts               placeBoxOn : position et échelle d'une image volante sur un rectangle
+│   ├── flight.ts               placeBoxOn / containIn : position et échelle d'une image volante
+│   └── waitUntil.ts            Attente d'une condition, image par image, avec délai maximum
 └── views/
     ├── ProfileView.tsx         Écran (onglet « Compte ») : grande carte, « Mes véhicules », barre du bas
     ├── ProfileHeader.tsx       Titre
@@ -170,6 +172,9 @@ Si un mot de passe n'y est pas encore (anciennes versions, où il était stocké
   - actions de `GarageService`, dont la suppression : les identifiants sont effacés et les données conservées ;
   - un VIN inconnu ne fait rien ;
   - `CarImageRepository`.
-- `__tests__/packages/kelec-profile/carOrder.test.ts` : `moveItem`, `sameOrder`.
+- `__tests__/packages/kelec-profile/` : `moveItem` / `sameOrder`, `placeBoxOn` / `containIn`, `waitUntil`, et les hooks
+  (`useReorderController`, `useCarFlight`, `useCarImages`, `useShownImages`), `CarImage` (signalement « affichée »).
+- `__tests__/ProfileView/ReorderTransition.test.tsx` : le vol des images, aller et retour (confirmation, annulation).
+  jest ne met rien en page : `measureInWindow` est simulé et la mise en page de la liste est signalée à la main (`onLayout`).
 - Tests d'intégration : `__tests__/ProfileView/ProfileView.test.tsx` (grande carte, « Modifier l'ordre » : monter, descendre, annuler ; suppression ; ajout)
   et `RenameCar.test.tsx`.
