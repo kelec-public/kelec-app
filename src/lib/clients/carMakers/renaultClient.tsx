@@ -987,17 +987,17 @@ class RenaultClient extends CarMakerClient {
 
     /** Limite de charge réglée dans la voiture (adapter `kcm`, et non `kca` comme les autres données). */
     getSocLevels = async (vin: string): Promise<RenaultSocLevelsResult> => {
-        const gigyaToken = await this.getGigyaToken();
-        if (!gigyaToken.canLogin) return { status: 'unavailable' };
-        const jwtToken = await this.getJWTToken(gigyaToken.cookieValue!);
-        if (!jwtToken.canLogin) return { status: 'unavailable' };
+        const { canLogin: gigyaOk, cookieValue } = await this.getGigyaToken();
+        if (!gigyaOk || cookieValue === undefined) return { status: 'unavailable' };
+        const { canLogin: jwtOk, jwtToken } = await this.getJWTToken(cookieValue);
+        if (!jwtOk || jwtToken === undefined) return { status: 'unavailable' };
 
         const url = `${RenaultClient.KAMEREON_URL}${RenaultEndpoints.GET_KAMEREON_ACCOUNT}/${this.kamereonAccountID}/kamereon/kcm/v1/vehicles/${vin}/ev/soc-levels?country=FR`;
         try {
             const response = await fetch(url, {
                 headers: {
                     'Content-Type': 'application/json',
-                    'x-gigya-id_token': jwtToken.jwtToken!,
+                    'x-gigya-id_token': jwtToken,
                     'apikey': RenaultClient.KAMEREON_API_KEY
                 }
             });
