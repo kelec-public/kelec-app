@@ -138,6 +138,27 @@ type VehicleLinkApi = {
         }
         assets?: Asset[];
     }
+    /** Absent pour certains véhicules (ex. thermiques sans connectivité). */
+    connectedStatus?: RenaultConnectedStatus;
+}
+
+/** Connectivité du véhicule, telle que renvoyée par l'API (champs principaux seulement, le reste est conservé tel quel). */
+type RenaultConnectedStatus = {
+    connected?: boolean;
+    remoteSecurityProtocol?: string;
+    connectivity?: {
+        carGateway?: string;
+        pairingMethod?: string;
+        ccsArchitecture?: string;
+        usageMode?: string;
+        canArchitecture?: string;
+    }[];
+    services?: string[];
+    applicableFeatures?: {
+        featureId: number;
+        status: string;
+    }[];
+    [key: string]: unknown;
 }
 type Asset = {
     assetType: string;
@@ -247,6 +268,7 @@ class RenaultClient extends CarMakerClient {
     private static readonly GIGYA_API_KEY = Config.GIGYA_API_KEY ?? '';
     private static readonly KAMEREON_URL = 'https://api-wired-prod-1-euw1.wrd-aws.com';
     private static readonly KAMEREON_API_KEY = Config.KAMEREON_API_KEY ?? '';
+    private static readonly MYRENAULT_API_URL = 'https://apis.renault.com/myr/api/v1';
 
     kamereonAccountID: string;
 
@@ -458,7 +480,7 @@ class RenaultClient extends CarMakerClient {
     }
 
     private readonly getKamereonVehicles = async (kamereonAccountID: string, JWTToken: string): Promise<KamereonVehiclesFunctionResponse> => {
-        const url = `${RenaultClient.KAMEREON_URL}${RenaultEndpoints.GET_KAMEREON_ACCOUNT}/${kamereonAccountID}/vehicles?country=FR`;
+        const url = `${RenaultClient.MYRENAULT_API_URL}/accounts/${kamereonAccountID}/connected-vehicles?country=FR`;
         try {
             const response = await fetch(url, {
                 headers: {
@@ -962,5 +984,5 @@ class RenaultClient extends CarMakerClient {
         return chargeSettings;
     }
 }
-export type { VehicleLinkApi, RenaultStatus, BatteryStatus, CockpitStatus, MapLocationStatus, ChargesHistory, ChargeSettingsStatus, ChargeSchedule, HVACStatus };
+export type { VehicleLinkApi, RenaultConnectedStatus, RenaultStatus, BatteryStatus, CockpitStatus, MapLocationStatus, ChargesHistory, ChargeSettingsStatus, ChargeSchedule, HVACStatus };
 export default RenaultClient;

@@ -2,6 +2,8 @@ import { CarMaker } from "../../../src/lib/clients/accounts/account";
 import RenaultAccount from "../../../src/lib/clients/accounts/renaultAccount";
 import { CarMakerClientErrors } from "../../../src/lib/clients/carMakers/carMakerClient";
 import { SELECTABLE_CAR_MAKERS } from "../../../src/packages/kelec-login/models/carMakers";
+import { pairingStatus } from "../../../src/packages/kelec-login/models/listedVehicle";
+import CarModel from "../../../src/lib/clients/cars/carModel";
 import { loginErrorMessageKey } from "../../../src/packages/kelec-login/services/loginErrors";
 import { createLoginSource } from "../../../src/packages/kelec-login/services/createLoginSource";
 import { DemoLoginSource, isDemoCredentials } from "../../../src/packages/kelec-login/services/sources/demoLoginSource";
@@ -74,22 +76,23 @@ describe('RenaultLoginSource.authenticate', () => {
 });
 
 test('démo : trois voitures de démonstration', async () => {
-    const cars = await new DemoLoginSource().listVehicles();
-    expect(cars.map(car => car.getVin())).toEqual(['VF1AA', 'VF1AA2', 'VF1AA3']);
+    const vehicles = await new DemoLoginSource().listVehicles();
+    expect(vehicles.map(({ car }) => car.getVin())).toEqual(['VF1AA', 'VF1AA2', 'VF1AA3']);
 });
 
 test('RenaultLoginSource.listVehicles : un véhicule sans détails ou sans modèle ne fait pas planter la liste', async () => {
     mockGetVehicles.mockResolvedValueOnce({
         hasError: false,
         vehicles: [
-            { vin: 'VIN1', vehicleDetails: { model: { label: 'ZOE' }, registrationNumber: 'AB123CD', registrationCountry: { code: 'FR' } } },
+            { vin: 'VIN1', vehicleDetails: { model: { label: 'ZOE' }, registrationNumber: 'AB123CD', registrationCountry: { code: 'FR' } }, connectedStatus: { connected: true, services: ['202'] } },
             { vin: 'VIN2' },
             { vin: 'VIN3', vehicleDetails: { registrationNumber: '' } },
         ],
     });
     const account = new RenaultAccount('email', 'password', 'kamereon');
 
-    const cars = await new RenaultLoginSource(CarMaker.RENAULT).listVehicles(account);
+    const vehicles = await new RenaultLoginSource(CarMaker.RENAULT).listVehicles(account);
+    const cars = vehicles.map(({ car }) => car);
 
     expect(cars.map(car => [car.getVin(), car.getModel(), car.getImageUrl()])).toEqual([
         ['VIN1', 'ZOE', PLACEHOLDER_CAR_IMAGE],
@@ -97,4 +100,14 @@ test('RenaultLoginSource.listVehicles : un véhicule sans détails ou sans modè
         ['VIN3', 'VIN3', PLACEHOLDER_CAR_IMAGE],
     ]);
     expect(cars[0].getRegistrationCountry()).toBe('FR');
+    expect(vehicles.map(({ connectedStatus }) => connectedStatus)).toEqual([{ connected: true, services: ['202'] }, undefined, undefined]);
+});
+
+test('pairingStatus : connected true → paired, sinon notPaired, autres constructeurs → rien', () => {
+    const vehicle = (carMaker: CarMaker) => new CarModel('VIN', 'model', '', carMaker);
+    expect(pairingStatus({ car: vehicle(CarMaker.RENAULT), connectedStatus: { connected: true } })).toBe('paired');
+    expect(pairingStatus({ car: vehicle(CarMaker.DACIA), connectedStatus: { connected: false } })).toBe('notPaired');
+    expect(pairingStatus({ car: vehicle(CarMaker.ALPINE) })).toBe('notPaired');
+    expect(pairingStatus({ car: vehicle(CarMaker.HYUNDAI) })).toBeUndefined();
+    expect(pairingStatus({ car: vehicle(CarMaker.DEMO) })).toBeUndefined();
 });
