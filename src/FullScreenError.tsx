@@ -2,6 +2,8 @@ import { View, StyleSheet } from "react-native";
 import Text from "./screen/Common/CustomText";
 import { useContext } from "react";
 import MainContext from "./lib/Contexts/MainContext";
+import { useTheme } from "@react-navigation/native";
+import ErrorIllustration from "./ErrorIllustration";
 
 const getErrorMessage = (message: string) => {
     switch (message) {
@@ -37,9 +39,11 @@ function FullScreenError({ message }: FullScreenErrorProps): React.JSX.Element {
 
 
     const { languageHandler } = useContext(MainContext);
+    const theme = useTheme();
+    const errorKey = getErrorMessage(message);
     return <View testID="errorView" style={[styles.loadingSafeArea]} >
-
-        <Text testID="errorMessage" style={{ fontSize: 15, textAlign: 'center' }}>{languageHandler.getTranslation(getErrorMessage(message))}</Text>
+        <ErrorIllustration errorKey={errorKey} color={theme.colors.text} />
+        <Text testID="errorMessage" style={styles.message}>{languageHandler.getTranslation(errorKey)}</Text>
 
     </View>
 }
@@ -51,7 +55,13 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         padding: 15,
-        gap: 15
+        gap: 20
+    },
+    message: {
+        fontSize: 15,
+        lineHeight: 21,
+        textAlign: 'center',
+        maxWidth: 320,
     }
 });
 

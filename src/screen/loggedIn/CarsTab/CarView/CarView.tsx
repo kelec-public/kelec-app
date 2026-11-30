@@ -1,4 +1,4 @@
-import { StyleSheet, View, ScrollView, RefreshControl, Alert } from "react-native";
+import { StyleSheet, View, ScrollView, RefreshControl } from "react-native";
 import { useCallback, useContext, useMemo } from "react";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import CarModel from "../../../../lib/clients/cars/carModel";
@@ -22,6 +22,7 @@ import { useFocusEffect, useTheme } from '@react-navigation/native';
 import { useCarProfile } from "../../../../packages/kelec-car-page/services/useCarProfile";
 import { useCarData } from "../../../../packages/kelec-car-page/services/useCarData";
 import CarViewHeader from "../../../../packages/kelec-car-page/views/CarViewHeader";
+import SoftErrorBanner from "../../../../packages/kelec-car-page/views/SoftErrorBanner";
 import { retrofitRegistrationCountry } from "../../../../packages/kelec-garage";
 import { usePreferences } from "../../../../packages/kelec-preferences";
 import { syncWithAppleWatch } from "../../../../packages/kelec-settings/services/appleWatchSync";
@@ -51,18 +52,6 @@ function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: Car
         [navigation, tfaInProgress],
     );
 
-    const onSoftError = useCallback(
-        (message: string) => {
-            setTimeout(() => {
-                Alert.alert(
-                    languageHandler.getTranslation('error'),
-                    languageHandler.getTranslation(getErrorMessage(message)),
-                );
-            }, 300);
-        },
-        [languageHandler],
-    );
-
     // Historique de charge, climatisation et position ne sont synchronisés qu'une fois la batterie récupérée.
     const { history: chargesHistory, sync: syncCharges } = useChargesHistory();
     const { sync: syncHvac } = useHvac();
@@ -74,11 +63,10 @@ function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: Car
         await Promise.all([syncCharges(), syncHvac(), syncLocation()]);
     }, [syncCharges, syncHvac, syncLocation, account]);
 
-    const { status, errorMessage, apiHandler, revision, isRefreshing, refresh } = useCarData({
+    const { status, errorMessage, softError, dismissSoftError, apiHandler, revision, isRefreshing, refresh } = useCarData({
         carModel,
         account,
         onTfaRequired,
-        onSoftError,
         onNetworkLoaded,
     });
 
@@ -130,6 +118,13 @@ function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: Car
                     {(status == 'error') &&
                         <FullScreenError message={errorMessage} />
                     }
+                    {status === 'loaded' && softError !== null && (
+                        <SoftErrorBanner
+                            errorKey={getErrorMessage(softError)}
+                            message={languageHandler.getTranslation(getErrorMessage(softError))}
+                            onDismiss={dismissSoftError}
+                        />
+                    )}
                     {status == 'loaded' && (
                         <View style={{ display: 'flex', gap: 15, paddingBottom: 50 }}>
                             <SummaryCard navigation={navigation} onRefresh={refreshAndSyncWatch} isRefreshing={isRefreshing} />
