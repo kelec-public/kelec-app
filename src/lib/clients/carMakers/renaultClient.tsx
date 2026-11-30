@@ -1,6 +1,6 @@
 import CarMakerClient, { CarMakerClientErrors } from "./carMakerClient";
 import Charge from "../../../packages/kelec-charge-history/models/Charge";
-import { HVACStatusEnum, HvacStopAction } from "./renaultEnums";
+import { ChargePauseResumeAction, HVACStatusEnum, HvacStopAction } from "./renaultEnums";
 import { CarMaker } from "../accounts/account";
 import { RenaultCredentials } from "./renaultCredentials";
 import { V2GApiResponse, V2GApiSession } from "./renault/v2gApiResponse";
@@ -128,6 +128,7 @@ type VehicleLinkApi = {
     vehicleDetails?: {
         model?: {
             label: string;
+            code?: string;
         }
         energy?: {
             code: string;
@@ -892,6 +893,40 @@ class RenaultClient extends CarMakerClient {
             return false;
         }
         return this.stopHVACApi(jwtToken, vin, action);
+    }
+
+    /**
+     * Met en pause ou reprend la charge (adapter `kcm`, comme renault-api pour la Spring `XBG1VE`).
+     * true si l'API accepte la commande (réponse `ChargePauseResume` avec un `id`).
+     */
+    pauseResumeCharge = async (vin: string, action: ChargePauseResumeAction): Promise<boolean> => {
+        const { canLogin: gigyaOk, cookieValue } = await this.getGigyaToken();
+        if (!gigyaOk || cookieValue === undefined) return false;
+        const { canLogin: jwtOk, jwtToken } = await this.getJWTToken(cookieValue);
+        if (!jwtOk || jwtToken === undefined) return false;
+
+        const url = `${RenaultClient.KAMEREON_URL}${RenaultEndpoints.GET_KAMEREON_ACCOUNT}/${this.kamereonAccountID}/kamereon/kcm/v1/vehicles/${vin}/charge/pause-resume?country=FR`;
+        const body = {
+            data: {
+                type: 'ChargePauseResume',
+                attributes: { action },
+            },
+        };
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/vnd.api+json',
+                    'apikey': RenaultClient.KAMEREON_API_KEY,
+                    'x-gigya-id_token': jwtToken,
+                },
+                body: JSON.stringify(body),
+            });
+            const data = await response.json();
+            return data?.data?.type === 'ChargePauseResume' && data?.data?.id !== undefined;
+        } catch {
+            return false;
+        }
     }
 
     getChargesHistory = async (vin: string): Promise<RenaultStatus> => {

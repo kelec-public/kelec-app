@@ -58,7 +58,7 @@ function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: Car
     const { sync: syncLocation, isMapVisible } = useCarLocation();
     const onNetworkLoaded = useCallback(async () => {
         // en tâche de fond, sans bloquer le rafraîchissement (ne rejettent jamais) :
-        // pays d'immatriculation des voitures ajoutées avant qu'on l'enregistre, et connectedStatus (tous les 3 jours)
+        // pays d'immatriculation des voitures ajoutées avant qu'on l'enregistre, et connectedStatus + code modèle (tous les 3 jours)
         retrofitRegistrationCountry(account);
         refreshConnectedStatus(account);
         await Promise.all([syncCharges(), syncHvac(), syncLocation()]);

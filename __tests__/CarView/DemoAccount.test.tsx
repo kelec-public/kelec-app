@@ -5,6 +5,7 @@ import App from "../../App";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as sharedPlatformsData from '../../src/lib/storage/sharedPlatformsData';
 import { Alert } from "react-native";
+import { DemoChargePause } from "../../src/lib/clients/accounts/demoCars";
 
 jest.useFakeTimers();
 
@@ -12,6 +13,7 @@ beforeEach(async () => {
     jest.clearAllMocks();
     jest.clearAllTimers();
     await AsyncStorage.clear();
+    DemoChargePause.reset();
 });
 
 jest.spyOn(Alert, 'alert').mockImplementation(() => { });
@@ -179,5 +181,44 @@ test('Should use the demo account', async () => {
     await waitFor(async () => {
         expect(Alert.alert).toHaveBeenCalledTimes(1);
         expect(Alert.alert).toHaveBeenLastCalledWith("Informations envoyées", "Le confort thermique a été lancé");
+    });
+
+    // pause / reprise de la charge (simulée) : la voiture classique est en charge, on propose la pause
+    expect(getByTestId('chargeText').props.children).toBe('EN CHARGE');
+    expect(getByText('pauseCharge')).toBeTruthy();
+    await fireEventAsync.press(getByTestId('chargeControlButton'));
+    expect(getByTestId('chargeControlDescription').props.children).toBe('pauseChargeConfirmation');
+    await fireEventAsync.press(getByTestId('chargeControlConfirmButton'));
+
+    // comme pour la climatisation : alerte, pas de rafraîchissement, la carte ne change pas tout de suite
+    await waitFor(() => {
+        expect(Alert.alert).toHaveBeenCalledTimes(2);
+        expect(Alert.alert).toHaveBeenLastCalledWith("Informations envoyées", "chargePauseSent");
+    });
+    expect(DemoChargePause.isPaused('VF1AA')).toBe(true);
+    expect(getByTestId('chargeText').props.children).toBe('EN CHARGE');
+    expect(getByText('pauseCharge')).toBeTruthy();
+
+    // au prochain rafraîchissement : branchée mais plus en charge, on propose la reprise
+    await fireEventAsync.press(getByTestId('refreshButton'));
+    await waitFor(() => {
+        expect(getByText('resumeCharge')).toBeTruthy();
+        expect(getByTestId('chargeText').props.children).toBe('NE CHARGE PAS');
+    });
+
+    await fireEventAsync.press(getByTestId('chargeControlButton'));
+    expect(getByTestId('chargeControlDescription').props.children).toBe('resumeChargeConfirmation');
+    await fireEventAsync.press(getByTestId('chargeControlConfirmButton'));
+    await waitFor(() => {
+        expect(Alert.alert).toHaveBeenCalledTimes(3);
+        expect(Alert.alert).toHaveBeenLastCalledWith("Informations envoyées", "chargeResumeSent");
+    });
+    expect(DemoChargePause.isPaused('VF1AA')).toBe(false);
+    expect(getByText('resumeCharge')).toBeTruthy();
+
+    await fireEventAsync.press(getByTestId('refreshButton'));
+    await waitFor(() => {
+        expect(getByText('pauseCharge')).toBeTruthy();
+        expect(getByTestId('chargeText').props.children).toBe('EN CHARGE');
     });
 });

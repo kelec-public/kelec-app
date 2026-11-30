@@ -7,6 +7,7 @@ export { useCarImage } from "./controllers/useCarImage";
 export { GarageService } from "./services/garageService";
 export { retrofitRegistrationCountry } from "./services/registrationCountryRetrofit";
 export { refreshConnectedStatus } from "./services/connectedStatusRefresh";
+export { CarModelCodeRepository } from "./services/carModelCodeRepository";
 export { CarChargingLimitRepository } from "./services/carChargingLimitRepository";
 export type { CarChargingLimit } from "./services/carChargingLimitRepository";
 export { syncCarChargingLimit } from "./services/carChargingLimitSync";

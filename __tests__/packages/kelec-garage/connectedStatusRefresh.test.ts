@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Account, { CarMaker } from "../../../src/lib/clients/accounts/account";
 import RenaultAccount from "../../../src/lib/clients/accounts/renaultAccount";
 import CarModel from "../../../src/lib/clients/cars/carModel";
-import { ConnectedStatusRepository, refreshConnectedStatus } from "../../../src/packages/kelec-garage";
+import { CarModelCodeRepository, ConnectedStatusRepository, refreshConnectedStatus } from "../../../src/packages/kelec-garage";
 import { CONNECTED_STATUS_REFRESH_DELAY_MS } from "../../../src/packages/kelec-garage/services/connectedStatusRefresh";
 
 const mockGetVehicles = jest.fn();
@@ -34,6 +34,32 @@ test('voiture jamais vérifiée (ajoutée avant) : enregistre son connectedStatu
     expect(await ConnectedStatusRepository.get('VIN1')).toEqual(status(true));
     expect(await ConnectedStatusRepository.lastCheckedAt('VIN1')).toBe(T0);
     expect(await ConnectedStatusRepository.get('VIN2')).toBeNull();
+});
+
+test('enregistre aussi le code modèle de la voiture (rattrapage des voitures déjà ajoutées)', async () => {
+    mockGetVehicles.mockResolvedValue({
+        hasError: false,
+        vehicles: [
+            { vin: 'VIN1', vehicleDetails: { model: { label: 'SPRING', code: 'XBG1VE' } }, connectedStatus: status(false) },
+            { vin: 'VIN2', vehicleDetails: { model: { label: 'SANDERO III', code: 'XJF2BI' } } },
+        ],
+    });
+
+    await refreshConnectedStatus(renault('VIN1'), T0);
+
+    expect(await CarModelCodeRepository.get('VIN1')).toBe('XBG1VE');
+    expect(await CarModelCodeRepository.get('VIN2')).toBeNull();
+});
+
+test('code modèle enregistré même sans connectedStatus, et pas effacé quand il manque', async () => {
+    const account = renault('VIN1');
+    mockGetVehicles.mockResolvedValue({ hasError: false, vehicles: [{ vin: 'VIN1', vehicleDetails: { model: { label: 'SPRING', code: 'XBG1VE' } } }] });
+    await refreshConnectedStatus(account, T0);
+    expect(await CarModelCodeRepository.get('VIN1')).toBe('XBG1VE');
+
+    mockGetVehicles.mockResolvedValue({ hasError: false, vehicles: [{ vin: 'VIN1', connectedStatus: status(true) }] });
+    await refreshConnectedStatus(account, T0 + 3 * DAY);
+    expect(await CarModelCodeRepository.get('VIN1')).toBe('XBG1VE');
 });
 
 test("pas de nouvel appel avant 3 jours, puis mise à jour", async () => {

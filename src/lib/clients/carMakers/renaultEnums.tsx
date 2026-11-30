@@ -12,4 +12,13 @@ enum HvacStopAction {
     CANCEL = 'cancel',
 }
 
-export { HVACStatusEnum, HvacStopAction };
+/**
+ * Mise en pause ou reprise d'une charge en cours (endpoint `kcm` `charge/pause-resume`).
+ * Seuls certains modèles l'acceptent (voir renault-api, `XBG1VE` : Dacia Spring 1re génération).
+ */
+enum ChargePauseResumeAction {
+    PAUSE = 'pause',
+    RESUME = 'resume',
+}
+
+export { HVACStatusEnum, HvacStopAction, ChargePauseResumeAction };

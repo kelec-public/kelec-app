@@ -7,6 +7,8 @@ export type ListedVehicle = {
     car: CarModel;
     /** Renault uniquement, absent si l'API ne le renvoie pas. */
     connectedStatus?: RenaultConnectedStatus;
+    /** Renault uniquement : code modèle Kamereon (`vehicleDetails.model.code`), absent si l'API ne le renvoie pas. */
+    modelCode?: string;
 };
 
 export type PairingStatus = 'paired' | 'notPaired';

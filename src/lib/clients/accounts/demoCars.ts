@@ -26,3 +26,22 @@ export const demoCarData = (vin: string): DemoCarData =>
 
 /** Limite de charge réglée dans les voitures de démo (comme si l'API `soc-levels` répondait). Côté RN seulement : le natif ne lit pas cette limite. */
 export const DEMO_SOC_TARGET = 80;
+
+/** Voiture de démo qui accepte la pause / reprise de la charge (plaque AA-001-AA). */
+export const DEMO_CHARGE_PAUSE_RESUME_VIN = DEMO_VINS.classic;
+
+/**
+ * Charge mise en pause depuis l'app, par VIN de démo. Simulation en mémoire, côté RN seulement :
+ * perdue au redémarrage de l'app (la voiture recharge), ignorée par les widgets et la montre.
+ */
+const pausedDemoCharges = new Set<string>();
+
+export const DemoChargePause = {
+    isPaused: (vin: string): boolean => pausedDemoCharges.has(vin),
+    setPaused: (vin: string, paused: boolean): void => {
+        if (paused) pausedDemoCharges.add(vin);
+        else pausedDemoCharges.delete(vin);
+    },
+    /** Pour les tests. */
+    reset: (): void => pausedDemoCharges.clear(),
+};

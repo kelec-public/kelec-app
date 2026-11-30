@@ -60,6 +60,7 @@ export class RenaultLoginSource implements LoginSource {
                 vehicle.vehicleDetails?.registrationCountry?.code,
             ),
             connectedStatus: vehicle.connectedStatus,
+            modelCode: vehicle.vehicleDetails?.model?.code,
         }));
     }
 }
