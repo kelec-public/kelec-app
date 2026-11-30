@@ -3,7 +3,7 @@ import CarModel from "../../../../../lib/clients/cars/carModel";
 import Text from "../../../../../screen/Common/CustomText";
 import { capitlizeFirstLetter, getBlackColour } from "../../../../../lib/graphics/utils";
 import { getCarMakerLogo } from "../../../../kelec-model/lib/logos";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { CommonStyles } from "../../../../kelec-model/view/Styles";
 import { spacerL, spacerM, spacerS, spacerXL } from "../../../../kelec-model/view/Spacers";
@@ -11,7 +11,10 @@ import KelecCard from "../../../../kelec-model/view/Card";
 import { subTitle2, subTitle3, title2 } from "../../../../kelec-model/view/Titles";
 import { fetchVehicleImage } from "../../../services/vehicleImages";
 import { formatLicencePlate } from "../../../../kelec-licence-plate";
-import { ListedVehicle } from "../../../models/listedVehicle";
+import { ListedVehicle, PairingStatus, pairingStatus } from "../../../models/listedVehicle";
+import { fontFamilyBold, fontWeightBold } from "../../../../kelec-model/lib/fonts";
+import MainContext from "../../../../../lib/Contexts/MainContext";
+import { PRIMARY_COLOUR, RED_COLOUR, SECONDARY_COLOUR } from "../../../../kelec-model/lib/colours";
 
 type Props = {
     selectedVehicle: ListedVehicle | undefined;
@@ -27,16 +30,17 @@ const CarSelector = (props: Props) => {
                 gap: spacerM
             }}
         >
-            {vehicles.map(({ car }, index) => (
+            {vehicles.map((vehicle, index) => (
                 <KelecCard
-                    isSelected={selectedVehicle?.car.getVin() === car.getVin()}
-                    key={car.getVin()}
+                    isSelected={selectedVehicle?.car.getVin() === vehicle.car.getVin()}
+                    key={vehicle.car.getVin()}
                     onPress={() => setSelectedVehicle(vehicles[index])}
                     testID="carRowCard"
                 >
                     <CarRow
-                        key={car.getVin()}
-                        carModel={car}
+                        key={vehicle.car.getVin()}
+                        carModel={vehicle.car}
+                        pairing={pairingStatus(vehicle)}
                     />
                 </KelecCard>
             ))}
@@ -46,12 +50,13 @@ const CarSelector = (props: Props) => {
 
 type CarRowProps = {
     carModel: CarModel;
-
+    /** undefined : pas de pastille (constructeur sans connectedStatus). */
+    pairing?: PairingStatus;
 }
 
 const CarRow = (props: CarRowProps) => {
     const isDarkMode = useColorScheme() === 'dark';
-    const { carModel } = props;
+    const { carModel, pairing } = props;
     const registration = carModel.getRegistrationNumber();
 
     return (
@@ -83,6 +88,7 @@ const CarRow = (props: CarRowProps) => {
                     style={title2}>
                     {carModel.getModel()}
                 </Text>
+                {pairing !== undefined && <PairingPill status={pairing} />}
                 {/* car license plate */}
                 {!!registration && (
                     <Text
@@ -98,6 +104,22 @@ const CarRow = (props: CarRowProps) => {
             </View>
         </View>
     )
+};
+
+/** Pastille d'appairage : point + texte sur un fond teinté (vert si appairée, rouge sinon). */
+const PairingPill = ({ status }: { status: PairingStatus }) => {
+    const { languageHandler } = useContext(MainContext);
+    const isPaired = status === 'paired';
+    const color = isPaired ? SECONDARY_COLOUR : RED_COLOUR;
+    const backgroundColor = (isPaired ? PRIMARY_COLOUR : RED_COLOUR) + '26';
+    return (
+        <View testID="pairingPill" style={[styles.pill, { backgroundColor }]}>
+            <View style={[styles.pillDot, { backgroundColor: color }]} />
+            <Text testID="pairingText" style={[styles.pillText, { color }]}>
+                {languageHandler.getTranslation(isPaired ? "paired" : "notPaired")}
+            </Text>
+        </View>
+    );
 };
 
 type ImageProps = {
@@ -173,6 +195,26 @@ const styles = StyleSheet.create({
         width: spacerXL,
         height: spacerXL,
         resizeMode: 'contain'
+    },
+    pill: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        gap: spacerS,
+        borderRadius: 999,
+        paddingVertical: 3,
+        paddingHorizontal: spacerM,
+        marginVertical: spacerS,
+    },
+    pillDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+    },
+    pillText: {
+        fontSize: 12,
+        fontWeight: fontWeightBold,
+        fontFamily: fontFamilyBold,
     },
     carImage: {
         flex: 1,

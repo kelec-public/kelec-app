@@ -2,6 +2,8 @@ import { CarMaker } from "../../../src/lib/clients/accounts/account";
 import RenaultAccount from "../../../src/lib/clients/accounts/renaultAccount";
 import { CarMakerClientErrors } from "../../../src/lib/clients/carMakers/carMakerClient";
 import { SELECTABLE_CAR_MAKERS } from "../../../src/packages/kelec-login/models/carMakers";
+import { pairingStatus } from "../../../src/packages/kelec-login/models/listedVehicle";
+import CarModel from "../../../src/lib/clients/cars/carModel";
 import { loginErrorMessageKey } from "../../../src/packages/kelec-login/services/loginErrors";
 import { createLoginSource } from "../../../src/packages/kelec-login/services/createLoginSource";
 import { DemoLoginSource, isDemoCredentials } from "../../../src/packages/kelec-login/services/sources/demoLoginSource";
@@ -99,4 +101,13 @@ test('RenaultLoginSource.listVehicles : un véhicule sans détails ou sans modè
     ]);
     expect(cars[0].getRegistrationCountry()).toBe('FR');
     expect(vehicles.map(({ connectedStatus }) => connectedStatus)).toEqual([{ connected: true, services: ['202'] }, undefined, undefined]);
+});
+
+test('pairingStatus : connected true → paired, sinon notPaired, autres constructeurs → rien', () => {
+    const vehicle = (carMaker: CarMaker) => new CarModel('VIN', 'model', '', carMaker);
+    expect(pairingStatus({ car: vehicle(CarMaker.RENAULT), connectedStatus: { connected: true } })).toBe('paired');
+    expect(pairingStatus({ car: vehicle(CarMaker.DACIA), connectedStatus: { connected: false } })).toBe('notPaired');
+    expect(pairingStatus({ car: vehicle(CarMaker.ALPINE) })).toBe('notPaired');
+    expect(pairingStatus({ car: vehicle(CarMaker.HYUNDAI) })).toBeUndefined();
+    expect(pairingStatus({ car: vehicle(CarMaker.DEMO) })).toBeUndefined();
 });

@@ -61,3 +61,17 @@ test('aucune voiture sur le compte : même message', async () => {
 
     await waitFor(() => expect(screen.getByTestId('noCarToAdd').props.children).toBe('noVehicleToAdd'));
 });
+
+test("pastille d'appairage : paired si connected, notPaired sinon, rien hors Renault", async () => {
+    const hyundai = new CarModel('VIN4', 'Kona', 'https://x/VIN4', CarMaker.HYUNDAI);
+    mockListVehicles.mockResolvedValue([
+        { car: car('VIN1'), connectedStatus: { connected: true } },
+        { car: car('VIN2'), connectedStatus: { connected: false } },
+        { car: car('VIN3') },
+        { car: hyundai },
+    ]);
+    renderStep(garageWith());
+
+    await waitFor(() => expect(screen.queryAllByTestId('carRowCard')).toHaveLength(4));
+    expect(screen.queryAllByTestId('pairingText').map(text => text.props.children)).toEqual(['paired', 'notPaired', 'notPaired']);
+});

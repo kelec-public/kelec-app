@@ -4,6 +4,8 @@ export const SECONDARY_COLOUR: string = '#2FC084';
 export const BLUE_ONE: string = '#82A9F1';
 export const BLUE_TWO: string = '#ADCAFF';
 
+export const RED_COLOUR: string = '#E5484D';
+
 export const ORANGE_ONE: string = '#FFA95D';
 export const ORANGE_TWO: string = '#FFBB80';
 export const ORANGE_GRADIENT: string = 'linear-gradient(-45deg, #FFA95D 0%, #FFBB80 100%)';
