@@ -9,6 +9,8 @@ import { useSettingsController } from "../controllers/useSettingsController";
 import DebugZoneView from "./debug/DebugZoneView";
 import SettingsHeader from "./SettingsHeader";
 import SettingsSection from "./SettingsSection";
+import { Fonts } from "../../../../theme/typography";
+import AuthorCard from "./AuthorCard";
 import ChoiceModal from "./ChoiceModal";
 
 const pkg = require('../../../../package.json');
@@ -59,35 +61,40 @@ function SettingsView(): React.JSX.Element {
             <View
                 testID='settingsView'
                 style={[commonStyles.flex, { backgroundColor: theme.colors.background }]}>
-                <ScrollView
-                    style={[commonStyles.flex, { backgroundColor: theme.colors.background }]}
-                    // iOS : le haut (barre d'état) et le bas (barre d'onglets flottante) sont gérés par la ScrollView
-                    contentInsetAdjustmentBehavior="automatic"
-                >
+                {/* gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté */}
+                <SafeAreaView style={commonStyles.flex} edges={['top', 'left', 'right']}>
                     <SettingsHeader />
-                    {/* gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté */}
-                    <SafeAreaView edges={['left', 'right']} style={styles.sections}>
+                    <View style={commonStyles.navSeparator} />
+                    <ScrollView
+                        style={commonStyles.flex}
+                        contentContainerStyle={styles.content}
+                        // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
+                        contentInsetAdjustmentBehavior="automatic"
+                    >
+                        <AuthorCard />
                         {controller.sections.map(section => (
                             <SettingsSection key={section.title} section={section} />
                         ))}
                         <Text testID="appVersion" style={styles.versionText}>Kelec {pkg.version}</Text>
-                    </SafeAreaView>
-                </ScrollView>
+                    </ScrollView>
+                </SafeAreaView>
             </View>
         </>
     );
 }
 
 const styles = StyleSheet.create({
-    sections: {
-        gap: 15,
-        marginBottom: 40,
-        paddingHorizontal: 15,
+    content: {
+        gap: 25,
+        paddingTop: 15,
+        paddingBottom: 40,
+        paddingHorizontal: 20,
     },
     versionText: {
         textAlign: 'center',
-        fontSize: 16,
-    }
+        fontFamily: Fonts.light,
+        fontSize: 12,
+    },
 });
 
 export default SettingsView;

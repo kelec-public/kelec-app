@@ -27,10 +27,9 @@ kelec-preferences/                    (domaine partagé, importé via index.ts)
 
 kelec-settings/                       (feature)
 ├── services/
-│   ├── externalLinks.ts        URLs (feedback, traduction, Discord, LinkedIn) + ouverture
+│   ├── externalLinks.ts        URLs (feedback, traduction, Discord, LinkedIn, don) + ouverture
 │   ├── appleWatchSync.ts       Envoi du compte, des préférences et des cookies à la montre
 │   ├── widgetLogsExport.ts     (Debug) export des logs des widgets
-│   ├── userDisplayName.ts      Prénom / nom affichés dans l'en-tête
 │   └── timezoneOffsets.ts      Décalages proposés (-5 … +5)
 ├── controllers/
 │   ├── settingsTypes.ts        OptionType, SettingItem, SettingSection
@@ -39,9 +38,11 @@ kelec-settings/                       (feature)
 └── views/
     ├── SettingsNavigator.tsx   Pile native de l'onglet : réglages, puis pages des tarifs
     ├── SettingsView.tsx        Écran
-    ├── SettingsHeader.tsx      En-tête orange (nom ou « Réglages », crédits)
-    ├── SettingsSection.tsx     Une section et ses lignes
+    ├── SettingsHeader.tsx      Titre « Réglages »
+    ├── AuthorCard.tsx          Carte du haut : crédits (lien LinkedIn) et bouton « Offrez-moi un café »
+    ├── SettingsSection.tsx     Titre + carte qui regroupe les lignes (séparateurs entre lignes visibles)
     ├── SettingRow.tsx          Une ligne (navigation ou interrupteur)
+    ├── settingsStyles.ts       Styles partagés (carte, titres, séparateur)
     ├── ChoiceModal.tsx         Choix d'une valeur dans une liste (décalage horaire des charges programmées, thème)
     └── debug/DebugZoneView.tsx Zone de debug (laissée telle quelle, exclue de Sonar)
 ```
@@ -73,6 +74,11 @@ ce champ et restent donc en `auto`.
 Avant le chargement des préférences (écran de chargement), l'app suit le téléphone. Les widgets et les montres ne sont pas concernés.
 
 L'**Apple Watch** ne reçoit les préférences que via le bouton « Sync with Apple Watch » (`syncWithAppleWatch`), jamais automatiquement.
+
+## Mise en page
+
+Même style que la page Compte ([profile.md](./profile.md)) : titre simple, puis une `ScrollView` de cartes (`primaryContainer`, bordure fine, coins à 2).
+Le nom de l'utilisateur n'est plus affiché en haut (la maquette n'a que « Réglages »). Le bas défile sous la barre d'onglets flottante.
 
 ## Sections
 

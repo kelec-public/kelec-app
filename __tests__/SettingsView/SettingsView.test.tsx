@@ -481,47 +481,36 @@ test('should display app version', async () => {
     expect(appVersion.props.children).toContain(pkg.version);
 });
 
-describe('should display the names on top of settingsview', () => {
-    it('should not display the names on top of settingsview', async () => {
-        render(<App />);
+test('should display the title on top of settingsview', async () => {
+    render(<App />);
 
-        await waitFor(() => {
-            expect(hasTab('account')).toBe(true);
-        });
-
-        await selectTab('settings');
-
-        await waitFor(() => {
-            expect(screen.getByTestId('settingsView')).toBeDefined();
-        });
-
-        const settingsTitle = screen.getByTestId('settingsTitle');
-        expect(settingsTitle.props.children).toBe('RÉGLAGES');
+    await waitFor(() => {
+        expect(hasTab('account')).toBe(true);
     });
 
-    it('should display the names on top of settingsview', async () => {
-        await AsyncStorage.clear();
-        const car1 = new RenaultCar('vin1', 'model1', 'image1', CarMaker.RENAULT, 'AA0001AA');
-        const account: RenaultAccount = new RenaultAccount('email', 'password', 'accountID', car1, 'firstName', 'lastName');
-        const userAccount: UserAccount = new UserAccount([account]);
-        await AsyncStorage.setItem('account', JSON.stringify(userAccount));
-        await AsyncStorage.setItem('kelecNextGen', 'true');
+    await selectTab('settings');
 
-        render(<App />);
+    await waitFor(() => {
+        expect(screen.getByTestId('settingsView')).toBeDefined();
+    });
 
-        await waitFor(() => {
-            expect(hasTab('account')).toBe(true);
-        });
+    expect(screen.getByTestId('settingsTitle').props.children).toBe('Réglages');
+});
 
-        await selectTab('settings');
+test('should open the donation page', async () => {
+    const user = userEvent.setup();
+    render(<App />);
 
-        await waitFor(() => {
-            expect(screen.getByTestId('settingsView')).toBeDefined();
-        });
+    await waitFor(() => {
+        expect(hasTab('account')).toBe(true);
+    });
 
-        const settingsTitle = screen.getByTestId('settingsTitle');
-        expect(settingsTitle.props.children[0]).toBe('FIRSTNAME');
-        expect(settingsTitle.props.children[2]).toBe('LASTNAME');
+    await selectTab('settings');
+    await waitFor(() => expect(screen.getByTestId('settingsView')).toBeDefined());
+
+    await user.press(screen.getByTestId('settingsCoffeeButton'));
+    await waitFor(() => {
+        expect(openURL).toHaveBeenCalledWith('https://www.paypal.com/donate/?hosted_button_id=8ZZMKEA6NTCDC');
     });
 });
 
