@@ -84,6 +84,30 @@ export const chargingLimitUpdatedAt = (timestamp: string | undefined): Date | un
     return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+/**
+ * Légende de la limite bloquée : « Dernière mise à jour : 00:12 » (aujourd'hui), « … hier à 00:12 »,
+ * « … le 24/11 à 00:12 », avec l'année seulement si ce n'est pas celle en cours. Les clés de traduction ont des espaces autour : on les retire.
+ */
+export const formatChargingLimitUpdate = (date: Date, now: Date, t: (key: string) => string): string => {
+    const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+
+    let when: string[];
+    if (date.toDateString() === now.toDateString()) {
+        when = [time];
+    } else if (date.toDateString() === yesterday.toDateString()) {
+        when = [t("yesterdayAt").trim(), time];
+    } else {
+        const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
+        const fullDay = date.getFullYear() === now.getFullYear() ? day : `${day}/${date.getFullYear()}`;
+        when = [t("the").trim(), fullDay, t("at").trim(), time];
+    }
+    return [t("lastUpdated").trim(), ...when].filter(part => part !== '').join(' ');
+};
+
 export const chargingLimitMode = (form: CarTypeForm, carChargingLimit: number | null): ChargingLimitMode => {
     if (carChargingLimit !== null) return 'locked';
     return supportsChargingLimit(form) ? 'editable' : 'hidden';

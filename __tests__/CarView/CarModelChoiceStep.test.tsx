@@ -486,12 +486,13 @@ describe('limite de charge lue dans la voiture', () => {
         await openCarModelChoice(user);
 
         await waitFor(() => {
-            expect(screen.getByTestId('chargingLimitText').props.children[0]).toBe(90);
-            expect(screen.getByTestId('chargingLimitLocked').props.pointerEvents).toBe('none');
+            expect(screen.getByTestId('chargingLimitLockedValue').props.children[0]).toBe(90);
             expect(screen.getByTestId('chargingLimitReadFromTheCar')).toBeDefined();
-            // 06:51 UTC = 08:51 à Paris (fuseau forcé par jest.config.js)
+            // 06:51 UTC = 08:51 à Paris (fuseau forcé par jest.config.js) ; année affichée car ce n'est pas l'année en cours
             expect(screen.getByTestId('chargingLimitLastUpdate').props.children).toBe('Dernière mise à jour : le 18/04/2025 à 08:51');
         });
+        // bloquée : pas de slider, la limite ne se modifie pas ici
+        expect(() => screen.getByTestId('chargingLimitSlider')).toThrow();
 
         await user.press(screen.getByTestId('confirmCarModelChoice'));
         await waitFor(() => {
@@ -509,7 +510,7 @@ describe('limite de charge lue dans la voiture', () => {
         await openCarModelChoice(user);
 
         await waitFor(() => {
-            expect(screen.getByTestId('chargingLimitText').props.children[0]).toBe(70);
+            expect(screen.getByTestId('chargingLimitLockedValue').props.children[0]).toBe(70);
             expect(screen.getByTestId('chargingLimitLocked')).toBeDefined();
         });
         // pas de date donnée par l'API : rien d'affiché

@@ -14,6 +14,7 @@ import { CarTypeRouteParams } from "../routes";
 import AsyncDropDown from "./AsyncDropDown";
 import ChargeLimitSlider from "./ChargeLimitSlider";
 import LeasingCard from "./LeasingCard";
+import LockedChargeLimit from "./LockedChargeLimit";
 
 const CAR_NOT_LISTED_MAIL = 'mailto:contact@kelec.app?subject=Kelec new model&body=I have the following 100% electric cars that is not listed in Kelec: ';
 
@@ -93,13 +94,11 @@ const CarTypeScreen = ({ navigation, route, onConfirmed }: Props) => {
                     </Text>
                 </TouchableOpacity>
 
-                {controller.chargingLimitMode !== 'hidden' && (
-                    <ChargeLimitSlider
-                        chargingLimit={controller.displayedChargingLimit}
-                        setChargingLimit={controller.setChargingLimit}
-                        locked={controller.chargingLimitMode === 'locked'}
-                        lastUpdate={controller.chargingLimitUpdatedAt}
-                    />
+                {controller.chargingLimitMode === 'locked' && (
+                    <LockedChargeLimit chargingLimit={controller.displayedChargingLimit} lastUpdate={controller.chargingLimitUpdatedAt} />
+                )}
+                {controller.chargingLimitMode === 'editable' && (
+                    <ChargeLimitSlider chargingLimit={form.chargingLimit} setChargingLimit={controller.setChargingLimit} />
                 )}
 
                 <LeasingCard isError={showErrors} leasingData={form.leasing} setLeasingData={controller.setLeasing} />

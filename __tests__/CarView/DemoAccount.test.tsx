@@ -139,7 +139,7 @@ test('Should use the demo account', async () => {
     // démo : la limite de charge est « lue dans la voiture » (80 %), le slider est bloqué même pour un modèle hors liste
     await waitFor(() => {
         expect(getByTestId('chargingLimitLocked')).toBeTruthy();
-        expect(getByTestId('chargingLimitText').props.children[0]).toBe(80);
+        expect(getByTestId('chargingLimitLockedValue').props.children[0]).toBe(80);
     });
 
     // add the car

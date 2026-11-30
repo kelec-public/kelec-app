@@ -18,7 +18,8 @@ kelec-car-type/                        (feature, importée via index.ts)
 ├── views/
 │   ├── CarTypeScreen.tsx              écran (StepLayout)
 │   ├── AsyncDropDown.tsx              menu déroulant à options chargées de façon asynchrone
-│   ├── ChargeLimitSlider.tsx          limite de charge
+│   ├── ChargeLimitSlider.tsx          limite de charge saisie (slider)
+│   ├── LockedChargeLimit.tsx          limite de charge lue dans la voiture (valeur, pastille, barre, date de mise à jour)
 │   └── LeasingCard.tsx                leasing (SwitchCard + champs du contrat)
 ├── routes.ts                          CAR_TYPE_ROUTE, CarTypeRouteParams
 └── index.ts
@@ -53,8 +54,8 @@ navigation.navigate(CAR_TYPE_ROUTE, { vin, imageUrl, titleKey: 'carModel', nextB
   Une validation incomplète met les champs manquants en rouge.
 - **Choix en cascade** : changer de marque vide le modèle et la batterie ; changer de modèle vide la batterie.
 - **Limite de charge** (`chargingLimitMode`) :
-  - si la voiture remonte sa limite (`CarChargingLimitRepository`, kelec-garage), le slider l'affiche **bloqué** (`chargingLimitLocked`),
-    quel que soit le modèle, avec la date de sa dernière mise à jour par la voiture si l'API la donne (`lastEnergyUpdateTimestamp`). La limite saisie par l'utilisateur (`CarType.chargingLimit`) n'est pas modifiée : elle sert de repli ;
+  - si la voiture remonte sa limite (`CarChargingLimitRepository`, kelec-garage), elle est affichée sans slider (`LockedChargeLimit`, `chargingLimitLocked`) :
+    valeur, pastille « lue depuis la voiture », barre de progression, quel que soit le modèle, avec la date de sa dernière mise à jour par la voiture si l'API la donne (`lastEnergyUpdateTimestamp`). La limite saisie par l'utilisateur (`CarType.chargingLimit`) n'est pas modifiée : elle sert de repli ;
   - sinon, le slider est libre pour les modèles de `AUTHORISED_MODELS` (voir `CarType`), et caché pour les autres.
 
 ## Limite de charge lue dans la voiture (Renault / Dacia / Alpine)
