@@ -1,4 +1,4 @@
-import { CarTypeForm, chargingLimitMode } from "../../../src/packages/kelec-car-type/models/carTypeForm";
+import { CarTypeForm, chargingLimitMode, chargingLimitUpdatedAt } from "../../../src/packages/kelec-car-type/models/carTypeForm";
 
 const form = (model: string | null, battery = true): CarTypeForm => ({
     brand: { label: 'Renault', value: 'RENAULT' } as any,
@@ -19,4 +19,10 @@ test("pas de limite lue : libre si le modèle la gère, cachée sinon", () => {
     expect(chargingLimitMode(form('megane_e_tech'), null)).toBe('editable');
     expect(chargingLimitMode(form('zoe_e_tech'), null)).toBe('hidden');
     expect(chargingLimitMode(form('megane_e_tech', false), null)).toBe('hidden');
+});
+
+test('date de mise à jour de la limite : undefined si absente ou illisible', () => {
+    expect(chargingLimitUpdatedAt('2025-04-18T06:51:09Z')).toEqual(new Date('2025-04-18T06:51:09Z'));
+    expect(chargingLimitUpdatedAt(undefined)).toBeUndefined();
+    expect(chargingLimitUpdatedAt('pas une date')).toBeUndefined();
 });

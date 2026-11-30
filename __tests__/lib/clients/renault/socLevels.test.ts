@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import RenaultClient, { parseSocLevelsResponse } from '../../../../src/lib/clients/carMakers/renaultClient';
+import RenaultClient from '../../../../src/lib/clients/carMakers/renaultClient';
+import { parseSocLevelsResponse } from '../../../../src/lib/clients/carMakers/renault/socLevels';
 
 describe('parseSocLevelsResponse', () => {
     test('200 avec une limite valide : ok', () => {

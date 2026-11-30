@@ -98,6 +98,7 @@ const CarTypeScreen = ({ navigation, route, onConfirmed }: Props) => {
                         chargingLimit={controller.displayedChargingLimit}
                         setChargingLimit={controller.setChargingLimit}
                         locked={controller.chargingLimitMode === 'locked'}
+                        lastUpdate={controller.chargingLimitUpdatedAt}
                     />
                 )}
 

@@ -1,5 +1,6 @@
 import { V2GApiSession } from "../carMakers/renault/v2gApiResponse";
-import RenaultClient, { RenaultSocLevelsResult } from "../carMakers/renaultClient";
+import RenaultClient from "../carMakers/renaultClient";
+import { RenaultSocLevelsResult } from "../carMakers/renault/socLevels";
 import { HvacStopAction } from "../carMakers/renaultEnums";
 import CarModel from "../cars/carModel";
 import Account, { CarFetchStatus, CarMaker } from "./account";

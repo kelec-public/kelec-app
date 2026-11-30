@@ -480,7 +480,7 @@ describe('limite de charge lue dans la voiture', () => {
     test('slider bloqué sur la limite de la voiture, la limite saisie est gardée', async () => {
         // l'écran lit seulement la limite enregistrée : le constructeur de la voiture de test n'a pas d'importance
         await CarTypeRepository.save("vin1", new CarType(carTypeInterface("megane_e_tech")));
-        await CarChargingLimitRepository.save("vin1", { socTarget: 90 });
+        await CarChargingLimitRepository.save("vin1", { socTarget: 90, lastEnergyUpdateTimestamp: '2025-04-18T06:51:09Z' });
 
         const user = userEvent.setup();
         await openCarModelChoice(user);
@@ -489,6 +489,8 @@ describe('limite de charge lue dans la voiture', () => {
             expect(screen.getByTestId('chargingLimitText').props.children[0]).toBe(90);
             expect(screen.getByTestId('chargingLimitLocked').props.pointerEvents).toBe('none');
             expect(screen.getByTestId('chargingLimitReadFromTheCar')).toBeDefined();
+            // 06:51 UTC = 08:51 à Paris (fuseau forcé par jest.config.js)
+            expect(screen.getByTestId('chargingLimitLastUpdate').props.children).toBe('Dernière mise à jour : le 18/04/2025 à 08:51');
         });
 
         await user.press(screen.getByTestId('confirmCarModelChoice'));
@@ -510,6 +512,8 @@ describe('limite de charge lue dans la voiture', () => {
             expect(screen.getByTestId('chargingLimitText').props.children[0]).toBe(70);
             expect(screen.getByTestId('chargingLimitLocked')).toBeDefined();
         });
+        // pas de date donnée par l'API : rien d'affiché
+        expect(() => screen.getByTestId('chargingLimitLastUpdate')).toThrow();
     });
 
     test('sans limite lue : slider libre pour un modèle compatible', async () => {

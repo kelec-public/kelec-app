@@ -7,18 +7,21 @@ import { spacerM } from "../../kelec-model/view/Spacers";
 import { subTitle, textBody } from "../../kelec-model/view/Titles";
 import KelecCard from "../../kelec-model/view/Card";
 import { CommonStyles } from "../../kelec-model/view/Styles";
+import { getDisplayDate } from "../../../lib/graphics/utils";
 
 type ChargeLimitSliderProps = {
     chargingLimit: number;
     setChargingLimit: (limit: number) => void;
     /** La limite est lue dans la voiture : affichée, mais pas modifiable. */
     locked?: boolean;
+    /** Dernière mise à jour de la limite par la voiture (affichée seulement si bloquée). */
+    lastUpdate?: Date;
 }
 
 const ChargeLimitSlider = (props: ChargeLimitSliderProps) => {
     const { languageHandler } = useContext(MainContext);
 
-    const { chargingLimit, setChargingLimit, locked = false } = props;
+    const { chargingLimit, setChargingLimit, locked = false, lastUpdate } = props;
 
     return (
         <View
@@ -56,9 +59,17 @@ const ChargeLimitSlider = (props: ChargeLimitSliderProps) => {
                         />
                     </View>
                     {locked && (
-                        <Text testID="chargingLimitReadFromTheCar" style={textBody}>
-                            {languageHandler.getTranslation("chargingLimitReadFromTheCar")}
-                        </Text>
+                        <View>
+                            <Text testID="chargingLimitReadFromTheCar" style={textBody}>
+                                {languageHandler.getTranslation("chargingLimitReadFromTheCar")}
+                            </Text>
+                            {lastUpdate && (
+                                <Text testID="chargingLimitLastUpdate" style={textBody}>
+                                    {/* trim : « lastUpdated » finit par une espace et la date peut commencer par « le » */}
+                                    {`${languageHandler.getTranslation("lastUpdated").trim()} ${getDisplayDate(lastUpdate).trim()}`}
+                                </Text>
+                            )}
+                        </View>
                     )}
                 </View>
             </KelecCard>

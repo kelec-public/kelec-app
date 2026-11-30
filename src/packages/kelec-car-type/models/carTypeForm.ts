@@ -77,6 +77,13 @@ export const supportsChargingLimit = (form: CarTypeForm): boolean =>
  */
 export type ChargingLimitMode = 'hidden' | 'locked' | 'editable';
 
+/** Date de la dernière mise à jour de la limite par la voiture ; undefined si l'API ne l'a pas donnée ou si elle est illisible. */
+export const chargingLimitUpdatedAt = (timestamp: string | undefined): Date | undefined => {
+    if (timestamp === undefined) return undefined;
+    const date = new Date(timestamp);
+    return Number.isNaN(date.getTime()) ? undefined : date;
+};
+
 export const chargingLimitMode = (form: CarTypeForm, carChargingLimit: number | null): ChargingLimitMode => {
     if (carChargingLimit !== null) return 'locked';
     return supportsChargingLimit(form) ? 'editable' : 'hidden';

@@ -54,7 +54,7 @@ navigation.navigate(CAR_TYPE_ROUTE, { vin, imageUrl, titleKey: 'carModel', nextB
 - **Choix en cascade** : changer de marque vide le modèle et la batterie ; changer de modèle vide la batterie.
 - **Limite de charge** (`chargingLimitMode`) :
   - si la voiture remonte sa limite (`CarChargingLimitRepository`, kelec-garage), le slider l'affiche **bloqué** (`chargingLimitLocked`),
-    quel que soit le modèle. La limite saisie par l'utilisateur (`CarType.chargingLimit`) n'est pas modifiée : elle sert de repli ;
+    quel que soit le modèle, avec la date de sa dernière mise à jour par la voiture si l'API la donne (`lastEnergyUpdateTimestamp`). La limite saisie par l'utilisateur (`CarType.chargingLimit`) n'est pas modifiée : elle sert de repli ;
   - sinon, le slider est libre pour les modèles de `AUTHORISED_MODELS` (voir `CarType`), et caché pour les autres.
 
 ## Limite de charge lue dans la voiture (Renault / Dacia / Alpine)
@@ -62,7 +62,7 @@ navigation.navigate(CAR_TYPE_ROUTE, { vin, imageUrl, titleKey: 'carModel', nextB
 L'API Renault renvoie la limite réglée dans la voiture (`GET …/kamereon/kcm/v1/vehicles/{vin}/ev/soc-levels`, champ `socTarget`).
 `syncCarChargingLimit(account, vin)` (kelec-garage) l'appelle et l'enregistre sous `<vin>/carChargingLimit` :
 
-| Réponse (`parseSocLevelsResponse`, `renaultClient`) | Effet |
+| Réponse (`parseSocLevelsResponse`, `carMakers/renault/socLevels.ts`) | Effet |
 |---|---|
 | 200 avec `socTarget` entier de 1 à 100 | limite enregistrée |
 | 4xx (sauf 408 / 429), ou 200 sans `socTarget` valide : la voiture ne la gère pas | limite effacée : retour à la limite saisie |
