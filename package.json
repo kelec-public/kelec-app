@@ -32,6 +32,7 @@
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.30.0",
     "react-native-share": "^11.0.3",
+    "react-native-svg": "^15.16.1",
     "react-native-uuid": "^2.0.3",
     "react-native-vector-icons": "^10.3.0",
     "react-native-watch-connectivity": "^1.1.0",
