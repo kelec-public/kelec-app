@@ -2,35 +2,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import CarModel from "../../src/lib/clients/cars/carModel";
 import Account, { CarMaker } from "../../src/lib/clients/accounts/account";
 import App from "../../App";
-import { render, waitFor, screen, userEvent, act, within } from "@testing-library/react-native";
+import { render, waitFor, screen, userEvent, within } from "@testing-library/react-native";
 import { buildUserAccount } from "../../src/packages/kelec-garage";
 import * as sharedPlatformsData from '../../src/lib/storage/sharedPlatformsData';
 import UserAccount from "../../src/lib/clients/accounts/userAccount";
 import { hasTab, selectTab } from '../../testUtils/tabs';
-import { Alert, AlertButton } from "react-native";
-
-type AlertSpyProps = jest.SpyInstance<
-    void,
-    [
-        title: string,
-        message: string,
-        buttons: [
-            {
-                text: string
-                style: AlertButton['style']
-                onPress: (value?: string) => void
-            },
-            {
-                text: string
-                style: AlertButton['style']
-                onPress: (value?: string) => void
-            },
-        ],
-    ]
->
-const AlertSpy = jest.spyOn(Alert, 'alert') as AlertSpyProps
-
-
 
 jest.useFakeTimers();
 
@@ -244,8 +220,7 @@ test('should delete cars', async () => {
     let deleteTheCar = screen.queryAllByTestId('deleteTheCar');
     // delete the last car
     await UserEvent.press(deleteTheCar[2]);
-    let confirmCallback = AlertSpy.mock.calls[0][2][1].onPress;
-    await act(async () => confirmCallback());
+    await UserEvent.press(await screen.findByTestId('deleteCarModalConfirm'));
 
     await waitFor(async () => {
         // verify the widgets have been updated (useless in this case)
@@ -269,8 +244,7 @@ test('should delete cars', async () => {
     deleteTheCar = screen.queryAllByTestId('deleteTheCar');
     // delete the first car
     await UserEvent.press(deleteTheCar[0]);
-    confirmCallback = AlertSpy.mock.calls[1][2][1].onPress;
-    await act(async () => confirmCallback());
+    await UserEvent.press(await screen.findByTestId('deleteCarModalConfirm'));
 
     await waitFor(async () => {
         // verify the widgets have been updated (useless in this case)
@@ -290,17 +264,13 @@ test('should delete cars', async () => {
     // delete the last car
     await UserEvent.press(deleteTheCar[0]);
 
-    // the deleting is cancelled
-    confirmCallback = AlertSpy.mock.calls[2][2][0].onPress;
-    await act(async () => confirmCallback());
-    // verify no changes
-    // now try to delete the car
+    // the deleting is cancelled with the cross
+    await UserEvent.press(await screen.findByTestId('deleteCarModalCancel'));
+    await waitFor(() => expect(screen.queryByTestId('deleteCarModalConfirm')).toBeNull());
+    expect(screen.queryAllByTestId('profileCarRowModel').length).toBe(1);
+    // now delete the car
     await UserEvent.press(deleteTheCar[0]);
-    const confirmCallback2 = AlertSpy.mock.calls[2][2][1].onPress;
-    await act(async () => confirmCallback2());
-    await waitFor(async () => {
-
-    });
+    await UserEvent.press(await screen.findByTestId('deleteCarModalConfirm'));
     await waitFor(async () => {
         // verify the widgets have been updated (useless in this case)
         const user = JSON.parse(await AsyncStorage.getItem('account') ?? "");

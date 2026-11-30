@@ -62,7 +62,7 @@ function ProfileView(): React.JSX.Element {
                         <FeaturedCarCard
                             carModel={featured.carModel}
                             onRename={name => controller.renameCar(featured.carModel.getVin(), name)}
-                            onDelete={() => controller.confirmDelete(featured)}
+                            onDelete={() => controller.deleteCar(featured)}
                             imageRef={image => { imageSlots.current[0] = image; }}
                             hideImage={imagesAway}
                             onImageShownChange={onImageShown(0, featured.carModel.getVin())}
@@ -79,7 +79,7 @@ function ProfileView(): React.JSX.Element {
                                             key={vin}
                                             carModel={car.carModel}
                                             onRename={name => controller.renameCar(vin, name)}
-                                            onDelete={() => controller.confirmDelete(car)}
+                                            onDelete={() => controller.deleteCar(car)}
                                             imageRef={image => { imageSlots.current[index + 1] = image; }}
                                             hideImage={imagesAway}
                                             onImageShownChange={onImageShown(index + 1, vin)}

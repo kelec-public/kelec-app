@@ -4,7 +4,8 @@ import React, { useContext } from "react";
 import MainContext from "../../../../../lib/Contexts/MainContext";
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { fontFamilyBold, fontWeightBold } from "../../../../../lib/graphics/commonStyle";
-import { getBlackColour, getWhiteColour } from "../../../../../lib/graphics/utils";
+import { getBlackColour } from "../../../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../../../../../packages/kelec-model/lib/colours";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Button from '../../../../../packages/kelec-model/view/Button';
 import { modalSafeAreaEdges } from '../../../../../packages/kelec-model/view/modalSafeArea';
@@ -21,7 +22,7 @@ function SendCoffeeCard({ navigation }: SendCoffeeCardProps): React.JSX.Element 
     const { languageHandler } = useContext(MainContext);
     return (
         <View
-            style={{ flex: 1, backgroundColor: getWhiteColour(isDarkMode), padding: 15 }}
+            style={{ flex: 1, backgroundColor: WHITE_COLOUR(isDarkMode), padding: 15 }}
             testID="sendCoffeeView"
         >
             <SafeAreaView edges={modalSafeAreaEdges(['top', 'right', 'bottom', 'left'])} style={{ flex: 1, display: 'flex', gap: 15, }} >

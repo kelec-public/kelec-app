@@ -1,6 +1,7 @@
 import { StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle, useColorScheme } from "react-native";
 import { LiquidGlassView, isLiquidGlassSupported } from "@callstack/liquid-glass";
-import { getLightGray, getWhiteColour } from "../../../lib/graphics/utils";
+import { getLightGray } from "../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../lib/colours";
 import { getSelectedGlassTint } from "./GlassButton";
 
 /** Taille d'icône à utiliser dans une pastille. */
@@ -90,7 +91,7 @@ function PillBody({ children, viewTestID, round, selected, fillTouchable, intera
                 styles.opaque,
                 {
                     borderColor: selected ? 'gray' : 'transparent',
-                    backgroundColor: selected ? getLightGray(isDarkMode) : getWhiteColour(isDarkMode),
+                    backgroundColor: selected ? getLightGray(isDarkMode) : WHITE_COLOUR(isDarkMode),
                 },
                 style,
             ]}

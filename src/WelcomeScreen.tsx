@@ -4,7 +4,8 @@ import React, { useContext, useState } from "react";
 import MainContext from "./lib/Contexts/MainContext";
 import commonStyles, { fontFamilyBold, fontWeightBold } from "./lib/graphics/commonStyle";
 import BouncyCheckbox from "react-native-bouncy-checkbox";
-import { getAccentOrange, getBlackColour, getWhiteColour } from "./lib/graphics/utils";
+import { getAccentOrange, getBlackColour } from "./lib/graphics/utils";
+import { WHITE_COLOUR } from "./packages/kelec-model/lib/colours";
 import LazyRender from "./LazyRenderer";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Button from './packages/kelec-model/view/Button';
@@ -32,7 +33,7 @@ function WelcomeScreen(): React.JSX.Element {
             <BouncyCheckbox
                 size={25}
                 fillColor={getAccentOrange()}
-                unFillColor={getWhiteColour(isDarkMode)}
+                unFillColor={WHITE_COLOUR(isDarkMode)}
                 text={languageHandler.getTranslation(text)}
                 iconStyle={{ borderColor: getAccentOrange() }}
                 innerIconStyle={{ borderWidth: 2 }}
@@ -69,7 +70,7 @@ function WelcomeScreen(): React.JSX.Element {
     }
 
     return (
-        <SafeAreaView testID="onboardingView" style={[commonStyles.flex, { backgroundColor: getWhiteColour(isDarkMode) }]}>
+        <SafeAreaView testID="onboardingView" style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}>
             <LazyRender delay={50}>
                 <ScrollView style={commonStyles.flex} >
                     <View style={styles.content}>

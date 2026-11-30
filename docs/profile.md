@@ -61,7 +61,9 @@ kelec-profile/                        (feature)
     ├── CarImage.tsx            Image de la voiture
     ├── ProfileActionsBar.tsx   Boutons du bas : « Ajouter un véhicule », « Modifier l'ordre » (GlassButton)
     ├── ReorderCarsModal.tsx    Écran « Modifier l'ordre » : monter / descendre, puis « Confirmer les modifications »
-    ├── RenameCarDialog.tsx     Boîte de dialogue de renommage
+    ├── CarDialog.tsx           Fenêtre commune (icône, titre, croix, bouton « Confirmer »)
+├── RenameCarDialog.tsx     « Renommer » : champ prérempli (testIDs carNameInput, carNameModalConfirm / carNameModalCancel)
+├── DeleteCarDialog.tsx     « Supprimer » : demande de confirmation (deleteCarModalConfirm / deleteCarModalCancel)
 ```
 
 Il n'y a ni source ni Provider : Profile ne fait aucun appel réseau et ne dépend pas du constructeur.

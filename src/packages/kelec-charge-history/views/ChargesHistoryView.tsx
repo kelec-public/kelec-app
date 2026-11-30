@@ -1,6 +1,6 @@
 import { ActivityIndicator, FlatList, Modal, View, useColorScheme } from "react-native";
 import commonStyles from "../../../lib/graphics/commonStyle";
-import { getWhiteColour } from "../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import { useContext, useMemo } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -64,7 +64,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
 
     return (
         <SafeAreaView
-            style={[commonStyles.flex, { backgroundColor: getWhiteColour(isDarkMode), position: 'relative' }]}
+            style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode), position: 'relative' }]}
             testID="ChargesView"
             // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
             edges={['top', 'left', 'right']}

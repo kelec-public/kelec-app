@@ -3,7 +3,8 @@ import { useContext, useEffect, useRef } from "react";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from "react-native-linear-gradient";
 import Text from "../../../screen/Common/CustomText";
-import { getAccentOrange, getBlackColour, getGrayBackgroundColour, getWhiteColour } from "../../../lib/graphics/utils";
+import { getAccentOrange, getBlackColour, getGrayBackgroundColour } from "../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import MainContext from "../../../lib/Contexts/MainContext";
 import CarViewContext from "../../../lib/Contexts/CarViewContext";
 import { getTemperatureLabel } from "../models/Temperature";
@@ -74,7 +75,7 @@ function HvacCard(): React.JSX.Element {
                         <View testID="hvacRunningOverlay" style={StyleSheet.absoluteFill}>
                             <Animated.View style={[styles.gradient, { width: barWidth, opacity: opacity }]}>
                                 <LinearGradient
-                                    colors={[getWhiteColour(isDarkMode), getAccentOrange()]}
+                                    colors={[WHITE_COLOUR(isDarkMode), getAccentOrange()]}
                                     style={{ flex: 1 }}
                                     start={{ x: 0, y: 0 }}
                                     end={{ x: 1, y: 0 }}

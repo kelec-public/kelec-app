@@ -5,7 +5,7 @@ import { useTheme } from '@react-navigation/native';
 import Text from "../../../screen/Common/CustomText";
 import Button from "./Button";
 import GlassButton from "./GlassButton";
-import { BLACK_COLOUR } from "../lib/colours";
+import { BLACK_COLOUR, WHITE_COLOUR } from "../lib/colours";
 import { subTitle, textBody, title1 } from "./Titles";
 import { spacerL, spacerM, spacerS, spacerXXL } from "./Spacers";
 import { CommonStyles } from "./Styles";
@@ -48,7 +48,8 @@ const StepLayout = ({ children, ...props }: Props) => {
     return (
         <SafeAreaView
             edges={safeAreaEdges}
-            style={CommonStyles.container}
+            // fond blanc comme les autres pages poussées (tarifs, historique) : les onglets gardent le fond gris
+            style={[CommonStyles.container, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}
             testID={testID}
         >
             <KeyboardAvoidingView

@@ -1,5 +1,4 @@
 import { useCallback, useContext, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import MainContext from "../../../lib/Contexts/MainContext";
 import Account from "../../../lib/clients/accounts/account";
 import CarModel from "../../../lib/clients/cars/carModel";
@@ -13,7 +12,7 @@ export type GarageCar = {
 
 /** Page compte : liste des voitures, écran « Modifier l'ordre » et actions sur chaque voiture. */
 export function useProfileController() {
-    const { languageHandler, currentUser, reloadUser, setCurrentView } = useContext(MainContext);
+    const { currentUser, reloadUser, setCurrentView } = useContext(MainContext);
 
     const [isReordering, setIsReordering] = useState(false);
 
@@ -33,25 +32,7 @@ export function useProfileController() {
         reloadUser();
     }, [reloadUser]);
 
-    const confirmDelete = useCallback((car: GarageCar) => {
-        Alert.alert(
-            languageHandler.getTranslation("deleteVehicle"),
-            languageHandler.getTranslation("deleteVehicleMessage"),
-            [
-                {
-                    text: languageHandler.getTranslation("cancel"),
-                    onPress: () => { },
-                    style: "cancel",
-                },
-                {
-                    text: languageHandler.getTranslation("confirm"),
-                    onPress: () => {
-                        run(() => garage.deleteCar(car.carModel.getVin()));
-                    },
-                },
-            ],
-        );
-    }, [languageHandler, run, garage]);
+    const deleteCar = useCallback((car: GarageCar) => run(() => garage.deleteCar(car.carModel.getVin())), [run, garage]);
 
     const saveOrder = useCallback(async (vins: string[]) => {
         setIsReordering(false);
@@ -70,6 +51,6 @@ export function useProfileController() {
 
         openAddCar: () => setCurrentView(ViewsAvailable.LOGIN),
         renameCar: (vin: string, name: string) => run(() => garage.renameCar(vin, name)),
-        confirmDelete,
+        deleteCar,
     };
 }

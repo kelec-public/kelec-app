@@ -2,10 +2,10 @@ import { StyleSheet, Switch, TouchableOpacity, View, useColorScheme } from "reac
 import Text from "../../../screen/Common/CustomText";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import MaterialIcon from "react-native-vector-icons/MaterialCommunityIcons";
-import commonStyles, { fontFamilyBold } from "../../../lib/graphics/commonStyle";
-import { ReactNode } from "react";
 import { getBlackColour } from "../../../lib/graphics/utils";
+import { PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
 import { OptionType } from "../controllers/settingsTypes";
+import { settingsStyles } from "./settingsStyles";
 
 type SettingRowProps = {
     readonly testID?: string;
@@ -16,66 +16,41 @@ type SettingRowProps = {
     readonly type: OptionType;
     readonly switchValue?: boolean;
     readonly shouldUseMaterialIcon?: boolean;
-
 }
 
+/** Une ligne : icône, titre et description à gauche, chevron (navigation) ou interrupteur à droite. */
 function SettingRow({ testID, icon, title, description, onPress, type, switchValue, shouldUseMaterialIcon }: SettingRowProps): React.JSX.Element {
-
-    const getRightPartIcon = (): ReactNode => {
-        if (type === OptionType.NAVIGATE) {
-            return <Icon name="keyboard-arrow-right" size={20} color={getBlackColour(isDarkMode)} />
-        } else {
-            return <Switch
-                value={switchValue}
-                onValueChange={onPress}
-            />
-        }
-    }
-
     const isDarkMode = useColorScheme() === 'dark';
+    const colour = getBlackColour(isDarkMode);
+    const IconComponent = shouldUseMaterialIcon ? MaterialIcon : Icon;
 
     return (
-        <TouchableOpacity
-            testID={testID}
-            onPress={onPress}
-            style={[commonStyles.spaceBetween, commonStyles.rowFlex, commonStyles.gap10, styles.wrapper]}
-        >
+        <TouchableOpacity testID={testID} onPress={onPress} style={styles.row}>
+            <IconComponent name={icon} color={colour} size={24} />
             {/* largeur donnée par la ligne (jusqu'au chevron / interrupteur) : les textes sont mesurés et dessinés à la même largeur */}
-            <View style={[commonStyles.rowFlex, commonStyles.gap15, styles.leftPart]}>
-                {shouldUseMaterialIcon ?
-                    <MaterialIcon name={icon} color={getBlackColour(isDarkMode)} size={20} />
-                    :
-                    <Icon name={icon} color={getBlackColour(isDarkMode)} size={20} />
-                }
-
-                <View style={[commonStyles.gap5, { flex: 1 }]}>
-                    <Text style={styles.title}>{title}</Text>
-                    {description ? <Text style={[styles.description]} >{description}</Text> : null}
-                </View>
+            <View style={styles.texts}>
+                <Text style={[settingsStyles.title, { color: colour }]}>{title}</Text>
+                {description ? <Text style={[settingsStyles.description, { color: colour }]}>{description}</Text> : null}
             </View>
-            {getRightPartIcon()}
+            {type === OptionType.NAVIGATE
+                ? <Icon name="arrow-forward-ios" size={16} color={colour} />
+                : <Switch value={switchValue} onValueChange={onPress} trackColor={{ true: PRIMARY_COLOUR }} />}
         </TouchableOpacity>
     );
 }
 
 const styles = StyleSheet.create({
-    title: {
-        fontSize: 18,
-        fontFamily: fontFamilyBold,
-        fontWeight: '500'
-    },
-    description: {
-        fontSize: 15,
-        color: 'gray',
-    },
-    leftPart: {
-        flex: 1,
+    row: {
+        flexDirection: 'row',
         alignItems: 'center',
+        gap: 15,
+        paddingVertical: 14,
+        paddingHorizontal: 20,
     },
-    wrapper: {
-        padding: 25,
-    }
-
+    texts: {
+        flex: 1,
+        gap: 4,
+    },
 });
 
 export default SettingRow;

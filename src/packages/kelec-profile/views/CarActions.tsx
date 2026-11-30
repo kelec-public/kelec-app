@@ -7,6 +7,7 @@ import CarModel from "../../../lib/clients/cars/carModel";
 import { getBlackColour } from "../../../lib/graphics/utils";
 import { Fonts } from "../../../../theme/typography";
 import RenameCarDialog from "./RenameCarDialog";
+import DeleteCarDialog from "./DeleteCarDialog";
 import { borderColour } from "./profileStyles";
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
 function CarActions({ carModel, onRename, onDelete }: Props): React.JSX.Element {
     const { languageHandler } = useContext(MainContext);
     const [isRenaming, setIsRenaming] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     return (
         <View style={styles.actions}>
@@ -31,6 +33,14 @@ function CarActions({ carModel, onRename, onDelete }: Props): React.JSX.Element 
                     onRename(name);
                 }}
             />
+            <DeleteCarDialog
+                visible={isDeleting}
+                onCancel={() => setIsDeleting(false)}
+                onConfirm={() => {
+                    setIsDeleting(false);
+                    onDelete();
+                }}
+            />
             <CarActionButton
                 testID="renameCarOpenButton"
                 icon="pencil-outline"
@@ -41,7 +51,7 @@ function CarActions({ carModel, onRename, onDelete }: Props): React.JSX.Element 
                 testID="deleteTheCar"
                 icon="trash-can-outline"
                 label={languageHandler.getTranslation("deleteVehicle")}
-                onPress={onDelete}
+                onPress={() => setIsDeleting(true)}
             />
         </View>
     );

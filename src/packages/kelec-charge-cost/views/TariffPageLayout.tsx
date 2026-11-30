@@ -1,7 +1,7 @@
 import { Platform, ScrollView, StyleSheet, useColorScheme, View } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import commonStyles from "../../../lib/graphics/commonStyle";
-import { getWhiteColour } from "../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import PageHeader, { PageHeaderAction } from "../../kelec-model/view/PageHeader";
 import { spacerL, spacerM, spacerXXL } from "../../kelec-model/view/Spacers";
 
@@ -38,7 +38,7 @@ function TariffPageLayout({ testID, title, subtitle, onBack, backTestID, action,
             testID={testID}
             // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
             edges={['top', 'left', 'right']}
-            style={[commonStyles.flex, { backgroundColor: getWhiteColour(isDarkMode) }]}
+            style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}
         >
             <PageHeader title={title} subtitle={subtitle} subtitleTestID="tariffVehicleName" onBack={onBack} backTestID={backTestID} action={action} />
             <View style={commonStyles.navSeparator} />

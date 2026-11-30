@@ -3,7 +3,8 @@ import Text from "../../../screen/Common/CustomText";
 import Charge from "../models/Charge";
 import { useContext, useState } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
-import { convertDateForChargeHistory, convertHoursForChargeHistory, formatNumberWithSpaces, getBlackColour, getDistance, getWhiteColour } from "../../../lib/graphics/utils";
+import { convertDateForChargeHistory, convertHoursForChargeHistory, formatNumberWithSpaces, getBlackColour, getDistance } from "../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import CommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { fontFamilyBold, fontWeightBold } from "../../../lib/graphics/commonStyle";
@@ -65,7 +66,7 @@ function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.El
         if (appPreferences.highlightDCCharges && charge.isDCCharge()) {
             return isDarkMode ? 'rgba(0,142,255,0.5)' : 'rgba(0,142,255,0.2)';
         } else {
-            return getWhiteColour(isDarkMode);
+            return WHITE_COLOUR(isDarkMode);
         }
     }
 

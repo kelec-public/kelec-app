@@ -4,7 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from '@react-navigation/native';
 import MainContext from "../../../lib/Contexts/MainContext";
 import commonStyles from "../../../lib/graphics/commonStyle";
-import { convertDateForChargeHistory, convertHoursForChargeHistory, getWhiteColour } from "../../../lib/graphics/utils";
+import { convertDateForChargeHistory, convertHoursForChargeHistory } from "../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import Text from "../../../screen/Common/CustomText";
 import TextInput from "../../../screen/Common/TextInput";
 import PageHeader from "../../kelec-model/view/PageHeader";
@@ -43,7 +44,7 @@ function ChargeCostEditView({ chargeStartDate, onBack, onDone }: Props): React.J
             testID="chargeCostEditView"
             // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
             edges={['top', 'left', 'right']}
-            style={[commonStyles.flex, { backgroundColor: getWhiteColour(isDarkMode) }]}
+            style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}
         >
             <PageHeader
                 title={t("chargeCost")}
