@@ -32,6 +32,7 @@ const mockGetCockpitStatus = jest.fn();
 jest.mock('../../src/lib/clients/carMakers/renaultClient', () => {
     return jest.fn().mockImplementation(() => {
         return {
+            getSocLevels: jest.fn().mockResolvedValue({ status: 'unavailable' }),
             getBatteryStatus: mockGetBatteryStatus,
             getCockpit: mockGetCockpitStatus,
             getLocation: jest.fn().mockImplementation(() => {

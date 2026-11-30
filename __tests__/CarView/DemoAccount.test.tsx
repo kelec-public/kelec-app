@@ -136,6 +136,12 @@ test('Should use the demo account', async () => {
     await waitFor(async () => expect(batteryTestItem).toBeTruthy());
     await fireEventAsync.press(batteryTestItem);
 
+    // démo : la limite de charge est « lue dans la voiture » (80 %), le slider est bloqué même pour un modèle hors liste
+    await waitFor(() => {
+        expect(getByTestId('chargingLimitLocked')).toBeTruthy();
+        expect(getByTestId('chargingLimitText').props.children[0]).toBe(80);
+    });
+
     // add the car
     const confirmCarModelChoice = getByTestId('confirmCarModelChoice');
     expect(confirmCarModelChoice).toBeTruthy();
@@ -149,6 +155,11 @@ test('Should use the demo account', async () => {
     const rangeText = getByTestId('summaryCardRange');
     expect(rangeText).toBeTruthy();
     expect(rangeText.props.children[0]).toBe(202);
+
+    // la voiture est branchée : barre de limite de charge à 80 %
+    await waitFor(() => {
+        expect(getByTestId('chargingLimitBar').props.style.width).toBe('80%');
+    });
 
     // try to launch HVAC
     await waitFor(() => {

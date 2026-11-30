@@ -1,19 +1,22 @@
 import { useEffect, useState } from "react";
 import { LeasingData } from "../../../lib/clients/cars/carTypes/carType";
 import { DropDownData } from "../../../screen/Common/DropDown";
-import { CarTypeRepository } from "../../kelec-garage";
-import { CarTypeForm, EMPTY_CAR_TYPE_FORM, carTypeFromForm, formFromCarType, isCarTypeFormValid, supportsChargingLimit } from "../models/carTypeForm";
+import { CarChargingLimitRepository, CarTypeRepository } from "../../kelec-garage";
+import { CarTypeForm, EMPTY_CAR_TYPE_FORM, carTypeFromForm, chargingLimitMode, formFromCarType, isCarTypeFormValid } from "../models/carTypeForm";
 
 /** Formulaire du modèle de la voiture : pré-rempli avec le modèle enregistré, enregistré à la validation. */
 export function useCarTypeForm(vin: string) {
     const [form, setForm] = useState<CarTypeForm>(EMPTY_CAR_TYPE_FORM);
     // true après une tentative de validation incomplète : les champs manquants passent en rouge
     const [showErrors, setShowErrors] = useState(false);
+    // limite de charge lue dans la voiture (null si elle ne la remonte pas) : la limite saisie n'est alors pas modifiable
+    const [carChargingLimit, setCarChargingLimit] = useState<number | null>(null);
 
     useEffect(() => {
         CarTypeRepository.get(vin).then(stored => {
             if (stored) setForm(formFromCarType(stored));
         });
+        CarChargingLimitRepository.get(vin).then(limit => setCarChargingLimit(limit?.socTarget ?? null));
     }, [vin]);
 
     const update = (patch: Partial<CarTypeForm>) => setForm(current => ({ ...current, ...patch }));
@@ -31,7 +34,9 @@ export function useCarTypeForm(vin: string) {
     return {
         form,
         showErrors,
-        showChargingLimit: supportsChargingLimit(form),
+        chargingLimitMode: chargingLimitMode(form, carChargingLimit),
+        /** Valeur affichée par le slider : celle de la voiture si elle la remonte, sinon celle saisie. */
+        displayedChargingLimit: carChargingLimit ?? form.chargingLimit,
         // changer de marque ou de modèle invalide les choix qui en dépendent
         setBrand: (brand: DropDownData) => update({ brand, model: null, battery: null }),
         setModel: (model: DropDownData) => update({ model, battery: null }),

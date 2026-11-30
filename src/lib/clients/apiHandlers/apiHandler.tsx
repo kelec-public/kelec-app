@@ -23,7 +23,12 @@ interface ApiHandler {
     getICERange(appPreferences: AppPreferences): number;
     getICEFuelLevel(): number;
     getAllEnginesRange(appPreferences: AppPreferences): number;
+    /** Limite de charge utilisée pour l'affichage et les calculs (barre, puissance estimée). */
     getChargingLimit(carType: CarType): number;
+    /** true si la barre de limite de charge doit être affichée. */
+    shouldDisplayChargingLimit(carType: CarType): boolean;
+    /** Limite de charge lue dans la voiture (null si inconnue) : prioritaire sur celle saisie par l'utilisateur. */
+    setCarChargingLimit?(socTarget: number | null): void;
     getIsV2GOrV2L(): boolean;
 
     // for charging settings

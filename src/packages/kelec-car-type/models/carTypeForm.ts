@@ -69,6 +69,19 @@ export const isCarTypeFormValid = (form: CarTypeForm): boolean => {
 export const supportsChargingLimit = (form: CarTypeForm): boolean =>
     form.battery !== null && AUTHORISED_MODELS.includes(form.model?.value as CarAvailableModels);
 
+/**
+ * Affichage du slider de limite de charge :
+ * - `locked` : la voiture remonte sa limite (`carChargingLimit`), affichée sans pouvoir la modifier, quel que soit le modèle ;
+ * - `editable` : sinon, l'utilisateur la saisit si le modèle la gère ;
+ * - `hidden` : dans les autres cas.
+ */
+export type ChargingLimitMode = 'hidden' | 'locked' | 'editable';
+
+export const chargingLimitMode = (form: CarTypeForm, carChargingLimit: number | null): ChargingLimitMode => {
+    if (carChargingLimit !== null) return 'locked';
+    return supportsChargingLimit(form) ? 'editable' : 'hidden';
+};
+
 /* --------------------------------- conversions --------------------------------- */
 
 export const formFromCarType = (carType: CarType): CarTypeForm => ({

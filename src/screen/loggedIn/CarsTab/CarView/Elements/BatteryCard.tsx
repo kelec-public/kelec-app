@@ -154,7 +154,7 @@ function BatteryCard(): React.JSX.Element {
             <View style={{ marginBottom: 20, position: 'relative' }}>
                 <View style={styles.grayBatteryBar} />
                 <View style={styles.colourBatteryBarsWrapper}>
-                    {carType.shouldDisplayChargingLimit() && apiHandler.getIsCarPlugged() && (
+                    {apiHandler.shouldDisplayChargingLimit(carType) && apiHandler.getIsCarPlugged() && (
                         <View testID="chargingLimitBar" style={{ backgroundColor: getChargingBarColour(apiHandler.getIsV2GOrV2L(), 0.3), width: getChargingLimitBarLength(), height: 20, borderTopLeftRadius: 100, borderBottomLeftRadius: 100, borderRadius: 100, position: 'absolute' }}></View>
                     )}
                     <View testID={'chargingBar'} style={[{ backgroundColor: getChargingBarBackgroundColour(), width: getBatteryBarLength() }, styles.colourBatteryBar]}></View>
@@ -196,7 +196,7 @@ function BatteryCard(): React.JSX.Element {
 
                             </View>
                         </View>
-                        {carType.shouldDisplayChargingLimit() && apiHandler.getChargingPower(carType) < 0 && apiHandler.getIsCarCharging() && (
+                        {apiHandler.shouldDisplayChargingLimit(carType) && apiHandler.getChargingPower(carType) < 0 && apiHandler.getIsCarCharging() && (
                             <InfoPopup
                                 testID={'negativeChargingPowerPopup'}
                                 backgroundColour={'#FFCCB3'}

@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Alert, Keyboard } from "react-native";
 import Text from "../../../../../screen/Common/CustomText";
 import { textBody } from "../../../../kelec-model/view/Titles";
@@ -11,6 +11,7 @@ import StepLayout from "../../../../kelec-model/view/StepLayout";
 import { CAR_TYPE_ROUTE } from "../../../../kelec-car-type";
 import { useVehicleList } from "../../../controllers/useVehicleList";
 import { ListedVehicle } from "../../../models/listedVehicle";
+import { prepareChargingLimit } from "../../../services/chargingLimitAtLogin";
 import { LoginEntryParamList } from "../../LoginEntryView";
 import CarSelector from "./CarSelector";
 
@@ -24,6 +25,8 @@ const SelectACarView = ({ navigation, route, selectedVehicle, setSelectedVehicle
     const { languageHandler, currentUser } = useContext(MainContext);
     const garage = new GarageService(currentUser);
     const vehicles = useVehicleList(route.params.account, vin => garage.hasCar(vin));
+    // limite de charge de la voiture choisie en cours de récupération (avant l'écran du modèle)
+    const [isPreparing, setIsPreparing] = useState(false);
 
     useEffect(() => {
         // on ferme le clavier s'il est resté ouvert après le TFA
@@ -36,11 +39,19 @@ const SelectACarView = ({ navigation, route, selectedVehicle, setSelectedVehicle
             subtitle={languageHandler.getTranslation("chooseTheCar")}
             nextLabel={languageHandler.getTranslation("next")}
             testID="addViewSelector"
-            onNext={() => {
+            isLightLoading={isPreparing}
+            disableNext={isPreparing}
+            onNext={async () => {
                 const selectedCar = selectedVehicle?.car;
-                if (selectedCar === undefined) {
+                if (selectedVehicle === undefined || selectedCar === undefined) {
                     Alert.alert(languageHandler.getTranslation("selectACar"));
                     return;
+                }
+                setIsPreparing(true);
+                try {
+                    await prepareChargingLimit(route.params.account, selectedVehicle);
+                } finally {
+                    setIsPreparing(false);
                 }
                 navigation.navigate(CAR_TYPE_ROUTE, {
                     vin: selectedCar.getVin(),

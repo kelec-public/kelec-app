@@ -209,6 +209,34 @@ type ChargesHistory = {
     charges: Charge[]
 }
 
+/**
+ * Limite de charge réglée dans la voiture (endpoint `soc-levels`) :
+ * - `ok` : la voiture renvoie une limite valide (1 à 100 %) ;
+ * - `unsupported` : l'API répond que la voiture ne la gère pas (4xx, ou réponse sans `socTarget` valide) ;
+ * - `unavailable` : échec temporaire (réseau, 5xx, connexion, quota), on ne peut rien conclure.
+ */
+type RenaultSocLevelsResult =
+    | { status: 'ok'; socTarget: number; lastEnergyUpdateTimestamp?: string }
+    | { status: 'unsupported' }
+    | { status: 'unavailable' };
+
+/** Statuts HTTP 4xx qui ne disent rien de la voiture (délai, quota) : on les traite comme un échec temporaire. */
+const TRANSIENT_CLIENT_STATUSES = new Set([408, 429]);
+
+/** Classe la réponse de `soc-levels` (statut HTTP + corps JSON, null si illisible). */
+export function parseSocLevelsResponse(httpStatus: number, body: any): RenaultSocLevelsResult {
+    if (httpStatus >= 500 || TRANSIENT_CLIENT_STATUSES.has(httpStatus)) return { status: 'unavailable' };
+    if (httpStatus >= 400) return { status: 'unsupported' };
+    if (httpStatus < 200 || httpStatus >= 300 || body === null || typeof body !== 'object') return { status: 'unavailable' };
+
+    const socTarget = body.socTarget;
+    if (typeof socTarget !== 'number' || !Number.isInteger(socTarget) || socTarget < 1 || socTarget > 100) {
+        return { status: 'unsupported' };
+    }
+    const timestamp = typeof body.lastEnergyUpdateTimestamp === 'string' ? body.lastEnergyUpdateTimestamp : undefined;
+    return { status: 'ok', socTarget, lastEnergyUpdateTimestamp: timestamp };
+}
+
 type ChargeSettingsStatus = {
     dateTime: string;
     mode: ChargeMode;
@@ -983,6 +1011,34 @@ class RenaultClient extends CarMakerClient {
         const chargeSettings = await this.getKamereonEndpoint(KamereonEndpoints.CHARGES_SETTINGS, ApiVersion.V1, vin, jwtToken.jwtToken!);
         return chargeSettings;
     }
+
+    /** Limite de charge réglée dans la voiture (adapter `kcm`, et non `kca` comme les autres données). */
+    getSocLevels = async (vin: string): Promise<RenaultSocLevelsResult> => {
+        const gigyaToken = await this.getGigyaToken();
+        if (!gigyaToken.canLogin) return { status: 'unavailable' };
+        const jwtToken = await this.getJWTToken(gigyaToken.cookieValue!);
+        if (!jwtToken.canLogin) return { status: 'unavailable' };
+
+        const url = `${RenaultClient.KAMEREON_URL}${RenaultEndpoints.GET_KAMEREON_ACCOUNT}/${this.kamereonAccountID}/kamereon/kcm/v1/vehicles/${vin}/ev/soc-levels?country=FR`;
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-gigya-id_token': jwtToken.jwtToken!,
+                    'apikey': RenaultClient.KAMEREON_API_KEY
+                }
+            });
+            let body: unknown = null;
+            try {
+                body = await response.json();
+            } catch {
+                body = null;
+            }
+            return parseSocLevelsResponse(response.status, body);
+        } catch {
+            return { status: 'unavailable' };
+        }
+    }
 }
-export type { VehicleLinkApi, RenaultConnectedStatus, RenaultStatus, BatteryStatus, CockpitStatus, MapLocationStatus, ChargesHistory, ChargeSettingsStatus, ChargeSchedule, HVACStatus };
+export type { VehicleLinkApi, RenaultConnectedStatus, RenaultStatus, RenaultSocLevelsResult, BatteryStatus, CockpitStatus, MapLocationStatus, ChargesHistory, ChargeSettingsStatus, ChargeSchedule, HVACStatus };
 export default RenaultClient;

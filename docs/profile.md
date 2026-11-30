@@ -34,6 +34,8 @@ kelec-garage/                         (domaine partagé, importé via index.ts)
 │   ├── carImageRepository.ts   Image de la voiture : get / save (+ envoi aux widgets natifs), peek (copie en mémoire), toImageUri
 │   ├── connectedStatusRepository.ts   Connectivité Renault (connectedStatus) : get / save / date de dernière vérification
 │   ├── connectedStatusRefresh.ts      Rafraîchissement du connectedStatus, au plus tous les 3 jours (couvre les voitures ajoutées avant)
+│   ├── carChargingLimitRepository.ts  Limite de charge lue dans la voiture (<vin>/carChargingLimit) : get / save / clear
+│   ├── carChargingLimitSync.ts        syncCarChargingLimit : appel soc-levels + enregistrement (voir « Limite de charge lue dans la voiture »)
 │   ├── garageService.ts        reorderCars, renameCar, deleteCar (modifie le UserAccount + enregistre)
 │   ├── session.ts              logOut : efface les identifiants du trousseau, tout le stockage local et le compte des widgets
 │   └── carLabel.ts             carLabel (« modèle · plaque », ou « modèle · VIN » sans plaque), findCar (voiture du garage par VIN)
@@ -94,6 +96,7 @@ La suppression passe d'abord par une alerte de confirmation. Les boutons sont da
 | `<vin>/connectedStatusCheckedAt` | Date (ms) de la dernière réponse de l'API pour ce VIN, avec ou sans `connectedStatus` | `kelec-garage` (`ConnectedStatusRepository`) |
 | `account` | `UserAccount` (liste des voitures), **sans mot de passe**. L'ancien champ `selectedCar` (voiture par défaut) n'est plus écrit ni lu | `kelec-garage` (`AccountRepository`) |
 | `kelecNextGen` | Marqueur de la nouvelle interface d'ajout : sans lui, `load` ignore le compte | `kelec-garage` (`AccountRepository`) |
+| `<vin>/carChargingLimit` | Limite de charge lue dans la voiture (`{ socTarget, lastEnergyUpdateTimestamp? }`), Renault / Dacia / Alpine / démo. Absente si la voiture ne la remonte pas. Lue par la page voiture et l'écran du modèle. |
 | `<vin>/carType` | Modèle technique de la voiture (batterie, puissances, V2G…) | `kelec-garage` (`CarTypeRepository`) |
 | `<vin>_password` (stockage chiffré natif) | Mot de passe du compte. **Nom à ne pas changer** : lu par les widgets et l'intent Siri | `kelec-garage` (`PasswordVault`) |
 | `account` (stockage partagé natif) | Même JSON sans mot de passe, pour les widgets | `kelec-garage` (via `saveNativeAccount`) |

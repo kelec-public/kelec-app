@@ -93,8 +93,12 @@ const CarTypeScreen = ({ navigation, route, onConfirmed }: Props) => {
                     </Text>
                 </TouchableOpacity>
 
-                {controller.showChargingLimit && (
-                    <ChargeLimitSlider chargingLimit={form.chargingLimit} setChargingLimit={controller.setChargingLimit} />
+                {controller.chargingLimitMode !== 'hidden' && (
+                    <ChargeLimitSlider
+                        chargingLimit={controller.displayedChargingLimit}
+                        setChargingLimit={controller.setChargingLimit}
+                        locked={controller.chargingLimitMode === 'locked'}
+                    />
                 )}
 
                 <LeasingCard isError={showErrors} leasingData={form.leasing} setLeasingData={controller.setLeasing} />

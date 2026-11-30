@@ -22,3 +22,23 @@ export function pairingStatus({ car, connectedStatus }: ListedVehicle): PairingS
     if (!MAKERS_WITH_CONNECTED_STATUS.has(car.getCarmaker())) return undefined;
     return connectedStatus?.connected === true ? 'paired' : 'notPaired';
 }
+
+/** `featureId` de la liste des véhicules : la voiture remonte sa limite de charge (`socTarget`). */
+const SOC_TARGET_FEATURE_ID = 3001;
+
+/**
+ * Ce que la liste des véhicules dit de la limite de charge réglée dans la voiture :
+ * - `supported` : `featureId` 3001 activé ;
+ * - `unsupported` : `applicableFeatures` présent, sans 3001 activé ;
+ * - `unknown` : pas de `connectedStatus` ou pas d'`applicableFeatures` (le bloc disparaît parfois de la réponse) ;
+ * - undefined : constructeur sans `connectedStatus`.
+ */
+export type ChargingLimitSupport = 'supported' | 'unsupported' | 'unknown';
+
+export function chargingLimitSupport({ car, connectedStatus }: ListedVehicle): ChargingLimitSupport | undefined {
+    if (!MAKERS_WITH_CONNECTED_STATUS.has(car.getCarmaker())) return undefined;
+    const features = connectedStatus?.applicableFeatures;
+    if (!Array.isArray(features)) return 'unknown';
+    const activated = features.some(feature => feature.featureId === SOC_TARGET_FEATURE_ID && feature.status === 'ACTIVATED');
+    return activated ? 'supported' : 'unsupported';
+}

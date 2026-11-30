@@ -19,6 +19,7 @@ jest.mock('../../src/packages/kelec-profile/controllers/useCarFlight', () => ({
 jest.mock('../../src/lib/clients/carMakers/renaultClient', () => {
     return jest.fn().mockImplementation(() => ({
         getVehicles: jest.fn().mockResolvedValue({ vehicles: [] }),
+        getSocLevels: jest.fn().mockResolvedValue({ status: 'unavailable' }),
         getBatteryStatus: jest.fn().mockResolvedValue({ hasError: true }),
         getCockpit: jest.fn().mockResolvedValue({ hasError: true }),
         getLocation: jest.fn().mockResolvedValue({ hasError: true }),

@@ -101,6 +101,10 @@ class HyundaiApiHandler implements ApiHandler {
         return 0;
     }
 
+    shouldDisplayChargingLimit(carType: CarType): boolean {
+        return carType.shouldDisplayChargingLimit();
+    }
+
     getChargingLimit(carType: CarType): number {
         const targetSOC = this.apiDataHyundai?.apiData?.vehicleStatus.evStatus.reservChargeInfos.targetSOClist;
         if (targetSOC === undefined) {

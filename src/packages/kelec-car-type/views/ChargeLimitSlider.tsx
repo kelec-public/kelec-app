@@ -4,19 +4,21 @@ import { useContext } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import Slider from "../../kelec-model/view/Slider";
 import { spacerM } from "../../kelec-model/view/Spacers";
-import { subTitle } from "../../kelec-model/view/Titles";
+import { subTitle, textBody } from "../../kelec-model/view/Titles";
 import KelecCard from "../../kelec-model/view/Card";
 import { CommonStyles } from "../../kelec-model/view/Styles";
 
 type ChargeLimitSliderProps = {
     chargingLimit: number;
     setChargingLimit: (limit: number) => void;
+    /** La limite est lue dans la voiture : affichée, mais pas modifiable. */
+    locked?: boolean;
 }
 
 const ChargeLimitSlider = (props: ChargeLimitSliderProps) => {
     const { languageHandler } = useContext(MainContext);
 
-    const { chargingLimit, setChargingLimit } = props;
+    const { chargingLimit, setChargingLimit, locked = false } = props;
 
     return (
         <View
@@ -34,17 +36,30 @@ const ChargeLimitSlider = (props: ChargeLimitSliderProps) => {
                     [
                         CommonStyles.container,
                         {
-                            paddingVertical: spacerM
+                            paddingVertical: spacerM,
+                            gap: spacerM,
                         }
                     ]
                 }>
-                    <Slider
-                        sliderLevel={chargingLimit}
-                        setSliderLevel={setChargingLimit}
-                        stepper={5}
-                        testID="chargingLimitSlider"
-                        minimum={50}
-                    />
+                    {/* bloqué : le slider ne reçoit plus les gestes */}
+                    <View
+                        testID={locked ? "chargingLimitLocked" : undefined}
+                        pointerEvents={locked ? 'none' : 'auto'}
+                        style={locked ? { opacity: 0.5 } : undefined}
+                    >
+                        <Slider
+                            sliderLevel={chargingLimit}
+                            setSliderLevel={setChargingLimit}
+                            stepper={5}
+                            testID="chargingLimitSlider"
+                            minimum={50}
+                        />
+                    </View>
+                    {locked && (
+                        <Text testID="chargingLimitReadFromTheCar" style={textBody}>
+                            {languageHandler.getTranslation("chargingLimitReadFromTheCar")}
+                        </Text>
+                    )}
                 </View>
             </KelecCard>
         </View>

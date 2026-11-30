@@ -17,6 +17,8 @@ class RenaultApiHandler implements ApiHandler {
         hasError: boolean;
         apiData?: ChargeSettingsStatus;
     }
+    /** Limite de charge lue dans la voiture (API `soc-levels`), null si inconnue. */
+    private carChargingLimit: number | null = null;
 
     constructor(batteryStatus?: RenaultStatus) {
         this.apiBatteryStatusRenault = batteryStatus;
@@ -144,8 +146,18 @@ class RenaultApiHandler implements ApiHandler {
         return this.getCarRange(appPreferences) + this.getICERange(appPreferences);
     }
 
+    setCarChargingLimit(socTarget: number | null): void {
+        this.carChargingLimit = socTarget;
+    }
+
+    /** La limite lue dans la voiture l'emporte ; sinon celle saisie par l'utilisateur (100 si le modèle ne la gère pas). */
     getChargingLimit(carType: CarType): number {
-        return carType.getChargingLimit();
+        return this.carChargingLimit ?? carType.getChargingLimit();
+    }
+
+    /** Une voiture qui remonte sa limite la gère, même si son modèle n'est pas dans la liste des modèles compatibles. */
+    shouldDisplayChargingLimit(carType: CarType): boolean {
+        return this.carChargingLimit !== null || carType.shouldDisplayChargingLimit();
     }
 
     shouldDisplayNextChargeSettings(): boolean {
