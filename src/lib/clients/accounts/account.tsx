@@ -1,5 +1,5 @@
 import { V2GApiSession } from "../carMakers/renault/v2gApiResponse";
-import { HvacStopAction } from "../carMakers/renaultEnums";
+import { ChargePauseResumeAction, HvacStopAction } from "../carMakers/renaultEnums";
 import CarModel from "../cars/carModel";
 
 type CarFetchStatus = {
@@ -116,6 +116,11 @@ class Account implements AccountInterface {
     }
 
     stopHVAC = async (_vin: string, _action: HvacStopAction): Promise<boolean> => {
+        return false;
+    }
+
+    /** Met en pause ou reprend la charge. false si le constructeur ne le permet pas. */
+    pauseResumeCharge = async (_vin: string, _action: ChargePauseResumeAction): Promise<boolean> => {
         return false;
     }
 

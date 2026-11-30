@@ -42,6 +42,10 @@ comme pour une vraie voiture. Le natif enregistre aussi le kilométrage de la d�
 - **Limite de charge lue dans la voiture** : 80 % (`DEMO_SOC_TARGET`, `demoCars.ts`), côté RN seulement : le natif n'affiche pas
   la limite des voitures Renault group.
 
+- **Pause / reprise de la charge** : seulement `VF1AA` (plaque AA-001-AA). Rien n'est envoyé : la pause est gardée
+  **en mémoire** (`DemoChargePause`, `demoCars.ts`), la voiture reste branchée mais ne charge plus, jusqu'à la reprise
+  ou au redémarrage de l'app. Côté RN seulement : widgets et montre affichent toujours la charge en cours
+  (voir [charge-control.md](./charge-control.md)).
 - **Import de charges** : les charges importées sont gardées **en mémoire**, par VIN, et perdues au redémarrage de l'app.
   Une charge déjà présente l'emporte sur celle importée, comme pour une vraie voiture.
 - **Confort thermique** : le lancement réussit toujours (app, montre, Siri, widgets). Jamais « en cours », pas d'arrêt ;
@@ -57,6 +61,8 @@ Ajouter les trois voitures, puis :
 
 - **Page voiture** : `VF1AA` (charge en cours), `VF1AA2` (V2G), `VF1AA3` (hybride, prochaine charge) ; carte et météo ;
   confort thermique.
+- **Pause / reprise de la charge** (`VF1AA`) : « Mettre en pause la charge » → confirmer → alerte « Informations envoyées » ;
+  après un rafraîchissement, la voiture ne charge plus et le bouton devient « Reprendre la charge ».
 - **Limite de charge** : les trois voitures remontent une limite de 80 % (`DEMO_SOC_TARGET`), comme si l'API Renault la renvoyait.
   La barre est affichée quel que soit le modèle choisi, et le slider de « Modèle de la voiture » est bloqué sur 80 %.
 - **Historique de charge** (`VF1AA2` pour le V2G) : mois, filtres, export.

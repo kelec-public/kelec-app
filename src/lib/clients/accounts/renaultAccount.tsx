@@ -1,7 +1,7 @@
 import { V2GApiSession } from "../carMakers/renault/v2gApiResponse";
 import RenaultClient from "../carMakers/renaultClient";
 import { RenaultSocLevelsResult } from "../carMakers/renault/socLevels";
-import { HvacStopAction } from "../carMakers/renaultEnums";
+import { ChargePauseResumeAction, HvacStopAction } from "../carMakers/renaultEnums";
 import CarModel from "../cars/carModel";
 import Account, { CarFetchStatus, CarMaker } from "./account";
 
@@ -90,6 +90,16 @@ class RenaultAccount extends Account {
             return await client.getSocLevels(vin);
         } catch {
             return { status: 'unavailable' };
+        }
+    }
+
+    /** Ne rejette jamais : une exception compte comme un échec. */
+    pauseResumeCharge = async (vin: string, action: ChargePauseResumeAction): Promise<boolean> => {
+        try {
+            const client = new RenaultClient(this.getEmail(), this.getPassword(), this.getKamereonAccountID());
+            return await client.pauseResumeCharge(vin, action);
+        } catch {
+            return false;
         }
     }
 

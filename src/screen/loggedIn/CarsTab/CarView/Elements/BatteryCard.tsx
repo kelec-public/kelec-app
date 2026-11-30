@@ -8,6 +8,7 @@ import commonStyles, { fontFamilyBold, fontWeightBold } from "../../../../../lib
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { ChargeSchedule, ChargeSettingsStatus } from "../../../../../lib/clients/carMakers/renaultClient";
 import InfoPopup from "../../../../Common/InfoPopup";
+import { ChargeControlButton } from "../../../../../packages/kelec-charge-control";
 
 
 function BatteryCard(): React.JSX.Element {
@@ -206,6 +207,7 @@ function BatteryCard(): React.JSX.Element {
                                 <Text style={{ color: '#7A1F1F' }}>{languageHandler.getTranslation("negativeChargingPower")}</Text>
                             </InfoPopup>
                         )}
+                        <ChargeControlButton />
                     </View>
                 )}
                 {apiHandler.shouldDisplayNextChargeSettings() && (
