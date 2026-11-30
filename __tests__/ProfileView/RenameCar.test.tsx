@@ -32,6 +32,7 @@ jest.mock('../../src/lib/clients/carMakers/renaultClient', () => {
             getVehicles: jest.fn().mockResolvedValue({
                 vehicles: []
             }),
+            getSocLevels: jest.fn().mockResolvedValue({ status: 'unavailable' }),
             getBatteryStatus: jest.fn().mockResolvedValue({
                 hasError: true
             }),

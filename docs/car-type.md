@@ -18,7 +18,8 @@ kelec-car-type/                        (feature, importée via index.ts)
 ├── views/
 │   ├── CarTypeScreen.tsx              écran (StepLayout)
 │   ├── AsyncDropDown.tsx              menu déroulant à options chargées de façon asynchrone
-│   ├── ChargeLimitSlider.tsx          limite de charge
+│   ├── ChargeLimitSlider.tsx          limite de charge saisie (slider)
+│   ├── LockedChargeLimit.tsx          limite de charge lue dans la voiture (valeur, pastille, barre, date de mise à jour)
 │   └── LeasingCard.tsx                leasing (SwitchCard + champs du contrat)
 ├── routes.ts                          CAR_TYPE_ROUTE, CarTypeRouteParams
 └── index.ts
@@ -52,7 +53,33 @@ navigation.navigate(CAR_TYPE_ROUTE, { vin, imageUrl, titleKey: 'carModel', nextB
 - **Obligatoire** : marque, modèle et batterie. Si « leasing » est activé : dates de début et de fin, et kilométrage total.
   Une validation incomplète met les champs manquants en rouge.
 - **Choix en cascade** : changer de marque vide le modèle et la batterie ; changer de modèle vide la batterie.
-- **Limite de charge** : proposée seulement pour les modèles de `AUTHORISED_MODELS` (voir `CarType`).
+- **Limite de charge** (`chargingLimitMode`) :
+  - si la voiture remonte sa limite (`CarChargingLimitRepository`, kelec-garage), elle est affichée sans slider (`LockedChargeLimit`, `chargingLimitLocked`) :
+    valeur, pastille « lue depuis la voiture », barre de progression, quel que soit le modèle, avec la date de sa dernière mise à jour par la voiture si l'API la donne (`lastEnergyUpdateTimestamp`). La limite saisie par l'utilisateur (`CarType.chargingLimit`) n'est pas modifiée : elle sert de repli ;
+  - sinon, le slider est libre pour les modèles de `AUTHORISED_MODELS` (voir `CarType`), et caché pour les autres.
+
+## Limite de charge lue dans la voiture (Renault / Dacia / Alpine)
+
+L'API Renault renvoie la limite réglée dans la voiture (`GET …/kamereon/kcm/v1/vehicles/{vin}/ev/soc-levels`, champ `socTarget`).
+`syncCarChargingLimit(account, vin)` (kelec-garage) l'appelle et l'enregistre sous `<vin>/carChargingLimit` :
+
+| Réponse (`parseSocLevelsResponse`, `carMakers/renault/socLevels.ts`) | Effet |
+|---|---|
+| 200 avec `socTarget` entier de 1 à 100 | limite enregistrée |
+| 4xx (sauf 408 / 429), ou 200 sans `socTarget` valide : la voiture ne la gère pas | limite effacée : retour à la limite saisie |
+| 5xx, 408, 429, réseau, connexion impossible : échec temporaire | rien ne change : la dernière limite connue est gardée |
+
+Elle est récupérée :
+- **sur la page voiture**, après le statut batterie, en parallèle du cockpit et de la programmation de charge (`RenaultCarLoader`),
+  au chargement et à chaque tirer-pour-rafraîchir. La dernière limite connue est lue dès le cache ;
+- **à l'ajout d'une voiture**, quand on valide le choix de la voiture, avant cet écran (`prepareChargingLimit`, kelec-login).
+
+Côté page voiture, `RenaultApiHandler.setCarChargingLimit` la rend prioritaire : `getChargingLimit` (barre, puissance estimée)
+renvoie la limite de la voiture, sinon la limite saisie (modèle compatible), sinon 100. `shouldDisplayChargingLimit`
+affiche la barre dès que la voiture remonte sa limite, même pour un modèle hors de `AUTHORISED_MODELS`.
+
+Démo : 80 % (`DEMO_SOC_TARGET`), sans appel. Hyundai : inchangé (la limite vient de son statut).
+Natif (widgets, montre) : non concerné pour l'instant, la limite Renault n'y est pas affichée.
 
 ## Historique du refactor
 

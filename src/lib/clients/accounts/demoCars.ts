@@ -23,3 +23,6 @@ export const DEMO_VINS = {
 /** Données de la voiture de démo `vin` ; celles de la voiture classique si le VIN est inconnu. */
 export const demoCarData = (vin: string): DemoCarData =>
     mockData.cars[vin] ?? mockData.cars[DEMO_VINS.classic];
+
+/** Limite de charge réglée dans les voitures de démo (comme si l'API `soc-levels` répondait). Côté RN seulement : le natif ne lit pas cette limite. */
+export const DEMO_SOC_TARGET = 80;

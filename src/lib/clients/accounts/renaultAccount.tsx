@@ -1,5 +1,6 @@
 import { V2GApiSession } from "../carMakers/renault/v2gApiResponse";
 import RenaultClient from "../carMakers/renaultClient";
+import { RenaultSocLevelsResult } from "../carMakers/renault/socLevels";
 import { HvacStopAction } from "../carMakers/renaultEnums";
 import CarModel from "../cars/carModel";
 import Account, { CarFetchStatus, CarMaker } from "./account";
@@ -80,6 +81,16 @@ class RenaultAccount extends Account {
             return await client.getChargeSettings(vin);
         }
         return { hasError: true }
+    }
+
+    /** Limite de charge réglée dans la voiture. Ne rejette jamais : une exception compte comme un échec temporaire. */
+    fetchSocLevels = async (vin: string): Promise<RenaultSocLevelsResult> => {
+        try {
+            const client = new RenaultClient(this.getEmail(), this.getPassword(), this.getKamereonAccountID());
+            return await client.getSocLevels(vin);
+        } catch {
+            return { status: 'unavailable' };
+        }
     }
 
     fetchHVACStatus = async (vin: string): Promise<CarFetchStatus> => {

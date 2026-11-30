@@ -39,6 +39,9 @@ comme pour une vraie voiture. Le natif enregistre aussi le kilométrage de la d�
 
 ## Comportements propres à la démo
 
+- **Limite de charge lue dans la voiture** : 80 % (`DEMO_SOC_TARGET`, `demoCars.ts`), côté RN seulement : le natif n'affiche pas
+  la limite des voitures Renault group.
+
 - **Import de charges** : les charges importées sont gardées **en mémoire**, par VIN, et perdues au redémarrage de l'app.
   Une charge déjà présente l'emporte sur celle importée, comme pour une vraie voiture.
 - **Confort thermique** : le lancement réussit toujours (app, montre, Siri, widgets). Jamais « en cours », pas d'arrêt ;
@@ -54,8 +57,8 @@ Ajouter les trois voitures, puis :
 
 - **Page voiture** : `VF1AA` (charge en cours), `VF1AA2` (V2G), `VF1AA3` (hybride, prochaine charge) ; carte et météo ;
   confort thermique.
-- **Limite de charge** : la barre de limite n'est affichée que pour les modèles qui la gèrent
-  (`shouldDisplayChargingLimit`) : choisir un tel modèle dans « Modèle de la voiture ».
+- **Limite de charge** : les trois voitures remontent une limite de 80 % (`DEMO_SOC_TARGET`), comme si l'API Renault la renvoyait.
+  La barre est affichée quel que soit le modèle choisi, et le slider de « Modèle de la voiture » est bloqué sur 80 %.
 - **Historique de charge** (`VF1AA2` pour le V2G) : mois, filtres, export.
 - **Coût des charges** : créer un tarif (le premier s'applique à toutes les dates), modifier le prix d'une charge.
   Les sessions V2G n'ont pas de coût, sauf prix saisi.

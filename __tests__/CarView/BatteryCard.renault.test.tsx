@@ -24,6 +24,7 @@ const mockGetBatteryStatus = jest.fn();
 const mockGetCockpitStatus = jest.fn();
 const mockGetLocationStatus = jest.fn();
 const mockGetChargeSettings = jest.fn();
+const mockGetSocLevels = jest.fn().mockResolvedValue({ status: 'unavailable' });
 jest.mock('../../src/lib/clients/carMakers/renaultClient', () => {
     return jest.fn().mockImplementation(() => {
         return {
@@ -33,7 +34,8 @@ jest.mock('../../src/lib/clients/carMakers/renaultClient', () => {
             getChargesHistory: jest.fn().mockResolvedValue({
                 hasError: true
             }),
-            getChargeSettings: mockGetChargeSettings
+            getChargeSettings: mockGetChargeSettings,
+            getSocLevels: mockGetSocLevels
         }
     });
 });
@@ -243,6 +245,75 @@ describe('negative charging power popup', () => {
 
         await waitFor(() => {
             expect(queryAllByTestId('negativeChargingPowerPopup')).toHaveLength(0);
+        });
+    });
+});
+
+describe('limite de charge lue dans la voiture', () => {
+    const carType = (modelName: string) => ({
+        brand: { name: 'RENAULT', display_name: 'Renault' },
+        model: { name: modelName, display_name: modelName, engine_type: '' },
+        battery: { size: 60, max_ac_power: 7, max_dc_power: -1 },
+        chargingLimit: 80
+    });
+    const batteryPlugged = (batteryLevel: number) => ({ ...mockJSONBatteryStatus, batteryLevel, plugStatus: 1, chargingStatus: 1.0 });
+
+    const loadCar = (batteryLevel: number) => {
+        mockGetBatteryStatus.mockResolvedValueOnce({ hasError: false, apiData: batteryPlugged(batteryLevel) });
+        mockGetCockpitStatus.mockResolvedValueOnce({ hasError: false, apiData: mockJSONCockpit });
+        mockGetLocationStatus.mockResolvedValueOnce({ hasError: true });
+        mockGetChargeSettings.mockResolvedValueOnce({ hasError: true });
+    };
+
+    test('modèle hors liste : la barre de limite est affichée avec la limite de la voiture', async () => {
+        await AsyncStorage.setItem('vin1/carType', JSON.stringify(carType('zoe_e_tech')));
+        mockGetSocLevels.mockResolvedValueOnce({ status: 'ok', socTarget: 85 });
+        const { getByTestId } = render(<App />);
+        loadCar(50);
+
+        await waitFor(() => {
+            expect(getByTestId('chargingLimitBar').props.style.width).toBe('85%');
+        });
+        expect(mockGetSocLevels).toHaveBeenCalledWith('vin1');
+        expect(JSON.parse((await AsyncStorage.getItem('vin1/carChargingLimit'))!)).toEqual({ socTarget: 85 });
+    });
+
+    test('la limite de la voiture remplace celle saisie dans les calculs', async () => {
+        await AsyncStorage.setItem('vin1/carType', JSON.stringify(carType('megane_e_tech')));
+        // batterie (70) au-dessus de la limite de la voiture (60), mais sous celle saisie (80) : puissance négative
+        mockGetSocLevels.mockResolvedValueOnce({ status: 'ok', socTarget: 60 });
+        const { getByTestId } = render(<App />);
+        loadCar(70);
+
+        await waitFor(() => {
+            expect(getByTestId('chargingLimitBar').props.style.width).toBe('60%');
+            expect(getByTestId('negativeChargingPowerPopup')).toBeDefined();
+        });
+    });
+
+    test('échec temporaire : la dernière limite connue est gardée', async () => {
+        await AsyncStorage.setItem('vin1/carType', JSON.stringify(carType('zoe_e_tech')));
+        await AsyncStorage.setItem('vin1/carChargingLimit', JSON.stringify({ socTarget: 75 }));
+        mockGetSocLevels.mockResolvedValueOnce({ status: 'unavailable' });
+        const { getByTestId } = render(<App />);
+        loadCar(50);
+
+        await waitFor(() => {
+            expect(mockGetSocLevels).toHaveBeenCalled();
+            expect(getByTestId('chargingLimitBar').props.style.width).toBe('75%');
+        });
+    });
+
+    test('voiture non compatible : retour à la limite saisie', async () => {
+        await AsyncStorage.setItem('vin1/carType', JSON.stringify(carType('megane_e_tech')));
+        await AsyncStorage.setItem('vin1/carChargingLimit', JSON.stringify({ socTarget: 75 }));
+        mockGetSocLevels.mockResolvedValueOnce({ status: 'unsupported' });
+        const { getByTestId } = render(<App />);
+        loadCar(50);
+
+        await waitFor(async () => {
+            expect(getByTestId('chargingLimitBar').props.style.width).toBe('80%');
+            expect(await AsyncStorage.getItem('vin1/carChargingLimit')).toBeNull();
         });
     });
 });

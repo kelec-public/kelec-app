@@ -5,6 +5,7 @@ import { getNativeBatteryStatus } from "../../../../lib/storage/sharedPlatformsD
 import { CarMakerClientErrors } from "../../../../lib/clients/carMakers/carMakerClient";
 import { CarFetchStatus } from "../../../../lib/clients/accounts/account";
 import { RenaultCarLoaderDeps } from "../../types/carLoaderDeps";
+import { CarChargingLimitRepository, syncCarChargingLimit } from "../../../kelec-garage";
 
 /**
  * Tous les blocs "1 clé de cache <-> 1 appel API <-> 1 setter" du handler.
@@ -54,6 +55,9 @@ export class RenaultCarLoader implements CarDataLoader {
             handler.setApiData(fixFirstGenZoeChargingStatus(battery));
         }
         await this.applyWidgetBattery(handler);
+
+        const carChargingLimit = await CarChargingLimitRepository.get(this.vin);
+        handler.setCarChargingLimit?.(carChargingLimit?.socTarget ?? null);
 
         await Promise.all(
             SLOTS.map(async slot => {
@@ -110,15 +114,22 @@ export class RenaultCarLoader implements CarDataLoader {
     private async loadSlots({ handler, notify }: LoadContext): Promise<void> {
         const { account, storageHandler } = this.deps;
 
-        await Promise.all(
-            SLOTS.map(async slot => {
+        await Promise.all([
+            ...SLOTS.map(async slot => {
                 const payload = await slot.fetch(account, this.vin);
                 if (payload.hasError) return;
 
                 slot.apply(handler, payload);
                 await storageHandler.storeApiData(payload, this.vin, slot.storageKey);
             }),
-        );
+            this.loadCarChargingLimit(handler),
+        ]);
         notify();
+    }
+
+    /** Limite de charge réglée dans la voiture : en cas d'échec temporaire, la dernière connue est gardée. */
+    private async loadCarChargingLimit(handler: ApiHandler): Promise<void> {
+        const limit = await syncCarChargingLimit(this.deps.account, this.vin);
+        handler.setCarChargingLimit?.(limit?.socTarget ?? null);
     }
 }

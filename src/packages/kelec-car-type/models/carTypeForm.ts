@@ -69,6 +69,50 @@ export const isCarTypeFormValid = (form: CarTypeForm): boolean => {
 export const supportsChargingLimit = (form: CarTypeForm): boolean =>
     form.battery !== null && AUTHORISED_MODELS.includes(form.model?.value as CarAvailableModels);
 
+/**
+ * Affichage du slider de limite de charge :
+ * - `locked` : la voiture remonte sa limite (`carChargingLimit`), affichée sans pouvoir la modifier, quel que soit le modèle ;
+ * - `editable` : sinon, l'utilisateur la saisit si le modèle la gère ;
+ * - `hidden` : dans les autres cas.
+ */
+export type ChargingLimitMode = 'hidden' | 'locked' | 'editable';
+
+/** Date de la dernière mise à jour de la limite par la voiture ; undefined si l'API ne l'a pas donnée ou si elle est illisible. */
+export const chargingLimitUpdatedAt = (timestamp: string | undefined): Date | undefined => {
+    if (timestamp === undefined) return undefined;
+    const date = new Date(timestamp);
+    return Number.isNaN(date.getTime()) ? undefined : date;
+};
+
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+/**
+ * Légende de la limite bloquée : « Dernière mise à jour : 00:12 » (aujourd'hui), « … hier à 00:12 »,
+ * « … le 24/11 à 00:12 », avec l'année seulement si ce n'est pas celle en cours. Les clés de traduction ont des espaces autour : on les retire.
+ */
+export const formatChargingLimitUpdate = (date: Date, now: Date, t: (key: string) => string): string => {
+    const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+
+    let when: string[];
+    if (date.toDateString() === now.toDateString()) {
+        when = [time];
+    } else if (date.toDateString() === yesterday.toDateString()) {
+        when = [t("yesterdayAt").trim(), time];
+    } else {
+        const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
+        const fullDay = date.getFullYear() === now.getFullYear() ? day : `${day}/${date.getFullYear()}`;
+        when = [t("the").trim(), fullDay, t("at").trim(), time];
+    }
+    return [t("lastUpdated").trim(), ...when].filter(part => part !== '').join(' ');
+};
+
+export const chargingLimitMode = (form: CarTypeForm, carChargingLimit: number | null): ChargingLimitMode => {
+    if (carChargingLimit !== null) return 'locked';
+    return supportsChargingLimit(form) ? 'editable' : 'hidden';
+};
+
 /* --------------------------------- conversions --------------------------------- */
 
 export const formFromCarType = (carType: CarType): CarTypeForm => ({

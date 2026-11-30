@@ -4,6 +4,7 @@ import { HVACStatusEnum, HvacStopAction } from "./renaultEnums";
 import { CarMaker } from "../accounts/account";
 import { RenaultCredentials } from "./renaultCredentials";
 import { V2GApiResponse, V2GApiSession } from "./renault/v2gApiResponse";
+import { RenaultSocLevelsResult, parseSocLevelsResponse } from "./renault/socLevels";
 import Config from 'react-native-config';
 
 enum RenaultEndpoints {
@@ -982,6 +983,34 @@ class RenaultClient extends CarMakerClient {
         }
         const chargeSettings = await this.getKamereonEndpoint(KamereonEndpoints.CHARGES_SETTINGS, ApiVersion.V1, vin, jwtToken.jwtToken!);
         return chargeSettings;
+    }
+
+    /** Limite de charge réglée dans la voiture (adapter `kcm`, et non `kca` comme les autres données). */
+    getSocLevels = async (vin: string): Promise<RenaultSocLevelsResult> => {
+        const { canLogin: gigyaOk, cookieValue } = await this.getGigyaToken();
+        if (!gigyaOk || cookieValue === undefined) return { status: 'unavailable' };
+        const { canLogin: jwtOk, jwtToken } = await this.getJWTToken(cookieValue);
+        if (!jwtOk || jwtToken === undefined) return { status: 'unavailable' };
+
+        const url = `${RenaultClient.KAMEREON_URL}${RenaultEndpoints.GET_KAMEREON_ACCOUNT}/${this.kamereonAccountID}/kamereon/kcm/v1/vehicles/${vin}/ev/soc-levels?country=FR`;
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-gigya-id_token': jwtToken,
+                    'apikey': RenaultClient.KAMEREON_API_KEY
+                }
+            });
+            let body: unknown = null;
+            try {
+                body = await response.json();
+            } catch {
+                body = null;
+            }
+            return parseSocLevelsResponse(response.status, body);
+        } catch {
+            return { status: 'unavailable' };
+        }
     }
 }
 export type { VehicleLinkApi, RenaultConnectedStatus, RenaultStatus, BatteryStatus, CockpitStatus, MapLocationStatus, ChargesHistory, ChargeSettingsStatus, ChargeSchedule, HVACStatus };

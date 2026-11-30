@@ -26,6 +26,7 @@ const mockGetChargesHistory = jest.fn();
 jest.mock('../../../src/lib/clients/carMakers/renaultClient', () => {
     return jest.fn().mockImplementation(() => {
         return {
+            getSocLevels: jest.fn().mockResolvedValue({ status: 'unavailable' }),
             getBatteryStatus: mockGetBatteryStatus,
             getCockpit: jest.fn().mockResolvedValue({ hasError: true }),
             getLocation: jest.fn().mockResolvedValue({ hasError: true }),

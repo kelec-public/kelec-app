@@ -57,6 +57,14 @@ avant le choix de la source, quel que soit le constructeur sélectionné. Selon 
 2. associe la voiture au compte et l'ajoute au garage (`GarageService.addCar`, qui enregistre le compte) ;
 3. recharge l'utilisateur (`reloadUser`).
 
+## Limite de charge, avant le choix du modèle
+
+En validant l'étape 3, `prepareChargingLimit` (`services/chargingLimitAtLogin.ts`) récupère la limite de charge réglée dans la voiture,
+pour que l'écran du modèle affiche un slider bloqué ou libre (voir [car-type.md](./car-type.md)). Le bouton « suivant » attend la réponse (8 s au plus) :
+- `featureId` 3001 activé dans le `connectedStatus` : appel à `soc-levels` ;
+- `connectedStatus` ou `applicableFeatures` absents (le bloc disparaît parfois de la réponse) : appel quand même ;
+- `applicableFeatures` sans 3001 activé : pas d'appel, la voiture ne gère pas la limite (`chargingLimitSupport`, `listedVehicle.ts`).
+
 Avant, les images de **toutes** les voitures listées étaient enregistrées dès l'affichage de la liste, y compris celles qu'on n'ajoutait pas.
 
 ## Un VIN ne peut être ajouté qu'une fois

@@ -6,7 +6,7 @@ import UserAccount from "../../src/lib/clients/accounts/userAccount";
 import App from "../../App";
 import { render, waitFor, screen, userEvent, fireEvent } from "@testing-library/react-native";
 import CarType, { CarTypeInterface } from "../../src/lib/clients/cars/carTypes/carType";
-import { CarTypeRepository } from "../../src/packages/kelec-garage";
+import { CarChargingLimitRepository, CarTypeRepository } from "../../src/packages/kelec-garage";
 import { Linking } from "react-native";
 import { isTabBarHidden } from "../../testUtils/tabs";
 
@@ -457,3 +457,76 @@ test('should display errors when confirming without filling the values', async (
         expect(screen.getByTestId('batteryText')).toHaveStyle({ color: 'red' });
     });
 }); 
+describe('limite de charge lue dans la voiture', () => {
+    const carTypeInterface = (modelName: string): CarTypeInterface => ({
+        brand: { "display_name": "RenaultBrandToAdd", "name": "renault" },
+        model: { "display_name": "ZOEModelToAdd", "name": modelName, "engine_type": "ELEC" },
+        battery: { "size": 60, "max_ac_power": 7.4, "max_dc_power": 130 },
+        chargingLimit: 80,
+    });
+
+    const openCarModelChoice = async (user: ReturnType<typeof userEvent.setup>) => {
+        render(<App />);
+        mockGetCarStatus.mockResolvedValueOnce({ hasError: false, apiData: mockApiData });
+        await waitFor(async () => {
+            expect(screen.getByTestId('summaryCard')).toBeDefined();
+        });
+        await user.press(screen.getByTestId('openModalButton'));
+        await waitFor(() => {
+            expect(screen.getByTestId('carModelChoiceStep')).toBeDefined();
+        });
+    };
+
+    test('slider bloqué sur la limite de la voiture, la limite saisie est gardée', async () => {
+        // l'écran lit seulement la limite enregistrée : le constructeur de la voiture de test n'a pas d'importance
+        await CarTypeRepository.save("vin1", new CarType(carTypeInterface("megane_e_tech")));
+        await CarChargingLimitRepository.save("vin1", { socTarget: 90, lastEnergyUpdateTimestamp: '2025-04-18T06:51:09Z' });
+
+        const user = userEvent.setup();
+        await openCarModelChoice(user);
+
+        await waitFor(() => {
+            expect(screen.getByTestId('chargingLimitLockedValue').props.children[0]).toBe(90);
+            expect(screen.getByTestId('chargingLimitReadFromTheCar')).toBeDefined();
+            // 06:51 UTC = 08:51 à Paris (fuseau forcé par jest.config.js) ; année affichée car ce n'est pas l'année en cours
+            expect(screen.getByTestId('chargingLimitLastUpdate').props.children).toBe('Dernière mise à jour : le 18/04/2025 à 08:51');
+        });
+        // bloquée : pas de slider, la limite ne se modifie pas ici
+        expect(() => screen.getByTestId('chargingLimitSlider')).toThrow();
+
+        await user.press(screen.getByTestId('confirmCarModelChoice'));
+        await waitFor(() => {
+            expect(() => screen.getByTestId('carModelChoiceStep')).toThrow();
+        });
+        // la limite saisie reste celle de repli
+        expect((await CarTypeRepository.get("vin1"))?.getChargingLimit()).toBe(80);
+    });
+
+    test('slider bloqué affiché même pour un modèle hors liste', async () => {
+        await CarTypeRepository.save("vin1", new CarType(carTypeInterface("ZOE")));
+        await CarChargingLimitRepository.save("vin1", { socTarget: 70 });
+
+        const user = userEvent.setup();
+        await openCarModelChoice(user);
+
+        await waitFor(() => {
+            expect(screen.getByTestId('chargingLimitLockedValue').props.children[0]).toBe(70);
+            expect(screen.getByTestId('chargingLimitLocked')).toBeDefined();
+        });
+        // pas de date donnée par l'API : rien d'affiché
+        expect(() => screen.getByTestId('chargingLimitLastUpdate')).toThrow();
+    });
+
+    test('sans limite lue : slider libre pour un modèle compatible', async () => {
+        await CarTypeRepository.save("vin1", new CarType(carTypeInterface("megane_e_tech")));
+
+        const user = userEvent.setup();
+        await openCarModelChoice(user);
+
+        await waitFor(() => {
+            expect(screen.getByTestId('chargingLimitText').props.children[0]).toBe(80);
+        });
+        expect(() => screen.getByTestId('chargingLimitLocked')).toThrow();
+        expect(() => screen.getByTestId('chargingLimitReadFromTheCar')).toThrow();
+    });
+});
