@@ -1,9 +1,9 @@
-import { getWhiteColour } from "./lib/graphics/utils";
+import { WHITE_COLOUR } from "./packages/kelec-model/lib/colours";
 import { View, ActivityIndicator, StyleSheet, useColorScheme } from "react-native";
 
 function FullScreenLoading(): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
-    return <View testID="loadingView" style={[styles.loadingSafeArea, { backgroundColor: getWhiteColour(isDarkMode) }]} >
+    return <View testID="loadingView" style={[styles.loadingSafeArea, { backgroundColor: WHITE_COLOUR(isDarkMode) }]} >
 
         <ActivityIndicator size="large" />
 

@@ -3,7 +3,8 @@ import { Alert, ScrollView, StyleSheet, TouchableOpacity, useColorScheme, View }
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { useTheme } from "@react-navigation/native";
 import Text from "../../../../screen/Common/CustomText";
-import { getBlackColour, getWhiteColour } from "../../../../lib/graphics/utils";
+import { getBlackColour } from "../../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../../../kelec-model/lib/colours";
 import commonStyles, { fontFamilyBold } from "../../../../lib/graphics/commonStyle";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import { CarMakerClientErrors } from "../../../../lib/clients/carMakers/carMakerClient";
@@ -398,7 +399,7 @@ const DebugZoneView = ({ setShowDebugZone }: DebugZoneProps): React.JSX.Element 
     );
 
     return (
-        <View style={[styles.container, { backgroundColor: getWhiteColour(isDarkMode) }]}>
+        <View style={[styles.container, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}>
             <SafeAreaView style={styles.container}>
                 <View style={styles.content}>
                     <Text style={styles.title}>Debug zone</Text>

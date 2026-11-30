@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Image, Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { Marker } from "react-native-maps";
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { getBlackColour, getWhiteColour } from "../../../lib/graphics/utils";
+import { getBlackColour } from "../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import { toImageUri } from "../../kelec-garage";
 import { CarLocation } from "../models/CarLocation";
 
@@ -60,7 +61,7 @@ function CarMarker({ location, image, title, description, size = 'small' }: Prop
         return () => clearTimeout(timer);
     }, [isImageLoaded]);
 
-    const background = getWhiteColour(isDarkMode);
+    const background = WHITE_COLOUR(isDarkMode);
 
     return (
         <Marker

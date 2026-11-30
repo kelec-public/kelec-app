@@ -1,7 +1,7 @@
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, useColorScheme, View } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import commonStyles from "../../../lib/graphics/commonStyle";
-import { useTheme } from "@react-navigation/native";
+import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import PageHeader, { PageHeaderAction } from "../../kelec-model/view/PageHeader";
 import { spacerL, spacerM, spacerXXL } from "../../kelec-model/view/Spacers";
 
@@ -31,14 +31,14 @@ const FOOTER_EDGES: Edge[] = Platform.OS === 'ios' ? ['bottom'] : [];
  * et sur Android la barre réserve déjà sa hauteur.
  */
 function TariffPageLayout({ testID, title, subtitle, onBack, backTestID, action, children, footer }: Props): React.JSX.Element {
-    const theme = useTheme();
+    const isDarkMode = useColorScheme() === 'dark';
 
     return (
         <SafeAreaView
             testID={testID}
             // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
             edges={['top', 'left', 'right']}
-            style={[commonStyles.flex, { backgroundColor: theme.colors.background }]}
+            style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}
         >
             <PageHeader title={title} subtitle={subtitle} subtitleTestID="tariffVehicleName" onBack={onBack} backTestID={backTestID} action={action} />
             <View style={commonStyles.navSeparator} />

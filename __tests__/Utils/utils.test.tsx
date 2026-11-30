@@ -1,7 +1,7 @@
 import { CarMaker } from "../../src/lib/clients/accounts/account";
 import {
     getBlackColour,
-    getWhiteColour, getGrayBackgroundColour,
+    getGrayBackgroundColour,
     getGrayColour,
     getBlueText,
     getDisplayDate,
@@ -21,15 +21,6 @@ describe('getBlackColour', () => {
     });
     it('should return black when isDarkMode is false', () => {
         expect(getBlackColour(false)).toBe('black');
-    });
-});
-
-describe('getWhiteColour', () => {
-    it('should return black when isDarkMode is true', () => {
-        expect(getWhiteColour(true)).toBe('black');
-    });
-    it('should return white when isDarkMode is false', () => {
-        expect(getWhiteColour(false)).toBe('white');
     });
 });
 

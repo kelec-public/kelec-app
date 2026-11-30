@@ -16,10 +16,6 @@ const getGrayColour = (isDarkMode: boolean) => {
     return isDarkMode ? 'white' : 'gray';
 }
 
-const getWhiteColour = (isDarkMode: boolean) => {
-    return isDarkMode ? 'black' : 'white';
-}
-
 const getBlackColour = (isDarkMode: boolean) => {
     return isDarkMode ? 'white' : 'black';
 }
@@ -151,7 +147,6 @@ const getChargingBarColour = (isV2G: boolean, opacity: number = 1) => {
 
 export {
     getBlackColour,
-    getWhiteColour,
     getGrayBackgroundColour,
     getGrayColour,
     coloursAssets,
