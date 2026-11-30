@@ -1,6 +1,7 @@
 import { CarMaker } from "../../../lib/clients/accounts/account";
 import { RenaultConnectedStatus } from "../../../lib/clients/carMakers/renaultClient";
 import CarModel from "../../../lib/clients/cars/carModel";
+import { RenaultFeatureId } from "../../../lib/clients/carMakers/renault/kamereonIds";
 
 /** Une voiture proposée à l'étape 3, avec les données à enregistrer si elle est ajoutée. */
 export type ListedVehicle = {
@@ -25,9 +26,6 @@ export function pairingStatus({ car, connectedStatus }: ListedVehicle): PairingS
     return connectedStatus?.connected === true ? 'paired' : 'notPaired';
 }
 
-/** `featureId` de la liste des véhicules : la voiture remonte sa limite de charge (`socTarget`). */
-const SOC_TARGET_FEATURE_ID = 3001;
-
 /**
  * Ce que la liste des véhicules dit de la limite de charge réglée dans la voiture :
  * - `supported` : `featureId` 3001 activé ;
@@ -41,6 +39,6 @@ export function chargingLimitSupport({ car, connectedStatus }: ListedVehicle): C
     if (!MAKERS_WITH_CONNECTED_STATUS.has(car.getCarmaker())) return undefined;
     const features = connectedStatus?.applicableFeatures;
     if (!Array.isArray(features)) return 'unknown';
-    const activated = features.some(feature => feature.featureId === SOC_TARGET_FEATURE_ID && feature.status === 'ACTIVATED');
+    const activated = features.some(feature => feature.featureId === RenaultFeatureId.SOC_TARGET && feature.status === 'ACTIVATED');
     return activated ? 'supported' : 'unsupported';
 }

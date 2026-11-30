@@ -185,40 +185,40 @@ test('Should use the demo account', async () => {
 
     // pause / reprise de la charge (simulée) : la voiture classique est en charge, on propose la pause
     expect(getByTestId('chargeText').props.children).toBe('EN CHARGE');
-    expect(getByText('pauseCharge')).toBeTruthy();
+    expect(getByText('Suspendre la charge')).toBeTruthy();
     await fireEventAsync.press(getByTestId('chargeControlButton'));
-    expect(getByTestId('chargeControlDescription').props.children).toBe('pauseChargeConfirmation');
+    expect(getByTestId('chargeControlDescription').props.children).toBe("La recharge de votre voiture s’arrêtera, mais elle restera branchée. Vous pourrez reprendre la recharge à tout moment.");
     await fireEventAsync.press(getByTestId('chargeControlConfirmButton'));
 
     // comme pour la climatisation : alerte, pas de rafraîchissement, la carte ne change pas tout de suite
     await waitFor(() => {
         expect(Alert.alert).toHaveBeenCalledTimes(2);
-        expect(Alert.alert).toHaveBeenLastCalledWith("Informations envoyées", "chargePauseSent");
+        expect(Alert.alert).toHaveBeenLastCalledWith("Informations envoyées", "La demande de mise en pause a été envoyée à votre voiture. L’état de la recharge sera mis à jour dans quelques minutes si la voiture a reçu la commande.");
     });
     expect(DemoChargePause.isPaused('VF1AA')).toBe(true);
     expect(getByTestId('chargeText').props.children).toBe('EN CHARGE');
-    expect(getByText('pauseCharge')).toBeTruthy();
+    expect(getByText('Suspendre la charge')).toBeTruthy();
 
     // au prochain rafraîchissement : branchée mais plus en charge, on propose la reprise
     await fireEventAsync.press(getByTestId('refreshButton'));
     await waitFor(() => {
-        expect(getByText('resumeCharge')).toBeTruthy();
+        expect(getByText('Reprendre la charge')).toBeTruthy();
         expect(getByTestId('chargeText').props.children).toBe('NE CHARGE PAS');
     });
 
     await fireEventAsync.press(getByTestId('chargeControlButton'));
-    expect(getByTestId('chargeControlDescription').props.children).toBe('resumeChargeConfirmation');
+    expect(getByTestId('chargeControlDescription').props.children).toBe("Votre voiture recommencera à se recharger.");
     await fireEventAsync.press(getByTestId('chargeControlConfirmButton'));
     await waitFor(() => {
         expect(Alert.alert).toHaveBeenCalledTimes(3);
-        expect(Alert.alert).toHaveBeenLastCalledWith("Informations envoyées", "chargeResumeSent");
+        expect(Alert.alert).toHaveBeenLastCalledWith("Informations envoyées", "La demande de reprise a été envoyée à votre voiture. L’état de charge sera mis à jour dans quelques minutes si la voiture a reçu la commande.");
     });
     expect(DemoChargePause.isPaused('VF1AA')).toBe(false);
-    expect(getByText('resumeCharge')).toBeTruthy();
+    expect(getByText('Reprendre la charge')).toBeTruthy();
 
     await fireEventAsync.press(getByTestId('refreshButton'));
     await waitFor(() => {
-        expect(getByText('pauseCharge')).toBeTruthy();
+        expect(getByText('Suspendre la charge')).toBeTruthy();
         expect(getByTestId('chargeText').props.children).toBe('EN CHARGE');
     });
 });

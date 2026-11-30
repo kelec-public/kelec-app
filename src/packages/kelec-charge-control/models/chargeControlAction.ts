@@ -1,4 +1,5 @@
 import { ChargePauseResumeAction } from "../../../lib/clients/carMakers/renaultEnums";
+import { RenaultModelCode } from "../../../lib/clients/carMakers/renault/kamereonIds";
 
 export { ChargePauseResumeAction };
 
@@ -25,6 +26,6 @@ export function availableChargeAction(state: ChargeState): ChargePauseResumeActi
 
 /**
  * Codes modèle Kamereon qui acceptent `charge/pause-resume` (table de renault-api, `kamereon/models.py`).
- * La Spring MY25 (`XBG2VE`) le refuse (`err.func.wired.forbidden`) ; la Zoé phase 2 ne l'accepte que pour l'arrêt.
+ * La Spring MY25 le refuse (`err.func.wired.forbidden`) ; la Zoé phase 2 ne l'accepte que pour l'arrêt.
  */
-export const PAUSE_RESUME_MODEL_CODES: ReadonlySet<string> = new Set(['XBG1VE']);
+export const PAUSE_RESUME_MODEL_CODES: ReadonlySet<string> = new Set([RenaultModelCode.DACIA_SPRING]);

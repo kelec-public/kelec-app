@@ -63,7 +63,8 @@ seul le modèle `XBG1VE` (Dacia Spring 1re génération) accepte pause **et** re
 | `XBG2VE` | Dacia Spring MY25 | `ev/settings` (désactive les programmes) | non (`pause-resume` → `err.func.wired.forbidden`) |
 | `X102VE` | Zoé phase 2 | `kca` `actions/charging-start` | `pause-resume` (`pause`) |
 
-Seul `XBG1VE` est dans `PAUSE_RESUME_MODEL_CODES`. Pas encore vérifié sur une vraie voiture : les Spring de test
+Seul `XBG1VE` (`RenaultModelCode.DACIA_SPRING`) est dans `PAUSE_RESUME_MODEL_CODES`. Les codes modèle et les `featureId`
+Renault sont regroupés dans `src/lib/clients/carMakers/renault/kamereonIds.ts`. Pas encore vérifié sur une vraie voiture : les Spring de test
 remontent `connectedStatus.connected: false`.
 
 ### Code modèle
@@ -104,7 +105,6 @@ et n'apparaît ni dans les widgets ni sur la montre.
 - `__tests__/packages/kelec-garage/connectedStatusRefresh.test.ts` : code modèle enregistré avec le `connectedStatus`.
 - `__tests__/CarView/DemoAccount.test.tsx` : pause puis reprise sur la voiture démo : feuille de confirmation, alerte, nouvel état seulement après rafraîchissement.
 
-## Traductions à ajouter
+## Traductions
 
-Clés nouvelles, absentes de `localizations.json` (en attendant, `getTranslation` affiche la clé) :
 `pauseCharge`, `resumeCharge`, `pauseChargeConfirmation`, `resumeChargeConfirmation`, `chargePauseSent`, `chargeResumeSent`.
