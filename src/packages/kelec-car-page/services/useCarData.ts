@@ -12,7 +12,6 @@ type Params = {
     carModel: CarModel;
     account: Account;
     onTfaRequired: (regToken: string) => void;
-    onSoftError: (errorMessage: string) => void;
     /** Appelé après un fetch réseau réussi (batterie OK) ; attendu avant la fin du rafraîchissement. */
     onNetworkLoaded?: () => Promise<void>;
 };
@@ -22,11 +21,13 @@ type Params = {
  * Un seul ApiHandler vit pendant tout le chargement ; `revision` sert de
  * signal de re-render (affichage progressif à chaque bloc reçu).
  */
-export function useCarData({ carModel, account, onTfaRequired, onSoftError, onNetworkLoaded }: Params) {
+export function useCarData({ carModel, account, onTfaRequired, onNetworkLoaded }: Params) {
     const { storageHandler } = useContext(MainContext);
 
     const [status, setStatus] = useState<CarDataStatus>('loading');
     const [errorMessage, setErrorMessage] = useState<string>('');
+    // Erreur réseau alors que des données sont déjà affichées : la vue reste, un bandeau la signale.
+    const [softError, setSoftError] = useState<string | null>(null);
     const [revision, setRevision] = useState<number>(0);
     const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
     const [apiHandler, setApiHandler] = useState<ApiHandler>(() =>
@@ -74,6 +75,7 @@ export function useCarData({ carModel, account, onTfaRequired, onSoftError, onNe
             case 'ok':
                 notify();
                 commitStatus('loaded');
+                if (isMounted.current) setSoftError(null);
                 await onNetworkLoaded?.();
                 return;
 
@@ -83,11 +85,14 @@ export function useCarData({ carModel, account, onTfaRequired, onSoftError, onNe
 
             case 'error':
                 // On a déjà quelque chose à l'écran : on ne casse pas la vue.
-                if (statusRef.current === 'loaded') onSoftError(result.message);
-                else commitStatus('error', result.message);
+                if (statusRef.current === 'loaded') {
+                    if (isMounted.current) setSoftError(result.message);
+                } else commitStatus('error', result.message);
                 return;
         }
-    }, [carModel, account, storageHandler, commitStatus, onTfaRequired, onSoftError, onNetworkLoaded]);
+    }, [carModel, account, storageHandler, commitStatus, onTfaRequired, onNetworkLoaded]);
+
+    const dismissSoftError = useCallback(() => setSoftError(null), []);
 
     const refresh = useCallback(async () => {
         setIsRefreshing(true);
@@ -104,5 +109,5 @@ export function useCarData({ carModel, account, onTfaRequired, onSoftError, onNe
         load();
     }, [load]);
 
-    return { status, errorMessage, apiHandler, revision, isRefreshing, refresh };
+    return { status, errorMessage, softError, dismissSoftError, apiHandler, revision, isRefreshing, refresh };
 }

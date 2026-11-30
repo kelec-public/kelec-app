@@ -69,30 +69,34 @@ const dotsGlyph = <>
 </>;
 const crossGlyph = <Path d="M119.5 39.5 L128.5 48.5 M128.5 39.5 L119.5 48.5" />;
 
-function renderContent(illustration: Illustration, color: string): React.ReactNode {
+// Pastille de chaque illustration : couleur et pictogramme.
+const badgeByIllustration: Record<Illustration, { color: string; glyph: React.ReactNode }> = {
+    unauthorizedCar: { color: RED, glyph: lockGlyph },
+    serverError: { color: RED, glyph: bangGlyph },
+    tooManyRequests: { color: ORANGE, glyph: hourglassGlyph },
+    privacyMode: { color: VIOLET, glyph: eyeOffGlyph },
+    dataNotYetAvailable: { color: BLUE, glyph: dotsGlyph },
+    accountLocked: { color: RED, glyph: lockGlyph },
+    invalidCredentials: { color: RED, glyph: crossGlyph },
+    generic: { color: ORANGE, glyph: bangGlyph },
+};
+
+const illustrationFor = (errorKey: string): Illustration => illustrationByErrorKey[errorKey] ?? 'generic';
+
+function renderSubject(illustration: Illustration, color: string): React.ReactNode {
     switch (illustration) {
-        case 'unauthorizedCar':
-            return <><Car color={color} /><Badge color={RED}>{lockGlyph}</Badge></>;
-        case 'tooManyRequests':
-            return <><Car color={color} /><Badge color={ORANGE}>{hourglassGlyph}</Badge></>;
-        case 'privacyMode':
-            return <><Car color={color} /><Badge color={VIOLET}>{eyeOffGlyph}</Badge></>;
         case 'dataNotYetAvailable':
-            return <><Car color={color} dashed /><Badge color={BLUE}>{dotsGlyph}</Badge></>;
+            return <Car color={color} dashed />;
         case 'serverError':
             return <>
                 <Path d="M54 104 Q36 104 36 88 Q36 73 52 72 Q56 54 76 54 Q94 54 100 70 Q122 68 124 87 Q124 104 106 104 Z" stroke={color} strokeWidth={3} />
                 <Path d="M56 87 H68 L73 79 L80 95 L85 87 H104" stroke={color} strokeOpacity={0.45} strokeWidth={2.5} />
-                <Badge color={RED}>{bangGlyph}</Badge>
             </>;
         case 'accountLocked':
-            return <>
-                <G stroke={color} strokeWidth={3}>
-                    <Circle cx={80} cy={68} r={13} />
-                    <Path d="M52 110 Q52 88 80 88 Q108 88 108 110" />
-                </G>
-                <Badge color={RED}>{lockGlyph}</Badge>
-            </>;
+            return <G stroke={color} strokeWidth={3}>
+                <Circle cx={80} cy={68} r={13} />
+                <Path d="M52 110 Q52 88 80 88 Q108 88 108 110" />
+            </G>;
         case 'invalidCredentials':
             return <>
                 <G stroke={color} strokeWidth={3}>
@@ -100,10 +104,9 @@ function renderContent(illustration: Illustration, color: string): React.ReactNo
                     <Path d="M71 88 H112 V98 M100 88 V96" />
                 </G>
                 <Circle cx={56} cy={88} r={4.5} stroke={color} strokeOpacity={0.45} strokeWidth={2.5} />
-                <Badge color={RED}>{crossGlyph}</Badge>
             </>;
-        case 'generic':
-            return <><Car color={color} /><Badge color={ORANGE}>{bangGlyph}</Badge></>;
+        default:
+            return <Car color={color} />;
     }
 }
 
@@ -116,12 +119,30 @@ interface ErrorIllustrationProps {
 }
 
 function ErrorIllustration({ errorKey, color, size = 150 }: ErrorIllustrationProps): React.JSX.Element {
-    const illustration = illustrationByErrorKey[errorKey] ?? 'generic';
+    const illustration = illustrationFor(errorKey);
+    const badge = badgeByIllustration[illustration];
     return <Svg testID="errorIllustration" width={size} height={size} viewBox="0 0 160 160" fill="none"
         strokeLinecap="round" strokeLinejoin="round">
         <Backdrop color={color} />
-        {renderContent(illustration, color)}
+        {renderSubject(illustration, color)}
+        <Badge color={badge.color}>{badge.glyph}</Badge>
+    </Svg>;
+}
+
+interface ErrorBadgeProps {
+    /** Translation key returned by getErrorMessage. */
+    readonly errorKey: string;
+    readonly size?: number;
+}
+
+/** La pastille seule (couleur + pictogramme) de l'illustration de cette erreur. */
+function ErrorBadge({ errorKey, size = 30 }: ErrorBadgeProps): React.JSX.Element {
+    const badge = badgeByIllustration[illustrationFor(errorKey)];
+    return <Svg testID="errorBadge" width={size} height={size} viewBox="109 29 30 30" fill="none"
+        strokeLinecap="round" strokeLinejoin="round">
+        <Badge color={badge.color}>{badge.glyph}</Badge>
     </Svg>;
 }
 
 export default ErrorIllustration;
+export { ErrorBadge };
