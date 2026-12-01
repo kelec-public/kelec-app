@@ -1,16 +1,14 @@
-import React, { useContext } from "react";
+import React from "react";
 import { StyleSheet, View, useColorScheme } from "react-native";
-import MainContext from "../../../lib/Contexts/MainContext";
-import { getBlackColour, getDisplayDate } from "../../../lib/graphics/utils";
+import { getBlackColour } from "../../../lib/graphics/utils";
 import FloatingPill, { FLOATING_PILL_ICON_SIZE } from "../../kelec-model/view/FloatingPill";
-import MapView from "react-native-maps";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { WeatherBadge } from "../../kelec-weather";
-import { useCarImage } from "../../kelec-garage";
-import CarMarker from "./CarMarker";
 import { useCarLocation } from "../controllers/MapProvider";
 import { MAP_ROUTE } from "../routes";
 import { useMapRegion } from "../controllers/useMapRegion";
+import CarMapView from "./CarMapView";
+import RecenterButton from "./RecenterButton";
 
 type Props = {
     readonly navigation: { navigate: (route: typeof MAP_ROUTE) => void };
@@ -19,35 +17,17 @@ type Props = {
 /** Mini-carte de la page voiture. À n'afficher que si `useCarLocation().isMapVisible`. */
 function MapCard({ navigation }: Props): React.JSX.Element | null {
     const isDarkMode = useColorScheme() === 'dark';
-    const { languageHandler, appPreferences } = useContext(MainContext);
-    const { location, carModel, weather } = useCarLocation();
-    const image = useCarImage(carModel?.getVin() ?? '');
+    const { location, weather } = useCarLocation();
+    const mapRegion = useMapRegion(location);
 
-    const { mapRef, region, hasRegionChanged, recenter, onMapReady, onPanDrag } = useMapRegion(location);
-
-    if (!location || !region) return null;
+    if (!location) return null;
 
     return (
         <View
             style={styles.mapCard}
             testID="mapCard"
         >
-            <MapView
-                testID="mapCardSmallRegion"
-                style={styles.mapView}
-                ref={mapRef}
-                region={region}
-                onMapReady={onMapReady}
-                mapType={appPreferences.mapType}
-                onPanDrag={onPanDrag}
-            >
-                <CarMarker
-                    location={location}
-                    image={image}
-                    title={carModel?.getModel()}
-                    description={languageHandler.getTranslation("lastUpdated") + getDisplayDate(location.updatedAt)}
-                />
-            </MapView>
+            <CarMapView testID="mapCardSmallRegion" style={styles.mapView} mapRegion={mapRegion} />
             <View style={styles.overlay} pointerEvents="box-none">
                 {/* météo et plein écran sur la même ligne : même hauteur */}
                 <View style={styles.row} pointerEvents="box-none">
@@ -56,11 +36,9 @@ function MapCard({ navigation }: Props): React.JSX.Element | null {
                         <Icon name="open-in-full" color={getBlackColour(isDarkMode)} size={FLOATING_PILL_ICON_SIZE}></Icon>
                     </FloatingPill>
                 </View>
-                {hasRegionChanged && (
+                {mapRegion.hasRegionChanged && (
                     <View style={[styles.row, styles.end]} pointerEvents="box-none">
-                        <FloatingPill testID="resetSmallRegionButton" onPress={recenter} round>
-                            <Icon name="near-me" color={getBlackColour(isDarkMode)} size={FLOATING_PILL_ICON_SIZE}></Icon>
-                        </FloatingPill>
+                        <RecenterButton testID="resetSmallRegionButton" onPress={mapRegion.recenter} />
                     </View>
                 )}
             </View>

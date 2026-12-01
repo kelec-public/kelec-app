@@ -44,3 +44,5 @@ export function useMapRegion(location: CarLocation | null) {
 
     return { mapRef, region, hasRegionChanged, recenter, onMapReady, onPanDrag };
 }
+
+export type MapRegionController = ReturnType<typeof useMapRegion>;

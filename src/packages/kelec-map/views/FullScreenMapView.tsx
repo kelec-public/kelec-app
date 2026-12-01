@@ -1,22 +1,21 @@
-import { LayoutChangeEvent, StyleSheet, View, useColorScheme } from "react-native";
+import { StyleSheet, View, useColorScheme } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView from "react-native-maps";
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useContext, useState } from "react";
+import { useContext } from "react";
 import Text from "../../../screen/Common/CustomText";
 import commonStyles from "../../../lib/graphics/commonStyle";
 import MainContext from "../../../lib/Contexts/MainContext";
-import { getBlackColour, getDisplayDate } from "../../../lib/graphics/utils";
+import { getBlackColour } from "../../../lib/graphics/utils";
 import FloatingPill, { FLOATING_PILL_ICON_SIZE } from "../../kelec-model/view/FloatingPill";
 import { modalSafeAreaEdges } from "../../kelec-model/view/modalSafeArea";
 import { usePreferences } from "../../kelec-preferences";
 import { WeatherBadge } from "../../kelec-weather";
-import { useCarImage } from "../../kelec-garage";
-import CarMarker from "./CarMarker";
 import { useCarLocation } from "../controllers/MapProvider";
-import { openInMapsApp } from "../services/mapLinks";
-import MapTypeSelector from "./MapTypeSelector";
 import { useMapRegion } from "../controllers/useMapRegion";
+import { openInMapsApp } from "../services/mapLinks";
+import CarMapView from "./CarMapView";
+import MapTypeSelector from "./MapTypeSelector";
+import RecenterButton from "./RecenterButton";
 
 type Props = {
     readonly navigation: { goBack: () => void };
@@ -29,38 +28,17 @@ const FullScreenMapView = ({ navigation }: Props): React.JSX.Element => {
     const { preferences, update: updatePreferences } = usePreferences();
     const { location, carModel, weather } = useCarLocation();
     const carName = carModel?.getModel() ?? '';
-    const image = useCarImage(carModel?.getVin() ?? '');
-
-    const { mapRef, region, hasRegionChanged, recenter, onMapReady, onPanDrag } = useMapRegion(location);
-    const [mapDimensions, setMapDimensions] = useState({ width: 0, height: 0 });
-
-    const onMapLayout = (event: LayoutChangeEvent) => {
-        const { width, height } = event.nativeEvent.layout;
-        setMapDimensions({ width, height });
-    };
+    const mapRegion = useMapRegion(location);
 
     return (
         <View style={commonStyles.flex} testID="mapCardFullModal">
-            <MapView
+            <CarMapView
                 testID="mapCardFullRegion"
-                style={{ flex: 1 }}
-                onLayout={onMapLayout}
-                region={region}
-                onMapReady={onMapReady}
-                mapType={preferences.mapType}
-                onPanDrag={onPanDrag}
-                ref={mapRef}
-            >
-                {location && mapDimensions.width > 0 && mapDimensions.height > 0 && (
-                    <CarMarker
-                        location={location}
-                        image={image}
-                        size="large"
-                        title={carName}
-                        description={languageHandler.getTranslation("lastUpdated") + getDisplayDate(location.updatedAt)}
-                    />
-                )}
-            </MapView>
+                style={commonStyles.flex}
+                mapRegion={mapRegion}
+                markerSize="large"
+                waitForLayout
+            />
             {/* en haut : retour + météo, sur la même ligne (même hauteur) */}
             {/* gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté */}
             <SafeAreaView edges={['top', 'left', 'right']} style={styles.top} pointerEvents="box-none">
@@ -77,11 +55,9 @@ const FullScreenMapView = ({ navigation }: Props): React.JSX.Element => {
                 À droite : en paysage, l'encoche ou la caméra peuvent être de ce côté */}
             <SafeAreaView edges={modalSafeAreaEdges(['bottom', 'right'])} style={styles.bottomArea} pointerEvents="box-none">
                 <View style={styles.bottom} pointerEvents="box-none">
-                    {hasRegionChanged && (
+                    {mapRegion.hasRegionChanged && (
                         <View style={styles.bottomRow} pointerEvents="box-none">
-                            <FloatingPill testID="resetFullRegionButton" onPress={recenter} round>
-                                <Icon name="near-me" color={getBlackColour(isDarkMode)} size={FLOATING_PILL_ICON_SIZE}></Icon>
-                            </FloatingPill>
+                            <RecenterButton testID="resetFullRegionButton" onPress={mapRegion.recenter} />
                         </View>
                     )}
                     <MapTypeSelector

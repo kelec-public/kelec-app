@@ -33,6 +33,8 @@ kelec-map/                            (feature)
 ├── controllers/MapProvider.tsx       useCarLocation() → { carModel, location, isMapVisible, weather, sync }
 ├── controllers/useMapRegion.ts       Région centrée sur la voiture, recentrage ; iOS : réappliquée à onMapReady (voir plus bas)
 ├── views/
+│   ├── CarMapView.tsx                Carte centrée sur la voiture + pin (commune aux deux cartes)
+│   ├── RecenterButton.tsx            Pastille « recentrer »
 │   ├── MapCard.tsx                   Mini-carte de la page voiture
 │   ├── FullScreenMapView.tsx         Carte plein écran
 │   ├── MapTypeSelector.tsx           Plan / satellite
