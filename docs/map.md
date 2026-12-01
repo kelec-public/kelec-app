@@ -31,6 +31,7 @@ kelec-map/                            (feature)
 │   │   └── demoLocationSource.ts     Données de démo
 │   └── mapLinks.ts                   Type satellite par plateforme, ouverture de l'app de cartes (maps:// / geo:)
 ├── controllers/MapProvider.tsx       useCarLocation() → { carModel, location, isMapVisible, weather, sync }
+├── controllers/useMapRegion.ts       Région centrée sur la voiture, recentrage ; iOS : réappliquée à onMapReady (voir plus bas)
 ├── views/
 │   ├── MapCard.tsx                   Mini-carte de la page voiture
 │   ├── FullScreenMapView.tsx         Carte plein écran
@@ -138,3 +139,10 @@ L'appel à l'API garde la position exacte : seul le cache utilise la position ar
 - `__tests__/packages/kelec-map/CarMarker.test.tsx` : placement de la pointe, icône sans photo, `tracksViewChanges` jusqu'au chargement (+ 300 ms, et filet de sécurité), aucune rotation, photo en enfant direct du `Marker` et affichée aussi sur Android.
 - `__tests__/packages/kelec-map/location.test.ts` : `parseHyundaiTime`, `locationFromRenault`, source Renault (cache, erreur), source Hyundai.
 - Tests d'intégration existants, inchangés : `__tests__/CarView/MapCard.renault.test.tsx` et `MapCard.hyundai.test.tsx`.
+
+## Région de la carte (iOS)
+
+Les deux cartes passent par `useMapRegion`. Sur iOS, react-native-maps n'envoie la prop `region` à MapKit qu'au montage,
+quand la carte n'a pas encore de taille : MapKit peut alors l'ignorer et afficher sa région par défaut (tout le pays de l'appareil),
+surtout quand la vue native est recyclée (carte rouverte, issue #145). La région est donc réappliquée sans animation dans `onMapReady`.
+Sur Android, la lib attend que la carte soit mesurée avant d'appliquer la région : rien à faire.

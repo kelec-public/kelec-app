@@ -1,4 +1,4 @@
-import React, { useContext, useRef, useState } from "react";
+import React, { useContext } from "react";
 import { StyleSheet, View, useColorScheme } from "react-native";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { getBlackColour, getDisplayDate } from "../../../lib/graphics/utils";
@@ -10,8 +10,7 @@ import { useCarImage } from "../../kelec-garage";
 import CarMarker from "./CarMarker";
 import { useCarLocation } from "../controllers/MapProvider";
 import { MAP_ROUTE } from "../routes";
-
-const DELTA = 0.0222;
+import { useMapRegion } from "../controllers/useMapRegion";
 
 type Props = {
     readonly navigation: { navigate: (route: typeof MAP_ROUTE) => void };
@@ -24,21 +23,9 @@ function MapCard({ navigation }: Props): React.JSX.Element | null {
     const { location, carModel, weather } = useCarLocation();
     const image = useCarImage(carModel?.getVin() ?? '');
 
-    const mapViewRef = useRef<MapView>(null);
-    const [hasRegionChanged, setHasRegionChanged] = useState<boolean>(false);
+    const { mapRef, region, hasRegionChanged, recenter, onMapReady, onPanDrag } = useMapRegion(location);
 
-    if (!location) return null;
-    const { latitude, longitude } = location;
-
-    const goBackToOriginalRegion = () => {
-        mapViewRef.current?.animateToRegion({
-            latitude,
-            longitude,
-            latitudeDelta: DELTA,
-            longitudeDelta: 0.0221,
-        });
-        setHasRegionChanged(false);
-    };
+    if (!location || !region) return null;
 
     return (
         <View
@@ -48,10 +35,11 @@ function MapCard({ navigation }: Props): React.JSX.Element | null {
             <MapView
                 testID="mapCardSmallRegion"
                 style={styles.mapView}
-                ref={mapViewRef}
-                region={{ latitude, longitude, latitudeDelta: DELTA, longitudeDelta: DELTA }}
+                ref={mapRef}
+                region={region}
+                onMapReady={onMapReady}
                 mapType={appPreferences.mapType}
-                onPanDrag={() => setHasRegionChanged(true)}
+                onPanDrag={onPanDrag}
             >
                 <CarMarker
                     location={location}
@@ -70,7 +58,7 @@ function MapCard({ navigation }: Props): React.JSX.Element | null {
                 </View>
                 {hasRegionChanged && (
                     <View style={[styles.row, styles.end]} pointerEvents="box-none">
-                        <FloatingPill testID="resetSmallRegionButton" onPress={goBackToOriginalRegion} round>
+                        <FloatingPill testID="resetSmallRegionButton" onPress={recenter} round>
                             <Icon name="near-me" color={getBlackColour(isDarkMode)} size={FLOATING_PILL_ICON_SIZE}></Icon>
                         </FloatingPill>
                     </View>

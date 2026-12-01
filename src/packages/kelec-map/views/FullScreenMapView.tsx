@@ -2,7 +2,7 @@ import { LayoutChangeEvent, StyleSheet, View, useColorScheme } from "react-nativ
 import { SafeAreaView } from "react-native-safe-area-context";
 import MapView from "react-native-maps";
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useContext, useRef, useState } from "react";
+import { useContext, useState } from "react";
 import Text from "../../../screen/Common/CustomText";
 import commonStyles from "../../../lib/graphics/commonStyle";
 import MainContext from "../../../lib/Contexts/MainContext";
@@ -16,8 +16,7 @@ import CarMarker from "./CarMarker";
 import { useCarLocation } from "../controllers/MapProvider";
 import { openInMapsApp } from "../services/mapLinks";
 import MapTypeSelector from "./MapTypeSelector";
-
-const DELTA = 0.0222;
+import { useMapRegion } from "../controllers/useMapRegion";
 
 type Props = {
     readonly navigation: { goBack: () => void };
@@ -32,24 +31,12 @@ const FullScreenMapView = ({ navigation }: Props): React.JSX.Element => {
     const carName = carModel?.getModel() ?? '';
     const image = useCarImage(carModel?.getVin() ?? '');
 
-    const mapRef = useRef<MapView>(null);
-    const [hasRegionChanged, setHasRegionChanged] = useState<boolean>(false);
+    const { mapRef, region, hasRegionChanged, recenter, onMapReady, onPanDrag } = useMapRegion(location);
     const [mapDimensions, setMapDimensions] = useState({ width: 0, height: 0 });
 
     const onMapLayout = (event: LayoutChangeEvent) => {
         const { width, height } = event.nativeEvent.layout;
         setMapDimensions({ width, height });
-    };
-
-    const goBackToOriginalRegion = () => {
-        if (!location) return;
-        mapRef.current?.animateToRegion({
-            latitude: location.latitude,
-            longitude: location.longitude,
-            latitudeDelta: DELTA,
-            longitudeDelta: DELTA,
-        });
-        setHasRegionChanged(false);
     };
 
     return (
@@ -58,14 +45,10 @@ const FullScreenMapView = ({ navigation }: Props): React.JSX.Element => {
                 testID="mapCardFullRegion"
                 style={{ flex: 1 }}
                 onLayout={onMapLayout}
-                region={location ? {
-                    latitude: location.latitude,
-                    longitude: location.longitude,
-                    latitudeDelta: DELTA,
-                    longitudeDelta: DELTA,
-                } : undefined}
+                region={region}
+                onMapReady={onMapReady}
                 mapType={preferences.mapType}
-                onPanDrag={() => setHasRegionChanged(true)}
+                onPanDrag={onPanDrag}
                 ref={mapRef}
             >
                 {location && mapDimensions.width > 0 && mapDimensions.height > 0 && (
@@ -96,7 +79,7 @@ const FullScreenMapView = ({ navigation }: Props): React.JSX.Element => {
                 <View style={styles.bottom} pointerEvents="box-none">
                     {hasRegionChanged && (
                         <View style={styles.bottomRow} pointerEvents="box-none">
-                            <FloatingPill testID="resetFullRegionButton" onPress={goBackToOriginalRegion} round>
+                            <FloatingPill testID="resetFullRegionButton" onPress={recenter} round>
                                 <Icon name="near-me" color={getBlackColour(isDarkMode)} size={FLOATING_PILL_ICON_SIZE}></Icon>
                             </FloatingPill>
                         </View>
