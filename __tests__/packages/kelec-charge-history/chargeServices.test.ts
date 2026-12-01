@@ -22,6 +22,27 @@ const powerFilter = (min: number, max: number): Filter => ({
     filterType: { min, max, unit: FilterUnit.KW },
 });
 
+describe('Charge.dcThresholdKw', () => {
+    test('suit le chargeur embarqué de la voiture, avec une marge', () => {
+        expect(Charge.dcThresholdKw(7.4)).toBeCloseTo(8.14);
+        expect(Charge.dcThresholdKw(11)).toBeCloseTo(12.1);
+        expect(Charge.dcThresholdKw(22)).toBeCloseTo(24.2);
+    });
+
+    test('seuil par défaut si la puissance AC est inconnue', () => {
+        expect(Charge.dcThresholdKw(undefined)).toBe(Charge.DC_THRESHOLD_KW);
+        expect(Charge.dcThresholdKw(0)).toBe(Charge.DC_THRESHOLD_KW);
+    });
+
+    test('une charge plus rapide que le chargeur embarqué est DC', () => {
+        // feb2 : 12 kW de moyenne
+        expect(feb2.isDCCharge()).toBe(false);
+        expect(feb2.isDCCharge(Charge.dcThresholdKw(7.4))).toBe(true);
+        expect(feb2.isDCCharge(Charge.dcThresholdKw(11))).toBe(false);
+        expect(feb2.isDCCharge(Charge.dcThresholdKw(22))).toBe(false);
+    });
+});
+
 describe('chargesFilters', () => {
     test('applyFilters combine tous les filtres', () => {
         expect(applyFilters([], charges)).toEqual(charges);
@@ -31,6 +52,14 @@ describe('chargesFilters', () => {
             filterName: FilterName.ONLY_DC,
             filterType: { isActive: true },
         }], charges)).toEqual([jan15]);
+    });
+
+    test('le filtre DC uniquement utilise le seuil de la voiture', () => {
+        const onlyDc: Filter = { displayName: 'showOnlyDcCharges', filterName: FilterName.ONLY_DC, filterType: { isActive: true } };
+        // chargeur embarqué de 7,4 kW : jan1 (10 kW), feb2 (12 kW) et mar3 (~13,3 kW) ne peuvent pas être de l'AC
+        expect(applyFilters([onlyDc], charges, Charge.dcThresholdKw(7.4))).toEqual(charges);
+        expect(selectCharges(charges, [onlyDc], { merge: false, sortDesc: false, dcThresholdKw: Charge.dcThresholdKw(11) }))
+            .toEqual([jan15, mar3]);
     });
 
     test('le filtre date inclut les journées entières, quelle que soit l\'heure sélectionnée', () => {

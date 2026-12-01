@@ -19,8 +19,23 @@ export type ChargeJSON = {
 };
 
 class Charge {
-    /** Puissance moyenne (kW) à partir de laquelle une charge est considérée comme DC. */
+    /** Seuil DC (kW) quand la puissance du chargeur embarqué (AC) de la voiture n'est pas connue. */
     static readonly DC_THRESHOLD_KW = 26;
+    /**
+     * Marge au-dessus de la puissance AC maximale : la durée est arrondie à la minute,
+     * une charge AC courte peut donc sembler un peu plus rapide que le chargeur embarqué.
+     */
+    static readonly AC_POWER_TOLERANCE = 1.1;
+
+    /**
+     * Puissance moyenne (kW) à partir de laquelle une charge est considérée comme DC.
+     * En AC, la voiture ne peut pas charger plus vite que son chargeur embarqué : au-delà, c'est du DC.
+     * `maxAcPowerKw` : puissance AC maximale de la voiture (`CarType`), 0 ou absente si inconnue.
+     */
+    static dcThresholdKw(maxAcPowerKw?: number): number {
+        if (!maxAcPowerKw || maxAcPowerKw <= 0) return Charge.DC_THRESHOLD_KW;
+        return maxAcPowerKw * Charge.AC_POWER_TOLERANCE;
+    }
 
     constructor(
         public chargeStartDate?: string,
@@ -136,8 +151,9 @@ class Charge {
         return this.getEnergyRecovered() / (this.getDurationInMinutes() / 60);
     }
 
-    isDCCharge(): boolean {
-        return this.getAverageChargeSpeed() >= Charge.DC_THRESHOLD_KW;
+    /** `dcThresholdKw` : voir `Charge.dcThresholdKw` (dépend du chargeur embarqué de la voiture). */
+    isDCCharge(dcThresholdKw: number = Charge.DC_THRESHOLD_KW): boolean {
+        return this.getAverageChargeSpeed() >= dcThresholdKw;
     }
 
     getIsAMergeCharge(): boolean {

@@ -14,6 +14,8 @@ import ChargesFiltersView from "./filters/ChargesFiltersView";
 import PageHeader from "../../kelec-model/view/PageHeader";
 import { useTariffSettings } from "../../kelec-charge-cost";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
+import DcThresholdContext from "../controllers/DcThresholdContext";
+import { useDcThreshold } from "../controllers/useDcThreshold";
 import { useChargeCosts } from "../controllers/useChargeCosts";
 import SetTariffBanner from "./SetTariffBanner";
 import Charge from "../models/Charge";
@@ -41,7 +43,9 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
     );
     const costs = useChargeCosts(tariffSettings, costOverrides, editCost);
 
-    const controller = useChargesHistoryController(history, costs);
+    // seuil AC / DC selon le chargeur embarqué de la voiture
+    const dcThresholdKw = useDcThreshold(vin);
+    const controller = useChargesHistoryController(history, costs, dcThresholdKw);
     const { months } = controller;
 
     // L'import n'est proposé que si l'écran parent sait l'ouvrir et que la source sait enregistrer.
@@ -71,47 +75,49 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
         >
             <ChargesFiltersContext.Provider value={controller.filtersController}>
                 <ChargeCostsContext.Provider value={costs}>
-                    <ChargesOptionsSheet
-                        visible={controller.isOptionsOpen}
-                        onClose={controller.closeOptions}
-                        sortDesc={controller.sortDesc}
-                        onToggleSort={controller.toggleSort}
-                        onExport={controller.exportFilteredCharges}
-                        onImport={openImport}
-                        onOpenTariffs={openTariffs}
-                    />
-                    <Modal
-                        animationType="slide"
-                        transparent={true}
-                        visible={controller.isFiltersOpen}
-                        onRequestClose={controller.closeFilters}
-                    >
-                        <SafeAreaProvider>
-                            <ChargesFiltersView onConfirm={controller.closeFilters} />
-                        </SafeAreaProvider>
-                    </Modal>
-                    <View>
-                        <PageHeader
-                            title={languageHandler.getTranslation("chargeHistory")}
-                            onBack={() => navigation.goBack()}
-                            action={{ icon: "more-horiz", onPress: controller.openOptions, testID: "openModal" }}
+                    <DcThresholdContext.Provider value={dcThresholdKw}>
+                        <ChargesOptionsSheet
+                            visible={controller.isOptionsOpen}
+                            onClose={controller.closeOptions}
+                            sortDesc={controller.sortDesc}
+                            onToggleSort={controller.toggleSort}
+                            onExport={controller.exportFilteredCharges}
+                            onImport={openImport}
+                            onOpenTariffs={openTariffs}
                         />
-                        <ActiveFiltersRow onOpenFilters={controller.openFilters} />
-                        <View style={commonStyles.navSeparator}></View>
-                    </View>
-                    <FlatList
-                        data={months}
-                        // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
-                        contentInsetAdjustmentBehavior="automatic"
-                        keyExtractor={(item) => item.monthYear}
-                        ListHeaderComponent={shouldSuggestTariff ? <SetTariffBanner onPress={openTariffs} /> : undefined}
-                        renderItem={({ item: month }) => (
-                            <ChargeMonthSection month={month} isFirst={month.monthYear === months[0].monthYear} />
-                        )}
-                        onEndReached={controller.loadMoreMonths}
-                        onEndReachedThreshold={0.5}
-                        ListFooterComponent={controller.hasMoreMonths ? <ActivityIndicator size="large" color="#0000ff" /> : undefined}
-                    />
+                        <Modal
+                            animationType="slide"
+                            transparent={true}
+                            visible={controller.isFiltersOpen}
+                            onRequestClose={controller.closeFilters}
+                        >
+                            <SafeAreaProvider>
+                                <ChargesFiltersView onConfirm={controller.closeFilters} />
+                            </SafeAreaProvider>
+                        </Modal>
+                        <View>
+                            <PageHeader
+                                title={languageHandler.getTranslation("chargeHistory")}
+                                onBack={() => navigation.goBack()}
+                                action={{ icon: "more-horiz", onPress: controller.openOptions, testID: "openModal" }}
+                            />
+                            <ActiveFiltersRow onOpenFilters={controller.openFilters} />
+                            <View style={commonStyles.navSeparator}></View>
+                        </View>
+                        <FlatList
+                            data={months}
+                            // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
+                            contentInsetAdjustmentBehavior="automatic"
+                            keyExtractor={(item) => item.monthYear}
+                            ListHeaderComponent={shouldSuggestTariff ? <SetTariffBanner onPress={openTariffs} /> : undefined}
+                            renderItem={({ item: month }) => (
+                                <ChargeMonthSection month={month} isFirst={month.monthYear === months[0].monthYear} />
+                            )}
+                            onEndReached={controller.loadMoreMonths}
+                            onEndReachedThreshold={0.5}
+                            ListFooterComponent={controller.hasMoreMonths ? <ActivityIndicator size="large" color="#0000ff" /> : undefined}
+                        />
+                    </DcThresholdContext.Provider>
                 </ChargeCostsContext.Provider>
             </ChargesFiltersContext.Provider>
         </SafeAreaView>

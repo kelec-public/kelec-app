@@ -10,6 +10,7 @@ import { ChargeMonth, ChargeMonthDay } from "../models/ChargeMonth";
 import { getMonthDays } from "../services/chargeMonths";
 import { sumCosts } from "../services/chargeCost";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
+import DcThresholdContext from "../controllers/DcThresholdContext";
 import GlassButton from "../../kelec-model/view/GlassButton";
 
 /** Clés de traduction des mois, indexées par numéro de mois (0-11). */
@@ -35,7 +36,8 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
     const { languageHandler, appPreferences } = useContext(MainContext);
 
     const costs = useContext(ChargeCostsContext);
-    const days = useMemo(() => getMonthDays(month), [month]);
+    const dcThresholdKw = useContext(DcThresholdContext);
+    const days = useMemo(() => getMonthDays(month, new Date(), dcThresholdKw), [month, dcThresholdKw]);
     const totalCost = useMemo(
         () => costs && sumCosts(month.charges.map(costs.costOf)),
         [costs, month],

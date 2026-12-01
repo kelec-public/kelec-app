@@ -65,6 +65,8 @@ export const mergeCharges = (charges: Charge[]): Charge[] => {
 type SelectOptions = {
     merge: boolean;
     sortDesc?: boolean;
+    /** Seuil DC de la voiture (voir `Charge.dcThresholdKw`), pour le filtre « DC uniquement ». */
+    dcThresholdKw?: number;
 };
 
 /**
@@ -74,16 +76,16 @@ type SelectOptions = {
 export const selectCharges = (
     charges: Charge[],
     filters: Filter[],
-    { merge, sortDesc = true }: SelectOptions,
+    { merge, sortDesc = true, dcThresholdKw }: SelectOptions,
 ): Charge[] => {
-    let selected = applyFilters(filters, charges);
+    let selected = applyFilters(filters, charges, dcThresholdKw);
     if (merge) selected = mergeCharges(sortByStartDate(selected, false));
     return sortByStartDate(selected, sortDesc);
 };
 
 /** Nombre de mois distincts contenant au moins une charge après filtrage (et fusion si demandée). */
-export const countMonths = (charges: Charge[], filters: Filter[], merge: boolean): number =>
-    new Set(selectCharges(charges, filters, { merge }).map(charge => monthKey(charge.getStartDate()))).size;
+export const countMonths = (charges: Charge[], filters: Filter[], merge: boolean, dcThresholdKw?: number): number =>
+    new Set(selectCharges(charges, filters, { merge, dcThresholdKw }).map(charge => monthKey(charge.getStartDate()))).size;
 
 type BuildOptions = SelectOptions & {
     monthLimit?: number; // nombre de mois à construire (pagination)
@@ -93,9 +95,9 @@ type BuildOptions = SelectOptions & {
 export const buildChargeMonths = (
     charges: Charge[],
     filters: Filter[],
-    { merge, sortDesc = true, monthLimit = 2 }: BuildOptions,
+    { merge, sortDesc = true, monthLimit = 2, dcThresholdKw }: BuildOptions,
 ): ChargeMonth[] => {
-    const selected = selectCharges(charges, filters, { merge, sortDesc });
+    const selected = selectCharges(charges, filters, { merge, sortDesc, dcThresholdKw });
 
     // Les charges étant triées, les mois sortent déjà dans le bon ordre.
     const months: ChargeMonth[] = [];
@@ -132,8 +134,12 @@ export const buildChargeMonths = (
     return months;
 };
 
-/** Un élément par jour du mois, pour le mini-graphique d'en-tête. */
-export const getMonthDays = (month: ChargeMonth, now: Date = new Date()): ChargeMonthDay[] => {
+/** Un élément par jour du mois, pour le mini-graphique d'en-tête. `dcThresholdKw` : voir `Charge.dcThresholdKw`. */
+export const getMonthDays = (
+    month: ChargeMonth,
+    now: Date = new Date(),
+    dcThresholdKw: number = Charge.DC_THRESHOLD_KW,
+): ChargeMonthDay[] => {
     const daysInMonth = new Date(month.year, month.monthNumber + 1, 0).getDate();
 
     return Array.from({ length: daysInMonth }, (_, index) => {
@@ -142,7 +148,7 @@ export const getMonthDays = (month: ChargeMonth, now: Date = new Date()): Charge
         return {
             day,
             hasCharge: chargesOfDay.length > 0,
-            hasDCCharge: chargesOfDay.some(charge => charge.isDCCharge()),
+            hasDCCharge: chargesOfDay.some(charge => charge.isDCCharge(dcThresholdKw)),
             isFuture: new Date(month.year, month.monthNumber, day).getTime() > now.getTime(),
         };
     });

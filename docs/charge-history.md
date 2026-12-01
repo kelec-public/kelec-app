@@ -35,6 +35,7 @@ kelec-charge-history/
 │   ├── useChargesHistoryController.ts  État de l'écran : filtres, tri, pagination, modales, export
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
+│   ├── DcThresholdContext.ts, useDcThreshold.ts   Seuil AC / DC de la voiture pour les vues (chargeur embarqué du CarType)
 │   ├── useChargeCostEditor.ts          Page du prix d'une charge : montant saisi, retour au tarif
 │   └── useNumericalFilterController.ts Champs min / max d'un filtre numérique
 ├── views/
@@ -64,6 +65,13 @@ kelec-charge-history/
 4. `ChargesSummaryCard` et `ChargesHistoryView` lisent `useChargesHistory()`. L'écran d'historique se met donc à jour si la synchro se termine pendant qu'il est ouvert.
 5. La carte résumé n'est affichée que si l'historique est disponible (`history.shouldDisplayChargesCard()`).
    Hyundai n'a pas de source (`createChargesSource` renvoie `null`) : l'historique reste indisponible et la carte n'apparaît pas.
+
+## Charge AC ou DC
+
+Une charge est DC si sa puissance moyenne dépasse ce que le chargeur embarqué de la voiture permet en AC :
+`Charge.dcThresholdKw(maxAcPower)` = puissance AC maximale du `CarType` × 1,1 (marge : la durée est arrondie à la minute).
+Si le modèle n'est pas renseigné (`max_ac_power` à 0), le seuil reste à 26 kW (`Charge.DC_THRESHOLD_KW`).
+`ChargesHistoryView` lit le `CarType` (`useDcThreshold`) et passe le seuil aux filtres, aux mois et aux cartes (`DcThresholdContext`).
 
 ## Stockage
 
