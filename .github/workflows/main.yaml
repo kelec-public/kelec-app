@@ -78,7 +78,7 @@ jobs:
           path: ./
 
       - name: Wake up Sonarqube
-        uses: kelyanselme/kelyan_workflows_and_actions/.github/actions/wakeup-sonar@v1
+        uses: kelyanselme/kelyan_workflows_and_actions/.github/actions/wakeup-sonar@v2
         with:
           sonar_instance_url: ${{ secrets.SONAR_URL }}
 
