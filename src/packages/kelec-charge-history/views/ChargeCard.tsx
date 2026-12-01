@@ -12,7 +12,7 @@ import CarsViewContext from "../../../lib/Contexts/CarsViewContext";
 import { useTheme } from '@react-navigation/native';
 import BottomSheet from "../../../screen/Common/bottomSheet/BottomSheet";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
-import DcThresholdContext from "../controllers/DcThresholdContext";
+import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
 
 type ChargeCardProps = {
     readonly charge: Charge;
@@ -25,7 +25,7 @@ function ChargeCardFooter({ charge }: { readonly charge: Charge }): React.JSX.El
     const isDarkMode = useColorScheme() === 'dark';
     const costs = useContext(ChargeCostsContext);
     const cost = costs?.costOf(charge) ?? null;
-    const isDC = charge.isDCCharge(useContext(DcThresholdContext));
+    const isDC = charge.isDCCharge(useChargesHistory().dcThresholdKw);
 
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7, gap: 7 }}>
@@ -55,7 +55,7 @@ function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.El
     const { appPreferences, languageHandler } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
     const costs = useContext(ChargeCostsContext);
-    const dcThresholdKw = useContext(DcThresholdContext);
+    const { dcThresholdKw } = useChargesHistory();
     // une charge fusionnée n'a pas de prix à elle : on modifie celui de ses sous-charges, dans leur détail
     const editCost = costs?.edit && !charge.getIsAMergeCharge()
         ? () => {

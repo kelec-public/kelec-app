@@ -31,11 +31,10 @@ kelec-charge-history/
 │       ├── renaultChargesSource.ts   Renault / Dacia / Alpine : API historique + sessions V2G
 │       └── demoChargesSource.ts      Données de démo par VIN (dont sessions V2G), import gardé en mémoire
 ├── controllers/
-│   ├── ChargesHistoryProvider.tsx      Historique partagé d'une voiture : useChargesHistory() → { history, sync, importCharges }
+│   ├── ChargesHistoryProvider.tsx      Historique partagé d'une voiture : useChargesHistory() → { history, sync, importCharges, dcThresholdKw… }
 │   ├── useChargesHistoryController.ts  État de l'écran : filtres, tri, pagination, modales, export
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
-│   ├── DcThresholdContext.ts, useDcThreshold.ts   Seuil AC / DC de la voiture pour les vues (chargeur embarqué du CarType)
 │   ├── useChargeCostEditor.ts          Page du prix d'une charge : montant saisi, retour au tarif
 │   └── useNumericalFilterController.ts Champs min / max d'un filtre numérique
 ├── views/
@@ -71,7 +70,8 @@ kelec-charge-history/
 Une charge est DC si sa puissance moyenne dépasse ce que le chargeur embarqué de la voiture permet en AC :
 `Charge.dcThresholdKw(maxAcPower)` = puissance AC maximale du `CarType` × 1,1 (marge : la durée est arrondie à la minute).
 Si le modèle n'est pas renseigné (`max_ac_power` à 0), le seuil reste à 26 kW (`Charge.DC_THRESHOLD_KW`).
-`ChargesHistoryView` lit le `CarType` (`useDcThreshold`) et passe le seuil aux filtres, aux mois et aux cartes (`DcThresholdContext`).
+`ChargesHistoryProvider` lit le `CarType` et expose `dcThresholdKw` (lu par les cartes et l'en-tête des mois, passé aux filtres).
+`ChargesHistoryView` le relit à l'ouverture (`reloadDcThreshold`) : le modèle a pu être modifié depuis le montage du Provider.
 
 ## Stockage
 

@@ -1,7 +1,7 @@
 import { ActivityIndicator, FlatList, Modal, View, useColorScheme } from "react-native";
 import commonStyles from "../../../lib/graphics/commonStyle";
 import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
-import { useContext, useMemo } from "react";
+import { useContext, useEffect, useMemo } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import ChargesFiltersContext from "../controllers/ChargesFiltersContext";
@@ -14,8 +14,6 @@ import ChargesFiltersView from "./filters/ChargesFiltersView";
 import PageHeader from "../../kelec-model/view/PageHeader";
 import { useTariffSettings } from "../../kelec-charge-cost";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
-import DcThresholdContext from "../controllers/DcThresholdContext";
-import { useDcThreshold } from "../controllers/useDcThreshold";
 import { useChargeCosts } from "../controllers/useChargeCosts";
 import SetTariffBanner from "./SetTariffBanner";
 import Charge from "../models/Charge";
@@ -33,7 +31,12 @@ type Props = {
 function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeCost }: Props): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
     const { languageHandler } = useContext(MainContext);
-    const { vin, history, importCharges, costOverrides } = useChargesHistory();
+    const { vin, history, importCharges, costOverrides, dcThresholdKw, reloadDcThreshold } = useChargesHistory();
+
+    // le modèle de la voiture (chargeur embarqué) a pu être modifié depuis le montage du Provider
+    useEffect(() => {
+        reloadDcThreshold();
+    }, [reloadDcThreshold]);
 
     // tarifs de cette voiture, relus au retour des pages des tarifs
     const [tariffSettings] = useTariffSettings(vin);
@@ -43,8 +46,6 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
     );
     const costs = useChargeCosts(tariffSettings, costOverrides, editCost);
 
-    // seuil AC / DC selon le chargeur embarqué de la voiture
-    const dcThresholdKw = useDcThreshold(vin);
     const controller = useChargesHistoryController(history, costs, dcThresholdKw);
     const { months } = controller;
 
@@ -75,49 +76,47 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
         >
             <ChargesFiltersContext.Provider value={controller.filtersController}>
                 <ChargeCostsContext.Provider value={costs}>
-                    <DcThresholdContext.Provider value={dcThresholdKw}>
-                        <ChargesOptionsSheet
-                            visible={controller.isOptionsOpen}
-                            onClose={controller.closeOptions}
-                            sortDesc={controller.sortDesc}
-                            onToggleSort={controller.toggleSort}
-                            onExport={controller.exportFilteredCharges}
-                            onImport={openImport}
-                            onOpenTariffs={openTariffs}
+                    <ChargesOptionsSheet
+                        visible={controller.isOptionsOpen}
+                        onClose={controller.closeOptions}
+                        sortDesc={controller.sortDesc}
+                        onToggleSort={controller.toggleSort}
+                        onExport={controller.exportFilteredCharges}
+                        onImport={openImport}
+                        onOpenTariffs={openTariffs}
+                    />
+                    <Modal
+                        animationType="slide"
+                        transparent={true}
+                        visible={controller.isFiltersOpen}
+                        onRequestClose={controller.closeFilters}
+                    >
+                        <SafeAreaProvider>
+                            <ChargesFiltersView onConfirm={controller.closeFilters} />
+                        </SafeAreaProvider>
+                    </Modal>
+                    <View>
+                        <PageHeader
+                            title={languageHandler.getTranslation("chargeHistory")}
+                            onBack={() => navigation.goBack()}
+                            action={{ icon: "more-horiz", onPress: controller.openOptions, testID: "openModal" }}
                         />
-                        <Modal
-                            animationType="slide"
-                            transparent={true}
-                            visible={controller.isFiltersOpen}
-                            onRequestClose={controller.closeFilters}
-                        >
-                            <SafeAreaProvider>
-                                <ChargesFiltersView onConfirm={controller.closeFilters} />
-                            </SafeAreaProvider>
-                        </Modal>
-                        <View>
-                            <PageHeader
-                                title={languageHandler.getTranslation("chargeHistory")}
-                                onBack={() => navigation.goBack()}
-                                action={{ icon: "more-horiz", onPress: controller.openOptions, testID: "openModal" }}
-                            />
-                            <ActiveFiltersRow onOpenFilters={controller.openFilters} />
-                            <View style={commonStyles.navSeparator}></View>
-                        </View>
-                        <FlatList
-                            data={months}
-                            // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
-                            contentInsetAdjustmentBehavior="automatic"
-                            keyExtractor={(item) => item.monthYear}
-                            ListHeaderComponent={shouldSuggestTariff ? <SetTariffBanner onPress={openTariffs} /> : undefined}
-                            renderItem={({ item: month }) => (
-                                <ChargeMonthSection month={month} isFirst={month.monthYear === months[0].monthYear} />
-                            )}
-                            onEndReached={controller.loadMoreMonths}
-                            onEndReachedThreshold={0.5}
-                            ListFooterComponent={controller.hasMoreMonths ? <ActivityIndicator size="large" color="#0000ff" /> : undefined}
-                        />
-                    </DcThresholdContext.Provider>
+                        <ActiveFiltersRow onOpenFilters={controller.openFilters} />
+                        <View style={commonStyles.navSeparator}></View>
+                    </View>
+                    <FlatList
+                        data={months}
+                        // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
+                        contentInsetAdjustmentBehavior="automatic"
+                        keyExtractor={(item) => item.monthYear}
+                        ListHeaderComponent={shouldSuggestTariff ? <SetTariffBanner onPress={openTariffs} /> : undefined}
+                        renderItem={({ item: month }) => (
+                            <ChargeMonthSection month={month} isFirst={month.monthYear === months[0].monthYear} />
+                        )}
+                        onEndReached={controller.loadMoreMonths}
+                        onEndReachedThreshold={0.5}
+                        ListFooterComponent={controller.hasMoreMonths ? <ActivityIndicator size="large" color="#0000ff" /> : undefined}
+                    />
                 </ChargeCostsContext.Provider>
             </ChargesFiltersContext.Provider>
         </SafeAreaView>
