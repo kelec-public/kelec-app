@@ -58,7 +58,7 @@ kelec-<feature>/
 - Classes ou types qui représentent les données (`Charge`, `ChargesHistory`, `HvacStatus`…).
 - Méthodes « métier » simples sur ces données (`charge.isDCCharge()`, `status.isBelowMinimumSoc(level)`).
 - Pas de React, pas de stockage, pas de réseau.
-- Les constantes métier sont définies à un seul endroit (ex. `Charge.DC_THRESHOLD_KW = 26`).
+- Les constantes métier sont définies à un seul endroit (ex. `Charge.dcThresholdKw()` : seuil AC / DC).
 
 ### Services
 

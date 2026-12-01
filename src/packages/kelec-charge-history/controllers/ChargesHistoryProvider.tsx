@@ -6,6 +6,7 @@ import ChargesHistory from "../models/ChargesHistory";
 import { createChargesSource } from "../services/createChargesSource";
 import ChargeCostOverrides from "../models/ChargeCostOverrides";
 import { ChargeCostOverridesRepository } from "../services/chargeCostOverridesRepository";
+import { CarTypeRepository } from "../../kelec-garage";
 
 type ChargesHistoryController = {
     /** VIN de la voiture (ses tarifs de l'électricité, ses prix saisis). */
@@ -22,6 +23,10 @@ type ChargesHistoryController = {
     setCostOverride: (charge: Charge, amount: number | null) => Promise<void>;
     /** Ajoute des prix saisis (import) ; une charge qui a déjà un prix saisi garde le sien. */
     importCostOverrides: (costs: ManualCost[]) => Promise<void>;
+    /** Seuil DC (kW) de la voiture, d'après son chargeur embarqué (voir `Charge.dcThresholdKw`). */
+    dcThresholdKw: number;
+    /** Relit le modèle de la voiture (il a pu être modifié depuis le montage). */
+    reloadDcThreshold: () => Promise<void>;
 };
 
 /** Prix saisi à la main pour une charge (import). */
@@ -38,6 +43,8 @@ const ChargesHistoryContext = createContext<ChargesHistoryController>({
     costOverrides: new ChargeCostOverrides(),
     setCostOverride: async () => { },
     importCostOverrides: async () => { },
+    dcThresholdKw: Charge.DC_THRESHOLD_KW,
+    reloadDcThreshold: async () => { },
 });
 
 export const useChargesHistory = (): ChargesHistoryController => useContext(ChargesHistoryContext);
@@ -126,9 +133,21 @@ export function ChargesHistoryProvider({ carModel, account, children }: Props): 
         if (isMounted.current) setCostOverrides(next);
     }, [vin]);
 
+    // seuil AC / DC : dépend de la puissance AC maximale du modèle de la voiture
+    const [dcThresholdKw, setDcThresholdKw] = useState(Charge.DC_THRESHOLD_KW);
+
+    const reloadDcThreshold = useCallback(async () => {
+        const carType = await CarTypeRepository.get(vin);
+        if (isMounted.current) setDcThresholdKw(Charge.dcThresholdKw(carType?.getMaxAcCharging()));
+    }, [vin]);
+
+    useEffect(() => {
+        reloadDcThreshold();
+    }, [reloadDcThreshold]);
+
     const value = useMemo(
-        () => ({ vin, history, sync, importCharges, costOverrides, setCostOverride, importCostOverrides }),
-        [vin, history, sync, importCharges, costOverrides, setCostOverride, importCostOverrides],
+        () => ({ vin, history, sync, importCharges, costOverrides, setCostOverride, importCostOverrides, dcThresholdKw, reloadDcThreshold }),
+        [vin, history, sync, importCharges, costOverrides, setCostOverride, importCostOverrides, dcThresholdKw, reloadDcThreshold],
     );
 
     return (

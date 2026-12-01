@@ -16,7 +16,7 @@ const INITIAL_MONTHS = 2;
  * État et actions de l'écran d'historique : filtres, tri, pagination par mois,
  * feuilles modales et export (avec le coût des charges s'il y a des tarifs).
  */
-export function useChargesHistoryController(history: ChargesHistory, costs: ChargeCosts | null) {
+export function useChargesHistoryController(history: ChargesHistory, costs: ChargeCosts | null, dcThresholdKw: number) {
     const { appPreferences } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
 
@@ -33,13 +33,14 @@ export function useChargesHistoryController(history: ChargesHistory, costs: Char
             merge: appPreferences.mergeCharges,
             sortDesc,
             monthLimit: displayedMonths,
+            dcThresholdKw,
         }),
-        [history, filters, sortDesc, displayedMonths, appPreferences.mergeCharges],
+        [history, filters, sortDesc, displayedMonths, appPreferences.mergeCharges, dcThresholdKw],
     );
 
     const hasMoreMonths = useMemo(
-        () => displayedMonths < countMonths(history.getCharges(), filters, appPreferences.mergeCharges),
-        [history, filters, displayedMonths, appPreferences.mergeCharges],
+        () => displayedMonths < countMonths(history.getCharges(), filters, appPreferences.mergeCharges, dcThresholdKw),
+        [history, filters, displayedMonths, appPreferences.mergeCharges, dcThresholdKw],
     );
 
     /* --------------------------------- FILTRES -------------------------------- */
@@ -72,9 +73,10 @@ export function useChargesHistoryController(history: ChargesHistory, costs: Char
         const toExport = selectCharges(history.getCharges(), filters, {
             merge: appPreferences.mergeCharges,
             sortDesc,
+            dcThresholdKw,
         });
         await exportCharges(toExport, costs);
-    }, [history, filters, sortDesc, appPreferences.mergeCharges, costs]);
+    }, [history, filters, sortDesc, appPreferences.mergeCharges, costs, dcThresholdKw]);
 
     /* --------------------------------- MODALES -------------------------------- */
 

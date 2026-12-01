@@ -1,7 +1,7 @@
 import { ActivityIndicator, FlatList, Modal, View, useColorScheme } from "react-native";
 import commonStyles from "../../../lib/graphics/commonStyle";
 import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
-import { useContext, useMemo } from "react";
+import { useContext, useEffect, useMemo } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import ChargesFiltersContext from "../controllers/ChargesFiltersContext";
@@ -31,7 +31,12 @@ type Props = {
 function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeCost }: Props): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
     const { languageHandler } = useContext(MainContext);
-    const { vin, history, importCharges, costOverrides } = useChargesHistory();
+    const { vin, history, importCharges, costOverrides, dcThresholdKw, reloadDcThreshold } = useChargesHistory();
+
+    // le modèle de la voiture (chargeur embarqué) a pu être modifié depuis le montage du Provider
+    useEffect(() => {
+        reloadDcThreshold();
+    }, [reloadDcThreshold]);
 
     // tarifs de cette voiture, relus au retour des pages des tarifs
     const [tariffSettings] = useTariffSettings(vin);
@@ -41,7 +46,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
     );
     const costs = useChargeCosts(tariffSettings, costOverrides, editCost);
 
-    const controller = useChargesHistoryController(history, costs);
+    const controller = useChargesHistoryController(history, costs, dcThresholdKw);
     const { months } = controller;
 
     // L'import n'est proposé que si l'écran parent sait l'ouvrir et que la source sait enregistrer.

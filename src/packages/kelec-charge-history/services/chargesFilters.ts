@@ -9,7 +9,7 @@ const endOfDay = (date: Date): Date => new Date(date.getFullYear(), date.getMont
 
 const isInRange =(value: number, { min, max }: FilterNumerical): boolean => value >= min && value <= max;
 
-const matchesFilter = (charge: Charge, filter: Filter): boolean => {
+const matchesFilter = (charge: Charge, filter: Filter, dcThresholdKw: number): boolean => {
     switch (filter.filterName) {
         case FilterName.AVERAGE_POWER:
             return isInRange(charge.getAverageChargeSpeed(), filter.filterType as FilterNumerical);
@@ -26,14 +26,15 @@ const matchesFilter = (charge: Charge, filter: Filter): boolean => {
             return chargeDate >= from && chargeDate <= to;
         }
         case FilterName.ONLY_DC:
-            return charge.isDCCharge();
+            return charge.isDCCharge(dcThresholdKw);
         default:
             return true;
     }
 };
 
-export const applyFilters = (filters: Filter[], charges: Charge[]): Charge[] =>
-    charges.filter(charge => filters.every(filter => matchesFilter(charge, filter)));
+/** `dcThresholdKw` : seuil DC de la voiture (voir `Charge.dcThresholdKw`), pour le filtre « DC uniquement ». */
+export const applyFilters = (filters: Filter[], charges: Charge[], dcThresholdKw: number = Charge.DC_THRESHOLD_KW): Charge[] =>
+    charges.filter(charge => filters.every(filter => matchesFilter(charge, filter, dcThresholdKw)));
 
 /* --------------------------------- ÉDITION -------------------------------- */
 
