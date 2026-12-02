@@ -41,7 +41,7 @@ function ChargesFiltersSheet({ visible, onClose, appliedFilters, onApply }: Prop
 function FiltersSheetContent({ appliedFilters, onApply }: Pick<Props, 'appliedFilters' | 'onApply'>): React.JSX.Element {
     const theme = useTheme();
     const colours = useFilterColours();
-    const { languageHandler } = useContext(MainContext);
+    const { languageHandler, appPreferences } = useContext(MainContext);
     const { draftController, resetCount, reset, apply } = useChargesFiltersDraft(appliedFilters, onApply);
 
     return (
@@ -50,7 +50,7 @@ function FiltersSheetContent({ appliedFilters, onApply }: Pick<Props, 'appliedFi
                 <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
                     {/* recréées à la réinitialisation : les champs gardent sinon leur saisie */}
                     <View key={resetCount} style={styles.sections}>
-                        {getFiltersAvailable().map((filter, index) => (
+                        {getFiltersAvailable(appPreferences.mergeCharges).map((filter, index) => (
                             <View key={filter.filterName}>
                                 {index > 0 && <View style={[styles.separator, { backgroundColor: colours.separator }]} />}
                                 <FilterSection filter={filter} />

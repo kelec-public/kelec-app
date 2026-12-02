@@ -4,7 +4,7 @@ type Props = {
     readonly color: string;
 }
 
-/** Batterie avec un « + » (Material Symbols `battery_plus`), titre du filtre « Énergie ajoutée (%) ». Tracé exporté du Figma. */
+/** Batterie avec un « + » (Material Symbols `battery_plus`), pourcentage ajouté (filtre et cartes des charges). Tracé exporté du Figma. */
 function BatteryPlusIcon({ color }: Props): React.JSX.Element {
     return (
         <Svg width={7} height={10} viewBox="0 0 7 10" fill="none">

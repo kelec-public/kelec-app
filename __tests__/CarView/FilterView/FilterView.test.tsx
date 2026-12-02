@@ -291,12 +291,12 @@ test('should render the filter view with added kwh', async () => {
         expect(chargesCards).toHaveLength(3);
         // check first charge
         const kwhChargedText = queryAllByTestId('kwhChargedText');
-        expect(kwhChargedText[0].props.children[1]).toBe("32.25");
+        expect(kwhChargedText[0].props.children[0]).toBe("32.25");
 
         // check second charge
-        expect(kwhChargedText[1].props.children[1]).toBe("50.00");
+        expect(kwhChargedText[1].props.children[0]).toBe("50.00");
         // check third charge
-        expect(kwhChargedText[2].props.children[1]).toBe("23.20");
+        expect(kwhChargedText[2].props.children[0]).toBe("23.20");
     });
 
     //open filters modal 
@@ -327,7 +327,7 @@ test('should render the filter view with added kwh', async () => {
     await waitFor(() => {
         const kwhChargedText = queryAllByTestId('kwhChargedText');
         expect(kwhChargedText).toHaveLength(1);
-        expect(kwhChargedText[0].props.children[1]).toBe("50.00");
+        expect(kwhChargedText[0].props.children[0]).toBe("50.00");
     });
 });
 
@@ -383,7 +383,7 @@ test('filters are a draft: applied only with the apply button, reset clears them
     await waitFor(() => {
         const kwhChargedText = queryAllByTestId('kwhChargedText');
         expect(kwhChargedText).toHaveLength(1);
-        expect(kwhChargedText[0].props.children[1]).toBe("50.00");
+        expect(kwhChargedText[0].props.children[0]).toBe("50.00");
     });
 
     // reset empties the fields, and applying removes the filter
@@ -435,12 +435,12 @@ test('should render the filter view with date', async () => {
         expect(chargesCards).toHaveLength(3);
         // check first charge
         const kwhChargedText = queryAllByTestId('kwhChargedText');
-        expect(kwhChargedText[0].props.children[1]).toBe("32.25");
+        expect(kwhChargedText[0].props.children[0]).toBe("32.25");
 
         // check second charge
-        expect(kwhChargedText[1].props.children[1]).toBe("50.00");
+        expect(kwhChargedText[1].props.children[0]).toBe("50.00");
         // check third charge
-        expect(kwhChargedText[2].props.children[1]).toBe("23.20");
+        expect(kwhChargedText[2].props.children[0]).toBe("23.20");
     });
 
     //open filters modal 
@@ -480,9 +480,9 @@ test('should render the filter view with date', async () => {
         const kwhChargedText = queryAllByTestId('kwhChargedText');
 
         // check second charge
-        expect(kwhChargedText[0].props.children[1]).toBe("32.25");
+        expect(kwhChargedText[0].props.children[0]).toBe("32.25");
         // check third charge
-        expect(kwhChargedText[1].props.children[1]).toBe("50.00");
+        expect(kwhChargedText[1].props.children[0]).toBe("50.00");
     });
 
     // open back filters modal
@@ -524,7 +524,7 @@ test('should render the filter view with date', async () => {
         // first charge and last charge should have been removed
         const kwhChargedText = getByTestId('kwhChargedText');
 
-        expect(kwhChargedText.props.children[1]).toBe("50.00");
+        expect(kwhChargedText.props.children[0]).toBe("50.00");
     });
 
 });
@@ -567,12 +567,12 @@ test('should render the filter view with date on android', async () => {
         expect(chargesCards).toHaveLength(3);
         // check first charge
         const kwhChargedText = queryAllByTestId('kwhChargedText');
-        expect(kwhChargedText[0].props.children[1]).toBe("32.25");
+        expect(kwhChargedText[0].props.children[0]).toBe("32.25");
 
         // check second charge
-        expect(kwhChargedText[1].props.children[1]).toBe("50.00");
+        expect(kwhChargedText[1].props.children[0]).toBe("50.00");
         // check third charge
-        expect(kwhChargedText[2].props.children[1]).toBe("23.20");
+        expect(kwhChargedText[2].props.children[0]).toBe("23.20");
     });
 
     //open filters modal 
@@ -612,9 +612,9 @@ test('should render the filter view with date on android', async () => {
         const kwhChargedText = queryAllByTestId('kwhChargedText');
 
         // check second charge
-        expect(kwhChargedText[0].props.children[1]).toBe("32.25");
+        expect(kwhChargedText[0].props.children[0]).toBe("32.25");
         // check third charge
-        expect(kwhChargedText[1].props.children[1]).toBe("50.00");
+        expect(kwhChargedText[1].props.children[0]).toBe("50.00");
     });
 
     // open back filters modal
@@ -654,7 +654,7 @@ test('should render the filter view with date on android', async () => {
         // first charge and last charge should have been removed
         const kwhChargedText = getByTestId('kwhChargedText');
 
-        expect(kwhChargedText.props.children[1]).toBe("50.00");
+        expect(kwhChargedText.props.children[0]).toBe("50.00");
     });
 });
 */
@@ -687,12 +687,12 @@ test('should render the filter view with only DC filters', async () => {
         expect(chargesCards).toHaveLength(3);
         // check first charge
         const kwhChargedText = queryAllByTestId('kwhChargedText');
-        expect(kwhChargedText[0].props.children[1]).toBe("32.25");
+        expect(kwhChargedText[0].props.children[0]).toBe("32.25");
 
         // check second charge
-        expect(kwhChargedText[1].props.children[1]).toBe("50.00");
+        expect(kwhChargedText[1].props.children[0]).toBe("50.00");
         // check third charge
-        expect(kwhChargedText[2].props.children[1]).toBe("23.20");
+        expect(kwhChargedText[2].props.children[0]).toBe("23.20");
     });
 
     //open filters modal 
@@ -722,7 +722,7 @@ test('should render the filter view with only DC filters', async () => {
         expect(chargesCards).toHaveLength(1);
         // check first charge
         const kwhChargedText = getByTestId('kwhChargedText');
-        expect(kwhChargedText.props.children[1]).toBe("50.00");
+        expect(kwhChargedText.props.children[0]).toBe("50.00");
     });
 
     // now open back the modal
@@ -764,7 +764,7 @@ test('should render the filter view with only AC charges, exclusive with DC', as
         hasError: false,
         apiData: mockJSONChargesHistory
     });
-    const { getByTestId, queryAllByTestId } = render(<App />);
+    const { getByTestId, queryAllByTestId, queryByTestId } = render(<App />);
     await waitFor(() => {
         expect(getByTestId('ChargesCard')).toBeDefined();
     });
@@ -783,6 +783,8 @@ test('should render the filter view with only AC charges, exclusive with DC', as
     await waitFor(() => {
         expect(getByTestId('expandedshowOnlyAcCharges')).toBeDefined();
     });
+    // charges are not merged (preference off): no "only merged charges" filter
+    expect(queryByTestId('expandedshowOnlyMergedCharges')).toBeNull();
 
     // DC on, then AC on: DC is switched off
     await fireEventAsync(getByTestId('filterSwitchshowOnlyDcCharges'), 'onValueChange', true);
@@ -798,7 +800,7 @@ test('should render the filter view with only AC charges, exclusive with DC', as
     await waitFor(() => {
         const kwhChargedText = queryAllByTestId('kwhChargedText');
         expect(kwhChargedText).toHaveLength(2);
-        expect(kwhChargedText.map(text => text.props.children[1])).toEqual(["32.25", "23.20"]);
+        expect(kwhChargedText.map(text => text.props.children[0])).toEqual(["32.25", "23.20"]);
     });
     expect(queryAllByTestId('filterListButton')).toHaveLength(1);
 });

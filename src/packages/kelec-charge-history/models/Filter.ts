@@ -11,6 +11,7 @@ export enum FilterName {
     DATE = 'date',
     ONLY_DC = 'showOnlyDcCharges',
     ONLY_AC = 'showOnlyAcCharges',
+    ONLY_MERGED = 'showOnlyMergedCharges',
 }
 
 export type FilterNumerical = {
@@ -46,7 +47,14 @@ const EXCLUSIVE_FILTERS: Partial<Record<FilterName, FilterName>> = {
 
 export const getExclusiveFilter = (filterName: FilterName): FilterName | undefined => EXCLUSIVE_FILTERS[filterName];
 
-export const getFiltersAvailable = (): Filter[] => [
+/** Filtre oui / non (interrupteur), par opposition aux filtres à bornes (numériques, dates). */
+export const isSwitchFilter = (filter: Filter): boolean => 'isActive' in filter.filterType;
+
+/** Filtres qui portent sur les charges fusionnées : appliqués après la fusion, les autres avant. */
+export const isAfterMergeFilter = (filter: Filter): boolean => filter.filterName === FilterName.ONLY_MERGED;
+
+/** `mergeEnabled` : préférence « fusionner les charges » ; sans elle, le filtre des charges fusionnées n'est pas proposé. */
+export const getFiltersAvailable = (mergeEnabled: boolean = true): Filter[] => [
     {
         displayName: 'averagePower',
         filterName: FilterName.AVERAGE_POWER,
@@ -77,4 +85,9 @@ export const getFiltersAvailable = (): Filter[] => [
         filterName: FilterName.ONLY_AC,
         filterType: { isActive: false },
     },
+    ...(mergeEnabled ? [{
+        displayName: 'showOnlyMergedCharges',
+        filterName: FilterName.ONLY_MERGED,
+        filterType: { isActive: false },
+    }] : []),
 ];

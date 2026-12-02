@@ -136,6 +136,18 @@ describe('chargeMonths', () => {
         expect(asc).toEqual([jan1, jan1Evening, feb2]);
     });
 
+    test('le filtre fusionnées uniquement s\'applique après la fusion, les autres avant', () => {
+        const onlyMerged: Filter = { displayName: 'showOnlyMergedCharges', filterName: FilterName.ONLY_MERGED, filterType: { isActive: true } };
+        const merged = selectCharges([jan1, jan1Evening, feb2], [onlyMerged], { merge: true });
+        expect(merged).toHaveLength(1);
+        expect(merged[0].getSubCharges()).toEqual([jan1, jan1Evening]);
+        // sans la préférence de fusion, aucune charge n'est fusionnée
+        expect(selectCharges([jan1, jan1Evening, feb2], [onlyMerged], { merge: false })).toEqual([]);
+        // un filtre qui écarte jan1Evening (25 kW) avant la fusion : jan1 reste seule, donc non fusionnée
+        expect(selectCharges([jan1, jan1Evening, feb2], [onlyMerged, powerFilter(0, 20)], { merge: true })).toEqual([]);
+        expect(countMonths([jan1, jan1Evening, feb2], [onlyMerged], true)).toBe(1);
+    });
+
     test('mergeCharges fusionne les charges qui se suivent', () => {
         const merged = mergeCharges([jan1, jan1Evening, feb2]);
         expect(merged).toHaveLength(2);

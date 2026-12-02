@@ -1,17 +1,9 @@
-import { StyleSheet, useColorScheme } from "react-native";
-import { NEUTRAL_100, NEUTRAL_200, NEUTRAL_300, NEUTRAL_400, NEUTRAL_450, NEUTRAL_ZERO } from "../../../kelec-model/lib/colours";
+import { StyleSheet } from "react-native";
 import { fontFamilyLight, fontWeightLight } from "../../../kelec-model/lib/fonts";
+import { useHistoryColours } from "../historyColours";
 
-/** Couleurs de la feuille des filtres (Figma : neutral-450 pour les textes, neutral-200 pour les bordures et l'exemple). */
-export const useFilterColours = () => {
-    const isDarkMode = useColorScheme() === 'dark';
-    return {
-        text: isDarkMode ? NEUTRAL_ZERO : NEUTRAL_450,
-        placeholder: isDarkMode ? NEUTRAL_300 : NEUTRAL_200,
-        border: isDarkMode ? NEUTRAL_400 : NEUTRAL_200,
-        separator: isDarkMode ? NEUTRAL_400 : NEUTRAL_100,
-    };
-};
+/** Couleurs de la feuille des filtres : celles de l'historique. */
+export const useFilterColours = useHistoryColours;
 
 export const filterStyles = StyleSheet.create({
     title: {

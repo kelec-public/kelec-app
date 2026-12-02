@@ -1,18 +1,21 @@
-import { Alert, DimensionValue, TouchableOpacity, View, useColorScheme, ScrollView } from "react-native";
-import Text from "../../../screen/Common/CustomText";
-import Charge from "../models/Charge";
+import { Alert, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
 import { useContext, useState } from "react";
-import MainContext from "../../../lib/Contexts/MainContext";
-import { convertDateForChargeHistory, convertHoursForChargeHistory, formatNumberWithSpaces, getBlackColour, getDistance } from "../../../lib/graphics/utils";
-import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import CommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { fontFamilyBold, fontWeightBold } from "../../../lib/graphics/commonStyle";
+import Text from "../../../screen/Common/CustomText";
+import Charge from "../models/Charge";
+import MainContext from "../../../lib/Contexts/MainContext";
 import CarsViewContext from "../../../lib/Contexts/CarsViewContext";
-import { useTheme } from '@react-navigation/native';
+import { formatNumberWithSpaces, getDistance } from "../../../lib/graphics/utils";
+import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
+import { fontFamilyLight, fontWeightLight } from "../../kelec-model/lib/fonts";
 import BottomSheet from "../../../screen/Common/bottomSheet/BottomSheet";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
+import { formatChargePeriod } from "../services/chargePeriod";
+import ChargeLevelRing from "./ChargeLevelRing";
+import BatteryPlusIcon from "./BatteryPlusIcon";
+import { useHistoryColours } from "./historyColours";
 
 type ChargeCardProps = {
     readonly charge: Charge;
@@ -20,42 +23,86 @@ type ChargeCardProps = {
     readonly onBeforeEditCost?: () => void;
 }
 
-/** Bas de la carte : le coût à gauche (s'il est connu), le type de charge à droite. */
-function ChargeCardFooter({ charge }: { readonly charge: Charge }): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
-    const costs = useContext(ChargeCostsContext);
-    const cost = costs?.costOf(charge) ?? null;
-    const isDC = charge.isDCCharge(useChargesHistory().dcThresholdKw);
+const STAT_ICON_SIZE = 12;
 
+/** Une colonne de la ligne des stats : icône au-dessus, valeur en dessous. */
+function Stat({ icon, children }: { readonly icon: React.ReactNode; readonly children: React.ReactNode }): React.JSX.Element {
     return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 7, gap: 7 }}>
-            {/* coût : prix saisi à la main, ou tarif de la maison */}
-            {costs && cost !== null ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}>
-                    <Icon name="payments" size={18} color={getBlackColour(isDarkMode)} />
-                    <Text testID={'chargeCostText'} style={{ color: getBlackColour(isDarkMode) }}>{costs.format(cost)}</Text>
-                    {/* prix saisi à la main (pour une charge fusionnée : pour une de ses sous-charges) */}
-                    {costs.isManual(charge) && <Icon testID={'manualCostIcon'} name="edit" size={14} color={getBlackColour(isDarkMode)} />}
-                </View>
-            ) : <View />}
-            {/* prise Type 2 en AC, CCS2 en DC */}
-            <View testID={'chargeCurrentType'} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <CommunityIcon name={isDC ? 'ev-plug-ccs2' : 'ev-plug-type2'} size={18} color={getBlackColour(isDarkMode)} />
-                <Text style={{ color: getBlackColour(isDarkMode) }}>{isDC ? 'DC' : 'AC'}</Text>
-            </View>
+        <View style={styles.stat}>
+            <View style={styles.statIcon}>{icon}</View>
+            {children}
         </View>
     );
 }
 
-function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.Element {
+function StatSeparator(): React.JSX.Element {
+    const colours = useHistoryColours();
+    return <View style={[styles.statSeparator, { backgroundColor: colours.text }]} />;
+}
 
+/**
+ * Ligne d'infos sous les stats : coût (s'il est connu) et kilométrage au début (s'il est connu).
+ * Même texte et mêmes séparateurs que les stats ; chaque info est centrée dans sa part de la largeur.
+ */
+function ChargeInfoRow({ charge }: { readonly charge: Charge }): React.JSX.Element | null {
+    const colours = useHistoryColours();
+    const { appPreferences, languageHandler } = useContext(MainContext);
+    const costs = useContext(ChargeCostsContext);
+    const cost = costs?.costOf(charge) ?? null;
+    const mileage = charge.getMileageAtStart();
+
+    const showCost = costs !== null && cost !== null;
+    if (!showCost && mileage === undefined) return null;
+
+    const textStyle = [styles.statText, { color: colours.text }];
+    return (
+        <View style={styles.infoRow}>
+            {/* coût : prix saisi à la main, ou tarif de la maison */}
+            {showCost && (
+                <View style={[styles.inlineItem, styles.infoItem]}>
+                    <Icon name="payments" size={STAT_ICON_SIZE} color={colours.text} />
+                    <Text testID={'chargeCostText'} style={textStyle}>{costs.format(cost)}</Text>
+                    {/* prix saisi à la main (pour une charge fusionnée : pour une de ses sous-charges) */}
+                    {costs.isManual(charge) && <Icon testID={'manualCostIcon'} name="edit" size={STAT_ICON_SIZE} color={colours.text} />}
+                </View>
+            )}
+            {showCost && mileage !== undefined && <StatSeparator />}
+            {mileage !== undefined && (
+                <View style={[styles.inlineItem, styles.infoItem]}>
+                    <Icon name="speed" size={STAT_ICON_SIZE} color={colours.text} />
+                    <Text style={textStyle}>{formatNumberWithSpaces(getDistance(mileage, appPreferences))} {appPreferences.distanceUnits}</Text>
+                    {charge.getIsInaccurateMileage() && (
+                        <TouchableOpacity
+                            testID="inaccurateMileageButton"
+                            hitSlop={10}
+                            onPress={() => {
+                                Alert.alert(languageHandler.getTranslation('inaccurate_mileage'), languageHandler.getTranslation('inaccurate_mileage_alert'));
+                            }}
+                        >
+                            <Icon name="warning" size={14} color="red" />
+                        </TouchableOpacity>
+                    )}
+                </View>
+            )}
+        </View>
+    );
+}
+
+/**
+ * Une charge de l'historique : anneau de niveau à gauche ; à droite la période, la prise (AC / DC) et les niveaux,
+ * les stats (durée, énergie, %, puissance moyenne ; pour une session V2G : énergie chargée, rendue à la maison et bilan),
+ * le coût et le kilométrage, puis le détail d'une charge fusionnée.
+ */
+function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
-    const theme = useTheme()
+    const colours = useHistoryColours();
 
     const { appPreferences, languageHandler } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
     const costs = useContext(ChargeCostsContext);
     const { dcThresholdKw } = useChargesHistory();
+    const isDC = charge.isDCCharge(dcThresholdKw);
+
     // une charge fusionnée n'a pas de prix à elle : on modifie celui de ses sous-charges, dans leur détail
     const editCost = costs?.edit && !charge.getIsAMergeCharge()
         ? () => {
@@ -65,26 +112,26 @@ function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.El
         : undefined;
 
     const getBackgroundColour = () => {
-        if (appPreferences.highlightDCCharges && charge.isDCCharge(dcThresholdKw)) {
+        if (appPreferences.highlightDCCharges && isDC) {
             return isDarkMode ? 'rgba(0,142,255,0.5)' : 'rgba(0,142,255,0.2)';
-        } else {
-            return WHITE_COLOUR(isDarkMode);
         }
-    }
-
-    const getBarWidth = (unit: number): DimensionValue => {
-        return unit.toString() + '%' as DimensionValue;
+        return WHITE_COLOUR(isDarkMode);
     }
 
     const [shouldOpenSubChargesModal, setShouldOpenSubChargesModal] = useState(false);
     const CardContainer = editCost ? TouchableOpacity : View;
+
+    const startLevel = charge.getStartPercentage();
+    const endLevel = charge.getEndPercentage();
+    const levelDelta = endLevel - startLevel;
+    const statTextStyle = [styles.statText, { color: colours.text }];
 
     return (
         // toute la carte ouvre la modification du prix (les boutons qu'elle contient gardent leur action)
         <CardContainer
             testID={'ChargeCard'}
             onPress={editCost}
-            style={{ padding: 15, backgroundColor: getBackgroundColour(), marginHorizontal: 10, marginTop: 0, borderRadius: 7 }}
+            style={[styles.card, { backgroundColor: getBackgroundColour() }]}
         >
             <BottomSheet
                 testID="mergeViewBottomSheet"
@@ -95,9 +142,8 @@ function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.El
                 visible={shouldOpenSubChargesModal}
                 title={languageHandler.getTranslation('mergeCharges')}
             >
-
                 {/* espace entre les sous-charges : les cartes ont le même fond, elles se collaient */}
-                <ScrollView contentContainerStyle={{ paddingBottom: 20, gap: 10 }}>
+                <ScrollView contentContainerStyle={styles.subCharges}>
                     {charge.getSubCharges().map((subCharge) => (
                         <ChargeCard
                             key={subCharge.getStartDate().toISOString()}
@@ -110,139 +156,157 @@ function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.El
                     ))}
                 </ScrollView>
             </BottomSheet>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {charge.getIsSameDay() && (
-                    <View style={{
-                        flex: 1, flexDirection: 'row', flexWrap: "wrap"
-                    }}>
-                        <Text testID={'sameDayDate'} style={{ color: getBlackColour(isDarkMode) }
-                        } > {convertDateForChargeHistory(charge.getStartDate(), false)}{' '}</Text>
-                        <Text testID={'sameDayTime'} style={{ color: getBlackColour(isDarkMode) }}>{convertHoursForChargeHistory(charge.getStartDate(), charge.getEndDate())}</Text>
+            <View style={styles.row}>
+                <ChargeLevelRing startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
+                <View style={styles.details}>
+                    <Text testID={'chargePeriod'} style={[styles.lightText, { color: colours.text }]}>
+                        {formatChargePeriod(charge.getStartDate(), charge.getEndDate())}
+                    </Text>
+
+                    <View style={styles.levelsRow}>
+                        {/* prise Type 2 en AC, CCS2 en DC */}
+                        <View testID={'chargeCurrentType'} accessible={true} accessibilityLabel={isDC ? 'DC' : 'AC'}>
+                            <CommunityIcon name={isDC ? 'ev-plug-ccs2' : 'ev-plug-type2'} size={18} color={colours.text} />
+                        </View>
+                        <Text testID={'chargeStartLevelText'} style={[styles.levelText, { color: colours.text }]}>{startLevel}%</Text>
+                        <Text style={[styles.levelText, { color: colours.text }]}>{'>'}</Text>
+                        <Text testID={'endPercentage'} style={[styles.levelText, { color: colours.text }]}>{endLevel}%</Text>
                     </View>
-                )
-                }
-                {
-                    !charge.getIsSameDay() && (
-                        <View style={{ flex: 1, flexDirection: 'row', flexWrap: "wrap" }}>
-                            <Text testID={'notSameDayDate'} style={{ color: getBlackColour(isDarkMode) }}>{convertDateForChargeHistory(charge.getStartDate(), true)} {'->'} </Text>
-                            <Text testID={'notSameDayTime'} style={{ color: getBlackColour(isDarkMode) }}>{convertDateForChargeHistory(charge.getEndDate(), true)} </Text>
-                        </View>
-                    )
-                }
-                <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', flex: 1, flexWrap: "wrap" }}>
-                    <Text testID={'chargeStartLevelText'} style={{
-                        fontWeight: fontWeightBold,
-                        fontFamily: fontFamilyBold,
-                        fontSize: 18,
-                        color: getBlackColour(isDarkMode)
-                    }}>{charge.chargeStartBatteryLevel}<Text style={{ color: 'gray', fontWeight: '300' }}>%</Text></Text>
-                    <Icon name="chevron-right" size={18} color={getBlackColour(isDarkMode)} />
-                    <Text testID={'endPercentage'} style={{
-                        fontWeight: fontWeightBold,
-                        fontFamily: fontFamilyBold,
-                        fontSize: 18, color: getBlackColour(isDarkMode)
-                    }}>{charge.getEndPercentage()}<Text style={{ color: 'gray', fontWeight: '300' }}>%</Text></Text>
-                </View>
 
-            </View >
-            {(charge.getMileageAtStart() !== undefined || charge.getIsAMergeCharge()) && (
-                <View style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 7, flexDirection: 'row', flex: 1, gap: 7, flexWrap: "wrap" }} >
-                    {charge.getMileageAtStart() !== undefined && (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                            <Icon name="speed" size={18} color={getBlackColour(isDarkMode)} />
-                            <Text>{formatNumberWithSpaces(getDistance(charge.getMileageAtStart()!, appPreferences))} {appPreferences.distanceUnits}</Text>
-                            {charge.getIsInaccurateMileage() && (
-                                <TouchableOpacity
-                                    testID="inaccurateMileageButton"
-                                    onPress={() => {
-                                        Alert.alert(languageHandler.getTranslation('inaccurate_mileage'), languageHandler.getTranslation('inaccurate_mileage_alert'));
-                                    }}
-                                >
-                                    <Icon name="warning" size={18} color="red" />
-                                </TouchableOpacity>
-                            )}
-                        </View>
-                    )}
-                    <View>
-                        {charge.getIsAMergeCharge() && (
-                            <TouchableOpacity
-                                testID="mergeChargeDetailsButton"
-                                onPress={() => {
-                                    handleModalAnim(true);
-                                    setShouldOpenSubChargesModal(true);
-                                }}
-                            >
-                                <View style={{ flexDirection: 'row', alignContent: 'center', alignItems: 'center' }}>
-                                    <Icon testID={'mergeChargeIcon'} name="merge-type" size={18} color={getBlackColour(isDarkMode)} />
-                                    <Text testID={'mergeChargeCount'}>{charge.getSubCharges().length}</Text>
-
-                                    <Icon name="chevron-right" size={18} color={getBlackColour(isDarkMode)} />
-
-                                </View>
-                            </TouchableOpacity>
+                    <View style={styles.stats}>
+                        <Stat icon={<Icon name="schedule" size={STAT_ICON_SIZE} color={colours.text} />}>
+                            <Text testID={'chargeLengthText'} style={statTextStyle}>{charge.getChargeLength()}</Text>
+                        </Stat>
+                        <StatSeparator />
+                        {!charge.isV2G && (
+                            <>
+                                <Stat icon={<Icon testID={'batteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                    <Text testID={'kwhChargedText'} style={statTextStyle}>{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
+                                </Stat>
+                                <StatSeparator />
+                            </>
+                        )}
+                        <Stat icon={<BatteryPlusIcon color={colours.text} />}>
+                            <Text testID={'batteryPercentageCharged'} style={statTextStyle}>{levelDelta >= 0 ? '+' : ''}{levelDelta}%</Text>
+                        </Stat>
+                        <StatSeparator />
+                        {charge.isV2G ? (
+                            <>
+                                <Stat icon={<Icon testID={'V2GbatteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                    <Text testID={'V2GTotalkWhChargedText'} style={statTextStyle}>+{charge.getV2GEnergyCharged().toFixed(2)} kWh</Text>
+                                </Stat>
+                                <StatSeparator />
+                                <Stat icon={<Icon testID={'v2gChargedIcon'} name="house" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                    <Text testID={'V2GDischargedkWhText'} style={statTextStyle}>-{charge.getV2GEnergyDischarged().toFixed(2)} kWh</Text>
+                                </Stat>
+                                <StatSeparator />
+                                <Stat icon={<Icon name="electric-car" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                    <Text testID={'V2GEnergyRecoveredText'} style={statTextStyle}>{charge.getV2GEnergyCharged() >= 0 ? '+' : ''}{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
+                                </Stat>
+                            </>
+                        ) : (
+                            // pas de puissance moyenne pour une session V2G
+                            <Stat icon={<Text style={[styles.diameter, { color: colours.text }]}>ø</Text>}>
+                                <Text testID={'averagePowerText'} style={statTextStyle}>{charge.getAverageChargeSpeed().toFixed(2)} kW</Text>
+                            </Stat>
                         )}
                     </View>
-                </View>
-            )}
-            <View style={{ position: 'relative', maxHeight: 10, marginTop: 10 }}>
-                <View style={{ backgroundColor: 'lightgray', width: '100%', borderRadius: 100, height: 10 }} />
-                <View testID={'chargingBar'} style={
-                    {
-                        backgroundColor: charge.isV2G ? 'rgb(255,165,0)' : theme.colors.powerGreen,
-                        borderRadius: 100, position: 'absolute', height: 10,
-                        width: getBarWidth(Math.max(charge.getEndPercentage(), charge.getStartPercentage()))
-                    }} />
-                <View testID={'chargingStartBar'} style={{ backgroundColor: 'rgb(0,122,255)', width: getBarWidth(Math.min(charge.getStartPercentage(), charge.getEndPercentage())), borderRadius: 100, position: 'absolute', height: 10 }} />
-            </View>
-            <View style={{ justifyContent: 'space-between', alignItems: 'stretch', marginTop: 7, flexDirection: 'row', flex: 1, gap: 7, flexWrap: "wrap" }} >
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                    <Icon name="timer" size={18} color={getBlackColour(isDarkMode)} />
-                    <Text testID={'chargeLengthText'} style={{ color: getBlackColour(isDarkMode) }}>{charge.getChargeLength()}</Text>
-                </View>
-                <View style={{ width: 1, backgroundColor: 'gray' }}></View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                    <Icon name="battery-charging-full" size={18} color={getBlackColour(isDarkMode)} />
-                    <Text testID={'batteryPercentageCharged'} style={{ color: getBlackColour(isDarkMode) }} >{charge.getV2GEnergyCharged() > 0 ? '+' : ''}{charge.getEndPercentage() - charge.getStartPercentage()}%</Text>
-                </View>
-                <View style={{ width: 1, backgroundColor: 'gray' }}></View>
-                {charge.isV2G && (
-                    <View>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                            <Icon testID={'V2GbatteryChargedIcon'} name="battery-charging-full" size={18} color={getBlackColour(isDarkMode)} />
-                            <Text testID={'V2GTotalkWhChargedText'} style={{ color: getBlackColour(isDarkMode) }} >+{charge.getV2GEnergyCharged().toFixed(2)} kWh</Text>
-                        </View>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                            <Icon testID={'v2gChargedIcon'} name="house" size={18} color={getBlackColour(isDarkMode)} />
-                            <Text testID={'V2GDischargedkWhText'} style={{ color: getBlackColour(isDarkMode) }} >-{charge.getV2GEnergyDischarged().toFixed(2)} kWh</Text>
-                        </View>
-                        <View style={{ height: 1, backgroundColor: 'lightgray', marginVertical: 5 }}></View>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                            <Icon testID={'V2GbatteryChargedIcon'} name="electric-car" size={18} color={getBlackColour(isDarkMode)} />
-                            <Text testID={'V2GEnergyRecoveredText'} style={{ color: getBlackColour(isDarkMode) }} >{charge.getV2GEnergyCharged() >= 0 ? '+' : ''}{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
-                        </View>
-                    </View>
-                )}
-                {!charge.isV2G && (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                        <Icon testID={'batteryChargedIcon'} name="battery-charging-full" size={18} color={getBlackColour(isDarkMode)} />
-                        <Text testID={'kwhChargedText'} style={{ color: getBlackColour(isDarkMode) }} >+{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
-                    </View>
-                )}
 
-                {/* // no need to show average power for v2g sessions */}
-                {!charge.isV2G && (
-                    <>
-                        <View style={{ width: 1, backgroundColor: 'gray' }}></View>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                            <Text style={{ color: getBlackColour(isDarkMode) }}>Ø</Text>
-                            <Text testID={'averagePowerText'} style={{ color: getBlackColour(isDarkMode) }} >{charge.getAverageChargeSpeed().toFixed(2)} kW</Text>
-                        </View>
-                    </>
-                )}
+                    <ChargeInfoRow charge={charge} />
+
+                    {charge.getIsAMergeCharge() && (
+                        <TouchableOpacity
+                            testID="mergeChargeDetailsButton"
+                            style={styles.inlineItem}
+                            hitSlop={8}
+                            onPress={() => {
+                                handleModalAnim(true);
+                                setShouldOpenSubChargesModal(true);
+                            }}
+                        >
+                            <Icon testID={'mergeChargeIcon'} name="merge" size={13} color={colours.text} />
+                            <Text testID={'mergeChargeCount'} style={[styles.lightText, { color: colours.text }]}>{charge.getSubCharges().length}</Text>
+                            <Text style={[styles.lightText, { color: colours.text }]}>{languageHandler.getTranslation('mergedChargesLabel')}</Text>
+                            <Icon name="arrow-forward-ios" size={11} color={colours.text} />
+                        </TouchableOpacity>
+                    )}
+                </View>
             </View>
-            <ChargeCardFooter charge={charge} />
         </CardContainer>
     );
 }
+
+const styles = StyleSheet.create({
+    card: {
+        padding: 15,
+        marginHorizontal: 10,
+        borderRadius: 7,
+    },
+    subCharges: {
+        paddingBottom: 20,
+        gap: 10,
+    },
+    row: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 13,
+    },
+    details: {
+        flex: 1,
+        gap: 6,
+    },
+    lightText: {
+        fontSize: 11,
+        fontFamily: fontFamilyLight,
+        fontWeight: fontWeightLight,
+    },
+    levelsRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    levelText: {
+        fontSize: 20,
+    },
+    stats: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        rowGap: 6,
+    },
+    stat: {
+        alignItems: 'center',
+        gap: 2,
+    },
+    statIcon: {
+        height: 16,
+        justifyContent: 'flex-end',
+    },
+    statText: {
+        fontSize: 10,
+    },
+    statSeparator: {
+        width: 1,
+        height: 18,
+    },
+    diameter: {
+        fontSize: 16,
+        lineHeight: 18,
+    },
+    infoRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    infoItem: {
+        flex: 1,
+        justifyContent: 'center',
+    },
+    inlineItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+    },
+});
 
 export default ChargeCard;

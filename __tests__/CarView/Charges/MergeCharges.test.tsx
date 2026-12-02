@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Account, { CarMaker } from "../../../src/lib/clients/accounts/account";
 import RenaultCar from "../../../src/lib/clients/cars/renaultCar";
 import UserAccount from "../../../src/lib/clients/accounts/userAccount";
-import { render, waitFor, userEvent, screen } from "@testing-library/react-native";
+import { render, waitFor, userEvent, screen, fireEventAsync } from "@testing-library/react-native";
 
 jest.useFakeTimers();
 
@@ -65,7 +65,7 @@ test('should render the charges view', async () => {
     expect(chargesCards).toHaveLength(1);
 
     const kwhChargedText = await screen.findByTestId('kwhChargedText');
-    expect(kwhChargedText.props.children[1]).toBe("105.45");
+    expect(kwhChargedText.props.children[0]).toBe("105.45");
 
     const chargeLengthText = await screen.findByTestId('chargeLengthText');
     expect(chargeLengthText.props.children[0]).toBe("1");
@@ -90,9 +90,9 @@ test('should render the charges view', async () => {
     expect(chargesCards).toHaveLength(4); // merge charge + 3 subcharges
 
     const kwgChargedText = await screen.findAllByTestId('kwhChargedText');
-    expect(kwgChargedText[0].props.children[1]).toBe("23.20");
-    expect(kwgChargedText[1].props.children[1]).toBe("50.00");
-    expect(kwgChargedText[2].props.children[1]).toBe("32.25");
+    expect(kwgChargedText[0].props.children[0]).toBe("23.20");
+    expect(kwgChargedText[1].props.children[0]).toBe("50.00");
+    expect(kwgChargedText[2].props.children[0]).toBe("32.25");
 
     // now close the modal
     const MergeChargeModalCloseButton = await screen.findByTestId('mergeViewBottomSheetCloseButton');
@@ -100,4 +100,34 @@ test('should render the charges view', async () => {
 
     chargesCards = await screen.findAllByTestId('ChargeCard');
     expect(chargesCards).toHaveLength(1); // back to the merge charge
+});
+test('filter: only merged charges', async () => {
+    mockGetBatteryStatus.mockResolvedValueOnce({
+        hasError: false,
+        apiData: mockJSONBatteryStatus
+    });
+    mockGetChargesHistory.mockResolvedValueOnce({
+        hasError: false,
+        apiData: mockJSONChargesHistory
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.press(await screen.findByTestId('ChargesCard'));
+    await screen.findByTestId('ChargesView');
+    expect(await screen.findAllByTestId('ChargeCard')).toHaveLength(1);
+
+    // the filter is offered when charges are merged
+    await user.press(screen.getByTestId('showFiltersButton'));
+    await screen.findByTestId('expandedshowOnlyMergedCharges');
+    await fireEventAsync(screen.getByTestId('filterSwitchshowOnlyMergedCharges'), 'onValueChange', true);
+    await user.press(screen.getByTestId('confirmButton'));
+
+    // the merged charge (3 charges) is kept, and the filter is shown as a chip
+    await waitFor(() => {
+        expect(screen.getAllByTestId('ChargeCard')).toHaveLength(1);
+        expect(screen.getByTestId('mergeChargeCount').props.children).toBe(3);
+        expect(screen.getAllByTestId('filterListButton')).toHaveLength(1);
+    });
 });

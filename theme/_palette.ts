@@ -27,8 +27,12 @@ export const Palette = {
     green_900: '#125d3e',
     green_950: '#082f20',
 
+    // Blue
+    blue_400: '#82A9F1', // BLUE_ONE
+
     red: '#FF0000',
 
     orange: '#d75a28', //Accent
+    orange_400: '#FFA95D', // ORANGE_ONE
     yellow: '#EEC054FF', // yellow donate
 };

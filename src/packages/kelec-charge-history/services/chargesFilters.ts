@@ -1,5 +1,5 @@
 import Charge from "../models/Charge";
-import { Filter, FILTER_NO_MAX, FILTER_NO_MIN, FilterDate, FilterName, FilterNumerical, FilterSwitch } from "../models/Filter";
+import { Filter, FILTER_NO_MAX, FILTER_NO_MIN, FilterDate, FilterName, FilterNumerical, FilterSwitch, isSwitchFilter } from "../models/Filter";
 
 /* ------------------------------- APPLICATION ------------------------------ */
 
@@ -29,6 +29,9 @@ const matchesFilter = (charge: Charge, filter: Filter, dcThresholdKw: number): b
             return charge.isDCCharge(dcThresholdKw);
         case FilterName.ONLY_AC:
             return !charge.isDCCharge(dcThresholdKw);
+        case FilterName.ONLY_MERGED:
+            // à appliquer après la fusion (voir `selectCharges`)
+            return charge.getIsAMergeCharge();
         default:
             return true;
     }
@@ -99,7 +102,7 @@ export const getFilterUnit = (filter: Filter): string => {
 
 /** Libellé d'un filtre actif, ex. "10kW < Puissance moyenne < 50kW". */
 export const formatFilterLabel = (filter: Filter, translate: (key: string) => string): string => {
-    if (filter.filterName === FilterName.ONLY_DC || filter.filterName === FilterName.ONLY_AC) {
+    if (isSwitchFilter(filter)) {
         return translate(filter.displayName);
     }
 

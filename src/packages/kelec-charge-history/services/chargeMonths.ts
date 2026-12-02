@@ -1,6 +1,6 @@
 import Charge from "../models/Charge";
 import { ChargeMonth, ChargeMonthDay } from "../models/ChargeMonth";
-import { Filter } from "../models/Filter";
+import { Filter, isAfterMergeFilter } from "../models/Filter";
 import { applyFilters } from "./chargesFilters";
 
 const monthKey = (date: Date): string => date.getMonth() + "-" + date.getFullYear();
@@ -72,14 +72,16 @@ type SelectOptions = {
 /**
  * Charges telles que l'écran les affiche : filtrées, fusionnées si demandé, puis triées.
  * La fusion se fait toujours sur une liste triée par date croissante, quel que soit l'ordre reçu.
+ * Les filtres portent sur les charges d'origine, sauf « fusionnées uniquement », appliqué après la fusion.
  */
 export const selectCharges = (
     charges: Charge[],
     filters: Filter[],
     { merge, sortDesc = true, dcThresholdKw }: SelectOptions,
 ): Charge[] => {
-    let selected = applyFilters(filters, charges, dcThresholdKw);
+    let selected = applyFilters(filters.filter(filter => !isAfterMergeFilter(filter)), charges, dcThresholdKw);
     if (merge) selected = mergeCharges(sortByStartDate(selected, false));
+    selected = applyFilters(filters.filter(isAfterMergeFilter), selected, dcThresholdKw);
     return sortByStartDate(selected, sortDesc);
 };
 

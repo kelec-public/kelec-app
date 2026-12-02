@@ -21,6 +21,7 @@ kelec-charge-history/
 │   ├── chargesFilters.ts      Application, édition et libellés des filtres (pur)
 │   ├── chargeMonths.ts        Tri, fusion, regroupement par mois, jours du graphique (pur)
 │   ├── mileageAtStart.ts      Kilométrage au début d'une charge (pur)
+│   ├── chargePeriod.ts        Période d'une charge (« 08:00 - 11:22 (04/07/25) »), au format de l'appareil (pur)
 │   ├── chargesRepository.ts   Persistance locale (BatchedList de kelec-storage)
 │   ├── knownChargeStarts.ts   Débuts de charge déjà vus, pour les doublons (à 5 s près)
 │   ├── chargesExport.ts       Génération xlsx + feuille de partage
@@ -48,9 +49,12 @@ kelec-charge-history/
 │   ├── ChargeMonthSection.tsx   Un mois (dépliable)
 │   ├── ChargeMonthHeader.tsx    En-tête du mois : mois + nombre de charges (bouton verre qui replie le mois),
 │   │                            tuiles kWh / temps / coût, mini-graphique par jour sur toute la largeur
-│   ├── ChargeCard.tsx           Une charge (+ détail des sous-charges si fusionnée)
+│   ├── ChargeCard.tsx           Une charge : anneau de niveau, période, prise + niveaux, stats, coût / km, fusion
+│   ├── ChargeLevelRing.tsx      Anneau de niveau (thème : `chargeStart` niveau bas, `chargeAdded` ajouté, `chargeV2G` V2G ; gris : reste)
+│   ├── BatteryPlusIcon.tsx      Icône « batterie + » (Figma), pour le % ajouté
+│   ├── historyColours.ts        Couleurs des vues de l'historique (textes, bordures, séparateurs)
 │   └── filters/                 Feuille des filtres (BottomSheet) : ChargesFiltersSheet, une FilterSection par filtre
-│                                (numériques « Supérieure à / Inférieure à », dates, AC / DC uniquement en interrupteurs)
+│                                (numériques « Supérieure à / Inférieure à », dates, AC / DC / fusionnées uniquement en interrupteurs)
 ├── types/chargesSource.ts       Interface ChargesSource
 ├── routes.ts                    CHARGES_HISTORY_ROUTE, CHARGE_COST_ROUTE
 └── index.ts                     API publique : Charge, useChargesHistory, KnownChargeStarts (utilisés par kelec-charge-import)
@@ -96,8 +100,10 @@ Si le modèle n'est pas renseigné (`max_ac_power` à 0), le seuil reste à 26 k
 Les tarifs sont ceux de la voiture, dans [`kelec-charge-cost`](./charge-cost.md) (VIN fourni par `ChargesHistoryProvider`, devise commune à l'app), lus via son `index.ts` et mis à jour à chaque enregistrement
 (au retour des pages des tarifs, ou depuis l'onglet Réglages).
 
-- `ChargeCard` : coût de la charge (`chargeCostText`), toujours sur sa propre ligne en bas à gauche ; à droite, le type de charge
-  (`chargeCurrentType`) : « AC » avec la prise Type 2, « DC » avec la prise CCS2 (`isDCCharge`, vitesse moyenne ≥ 26 kW). En-tête du mois : total des charges affichées (`chargeIndexCost`).
+- `ChargeCard` : coût de la charge (`chargeCostText`) sur la ligne d'infos sous les stats, avec le kilométrage au début.
+  Le type de charge (`chargeCurrentType`) est la prise avant les niveaux : Type 2 en AC, CCS2 en DC (`isDCCharge`, seuil de la voiture),
+  avec « AC » / « DC » en libellé d'accessibilité.
+  Stats : durée | kWh | % | puissance moyenne ; session V2G : durée | % | kWh chargés | kWh rendus à la maison | bilan. En-tête du mois : total des charges affichées (`chargeIndexCost`).
 - Rien n'est affiché sans tarif ; une bannière (`setTariffBanner`) ouvre alors les tarifs. La feuille « … » a aussi un bouton « Tarif d'électricité ».
 - `ChargesHistoryView` reçoit `onOpenTariffs` de `CarsPageView`, qui enregistre les pages des tarifs (`TARIFF_LIST_ROUTE`, `TARIFF_EDITOR_ROUTE`) et les ouvre pour cette voiture.
 - Les pertes à la recharge de la voiture (en %, page des tarifs) s'ajoutent au coût au tarif, pas aux prix saisis à la main.
@@ -131,6 +137,8 @@ Pour une charge payée ailleurs qu'à la maison : toucher la carte d'une charge 
   (il faut ensuite appliquer). Les pastilles sous l'en-tête retirent un filtre actif immédiatement.
 - **AC / DC uniquement** : « AC uniquement » garde les charges sous le seuil DC (`!isDCCharge`, sessions V2G comprises). Les deux s'excluent :
   activer l'un désactive l'autre (`getExclusiveFilter`).
+- **Fusionnées uniquement** : proposé seulement si la préférence `mergeCharges` est active. Il est appliqué **après** la fusion
+  (`isAfterMergeFilter`, dans `selectCharges`) ; les autres filtres portent sur les charges d'origine, avant la fusion.
 - **Filtres numériques** : un champ vide n'impose pas de borne (0 pour le min, 9999 pour le max). Vider les deux champs retire le filtre.
 - **Pagination** : 2 mois affichés au départ, un de plus à chaque fin de liste. On revient à 2 quand on change le tri.
   Le nombre de mois disponibles (`countMonths`) est calculé après la fusion : un mois dont toutes les charges sont fusionnées

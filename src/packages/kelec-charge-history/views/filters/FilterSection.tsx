@@ -4,13 +4,13 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import CommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Text from "../../../../screen/Common/CustomText";
 import MainContext from "../../../../lib/Contexts/MainContext";
-import { Filter, FilterName } from "../../models/Filter";
+import { Filter, FilterName, isSwitchFilter } from "../../models/Filter";
 import { useChargesFilters } from "../../controllers/ChargesFiltersContext";
 import { getDateFilterValues, getNumericalFilterValues, getSwitchFilterValue } from "../../services/chargesFilters";
 import FilterDateCard from "./FilterDateCard";
 import FilterNumericalCard from "./FilterNumericalCard";
 import FilterSwitchCard from "./FilterSwitchCard";
-import BatteryPlusIcon from "./BatteryPlusIcon";
+import BatteryPlusIcon from "../BatteryPlusIcon";
 import { filterStyles, useFilterColours } from "./filterStyles";
 
 type Props = {
@@ -22,8 +22,6 @@ function FilterSection({ filter }: Props): React.JSX.Element {
     const colours = useFilterColours();
     const { languageHandler } = useContext(MainContext);
     const { filters } = useChargesFilters();
-
-    const isSwitchFilter = filter.filterName === FilterName.ONLY_DC || filter.filterName === FilterName.ONLY_AC;
 
     const renderIcon = () => {
         switch (filter.filterName) {
@@ -39,6 +37,8 @@ function FilterSection({ filter }: Props): React.JSX.Element {
                 return <CommunityIcon name="ev-plug-ccs2" size={14} color={colours.text} />;
             case FilterName.ONLY_AC:
                 return <CommunityIcon name="ev-plug-type2" size={14} color={colours.text} />;
+            case FilterName.ONLY_MERGED:
+                return <Icon name="merge" size={14} color={colours.text} />;
         }
     };
 
@@ -50,6 +50,7 @@ function FilterSection({ filter }: Props): React.JSX.Element {
             }
             case FilterName.ONLY_DC:
             case FilterName.ONLY_AC:
+            case FilterName.ONLY_MERGED:
                 // l'interrupteur est à droite du titre
                 return null;
             default: {
@@ -66,7 +67,7 @@ function FilterSection({ filter }: Props): React.JSX.Element {
                 <Text style={[filterStyles.title, styles.titleText, { color: colours.text }]}>
                     {languageHandler.getTranslation(filter.displayName)}
                 </Text>
-                {isSwitchFilter && (
+                {isSwitchFilter(filter) && (
                     <FilterSwitchCard filter={filter} filterValue={getSwitchFilterValue(filter.filterName, filters)} />
                 )}
             </View>
