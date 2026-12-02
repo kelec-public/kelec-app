@@ -47,7 +47,7 @@ function FiltersSheetContent({ appliedFilters, onApply }: Pick<Props, 'appliedFi
     return (
         <ChargesFiltersContext.Provider value={draftController}>
             <View style={styles.content} testID="filtersView">
-                <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
+                <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                     {/* recréées à la réinitialisation : les champs gardent sinon leur saisie */}
                     <View key={resetCount} style={styles.sections}>
                         {getFiltersAvailable(appPreferences.mergeCharges).map((filter, index) => (

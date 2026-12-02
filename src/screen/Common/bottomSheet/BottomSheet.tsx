@@ -35,30 +35,33 @@ const BottomSheet = (props: Props) => {
                     behavior={getKeyboardAvoidingView()}
                     enabled={avoidKeyboard === true}
                 >
-                    <SafeAreaView
-                        style={
-                            [
-                                {
-                                    backgroundColor: getGrayBackgroundColour(isDarkMode),
-                                },
-                                styles.mainView,
-                            ]}
-                        // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
-                        edges={['bottom', 'left', 'right']}
-                    >
-                        <View style={styles.mainViewContent}>
-                            <View style={[commonStyles.rowFlex, { justifyContent: 'space-between', alignItems: 'center' }]}>
-                                <Text style={[commonStyles.bottomSheetTitle, styles.title]}>{title}</Text>
-                                <GlassButton
-                                    testID={testID + "CloseButton"}
-                                    icon="close"
-                                    iconSize={30}
-                                    onPress={onClose}
-                                    glassStyle={styles.glassCloseButton}
-                                />
+                    {/* haut : la feuille ne monte pas sous la barre d'état ni l'encoche (elle rétrécit, son contenu défile) */}
+                    <SafeAreaView edges={['top']} style={[commonStyles.flex, commonStyles.flexEnd]}>
+                        <SafeAreaView
+                            style={
+                                [
+                                    {
+                                        backgroundColor: getGrayBackgroundColour(isDarkMode),
+                                    },
+                                    styles.mainView,
+                                ]}
+                            // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
+                            edges={['bottom', 'left', 'right']}
+                        >
+                            <View style={styles.mainViewContent}>
+                                <View style={[commonStyles.rowFlex, { justifyContent: 'space-between', alignItems: 'center' }]}>
+                                    <Text style={[commonStyles.bottomSheetTitle, styles.title]}>{title}</Text>
+                                    <GlassButton
+                                        testID={testID + "CloseButton"}
+                                        icon="close"
+                                        iconSize={30}
+                                        onPress={onClose}
+                                        glassStyle={styles.glassCloseButton}
+                                    />
+                                </View>
+                                {children}
                             </View>
-                            {children}
-                        </View>
+                        </SafeAreaView>
                     </SafeAreaView>
                 </KeyboardAvoidingView>
             </SafeAreaProvider>
