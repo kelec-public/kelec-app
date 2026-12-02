@@ -36,6 +36,7 @@ kelec-charge-history/
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
 │   ├── useChargeCostEditor.ts          Page du prix d'une charge : montant saisi, retour au tarif
+│   ├── useChargesFiltersDraft.ts       Brouillon de la feuille des filtres : appliqué par « Appliquer », vidé par « Réinitialiser »
 │   └── useNumericalFilterController.ts Champs min / max d'un filtre numérique
 ├── views/
 │   ├── ChargesSummaryCard.tsx   Carte de la page voiture (totaux)
@@ -48,7 +49,8 @@ kelec-charge-history/
 │   ├── ChargeMonthHeader.tsx    En-tête du mois : mois + nombre de charges (bouton verre qui replie le mois),
 │   │                            tuiles kWh / temps / coût, mini-graphique par jour sur toute la largeur
 │   ├── ChargeCard.tsx           Une charge (+ détail des sous-charges si fusionnée)
-│   └── filters/                 Modale des filtres (date, numériques, DC uniquement)
+│   └── filters/                 Feuille des filtres (BottomSheet) : ChargesFiltersSheet, une FilterSection par filtre
+│                                (numériques « Supérieure à / Inférieure à », dates, AC / DC uniquement en interrupteurs)
 ├── types/chargesSource.ts       Interface ChargesSource
 ├── routes.ts                    CHARGES_HISTORY_ROUTE, CHARGE_COST_ROUTE
 └── index.ts                     API publique : Charge, useChargesHistory, KnownChargeStarts (utilisés par kelec-charge-import)
@@ -124,6 +126,11 @@ Pour une charge payée ailleurs qu'à la maison : toucher la carte d'une charge 
 - **Fusion** (préférence `mergeCharges`) : deux charges qui se suivent sont fusionnées quand le niveau de début de la seconde est à ±1 % du niveau de fin de la première, qu'elle commence moins de 12 h après la fin de la première, et qu'elles sont du même type (V2G ou non). Les charges d'origine sont gardées en `subCharges`.
   La fusion ne sert qu'à l'affichage et à l'export : le stockage garde les charges d'origine. Elle se fait toujours sur une liste triée par date croissante (`selectCharges`).
 - **Filtre date** : les dates choisies couvrent des **journées entières** (début à 00:00:00, fin à 23:59:59.999), quelle que soit l'heure de la sélection.
+- **Feuille des filtres** : les saisies modifient un brouillon (initialisé avec les filtres actifs à chaque ouverture).
+  « Appliquer » remplace les filtres actifs et ferme la feuille ; la croix ferme sans appliquer ; « Réinitialiser » vide le brouillon
+  (il faut ensuite appliquer). Les pastilles sous l'en-tête retirent un filtre actif immédiatement.
+- **AC / DC uniquement** : « AC uniquement » garde les charges sous le seuil DC (`!isDCCharge`, sessions V2G comprises). Les deux s'excluent :
+  activer l'un désactive l'autre (`getExclusiveFilter`).
 - **Filtres numériques** : un champ vide n'impose pas de borne (0 pour le min, 9999 pour le max). Vider les deux champs retire le filtre.
 - **Pagination** : 2 mois affichés au départ, un de plus à chaque fin de liste. On revient à 2 quand on change le tri.
   Le nombre de mois disponibles (`countMonths`) est calculé après la fusion : un mois dont toutes les charges sont fusionnées

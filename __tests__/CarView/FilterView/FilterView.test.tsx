@@ -89,8 +89,6 @@ test('should render the filter view with average power', async () => {
         expect(getByTestId('filtersView')).toBeDefined();
     });
 
-    // touch average charging power filter
-    await user.press(getByTestId('expandButtonaveragePower'));
     await waitFor(() => {
         expect(getByTestId('expandedaveragePower')).toBeDefined();
     });
@@ -128,8 +126,6 @@ test('should render the filter view with average power', async () => {
         expect(getByTestId('filtersView')).toBeDefined();
     });
 
-    // expand average charging power filter
-    await user.press(getByTestId('expandButtonaveragePower'));
     await waitFor(() => {
         expect(getByTestId('expandedaveragePower')).toBeDefined();
     });
@@ -203,8 +199,6 @@ test('should render the filter view with added percentage', async () => {
         expect(getByTestId('filtersView')).toBeDefined();
     });
 
-    // touch added percentage filter
-    await user.press(getByTestId('expandButtonpercentageRecovered'));
     await waitFor(() => {
         expect(getByTestId('expandedpercentageRecovered')).toBeDefined();
     });
@@ -236,8 +230,6 @@ test('should render the filter view with added percentage', async () => {
         expect(getByTestId('filtersView')).toBeDefined();
     });
 
-    // expand added percentage filter
-    await user.press(getByTestId('expandButtonpercentageRecovered'));
     await waitFor(() => {
         expect(getByTestId('expandedpercentageRecovered')).toBeDefined();
     });
@@ -313,8 +305,6 @@ test('should render the filter view with added kwh', async () => {
         expect(getByTestId('filtersView')).toBeDefined();
     });
 
-    // touch added kwh filter
-    await fireEventAsync.press(getByTestId('expandButtonenergyRecovered'));
     await waitFor(() => {
         expect(getByTestId('expandedenergyRecovered')).toBeDefined();
     });
@@ -340,6 +330,81 @@ test('should render the filter view with added kwh', async () => {
         expect(kwhChargedText[0].props.children[1]).toBe("50.00");
     });
 });
+
+test('filters are a draft: applied only with the apply button, reset clears them', async () => {
+    mockGetBatteryStatus.mockResolvedValueOnce({
+        hasError: false,
+        apiData: mockJSONBatteryStatus
+    });
+    mockGetChargesHistory.mockResolvedValueOnce({
+        hasError: false,
+        apiData: mockJSONChargesHistory
+    });
+
+    const user = userEvent.setup();
+    const { getByTestId, queryAllByTestId, queryByTestId } = render(<App />);
+    await waitFor(() => {
+        expect(getByTestId('ChargesCard')).toBeDefined();
+    });
+
+    await user.press(getByTestId('ChargesCard'));
+    await waitFor(() => {
+        expect(getByTestId('ChargesView')).toBeDefined();
+    });
+
+    await user.press(queryAllByTestId('chargeIndexArrow')[1]);
+    await waitFor(() => {
+        expect(queryAllByTestId('ChargeCard')).toHaveLength(3);
+    });
+
+    // fill a minimum of 40 kWh, then close the sheet without applying
+    await user.press(getByTestId('showFiltersButton'));
+    await waitFor(() => {
+        expect(getByTestId('filtersView')).toBeDefined();
+    });
+    await user.type(getByTestId('leftTextInputenergyRecovered'), '40');
+    await user.press(getByTestId('filtersSheetCloseButton'));
+
+    // nothing is filtered, and the draft is gone when the sheet opens again
+    await waitFor(() => {
+        expect(queryByTestId('filtersView')).toBeNull();
+        expect(queryAllByTestId('ChargeCard')).toHaveLength(3);
+    });
+    expect(queryAllByTestId('filterListButton')).toHaveLength(0);
+
+    await user.press(getByTestId('showFiltersButton'));
+    await waitFor(() => {
+        expect(getByTestId('leftTextInputenergyRecovered').props.value).toBe('');
+    });
+
+    // apply a minimum of 40 kWh
+    await user.type(getByTestId('leftTextInputenergyRecovered'), '40');
+    await user.press(getByTestId('confirmButton'));
+    await waitFor(() => {
+        const kwhChargedText = queryAllByTestId('kwhChargedText');
+        expect(kwhChargedText).toHaveLength(1);
+        expect(kwhChargedText[0].props.children[1]).toBe("50.00");
+    });
+
+    // reset empties the fields, and applying removes the filter
+    await user.press(getByTestId('showFiltersButton'));
+    await waitFor(() => {
+        expect(getByTestId('leftTextInputenergyRecovered').props.value).toBe('40');
+    });
+    await user.press(getByTestId('resetFiltersButton'));
+    await waitFor(() => {
+        expect(getByTestId('leftTextInputenergyRecovered').props.value).toBe('');
+    });
+    await user.press(getByTestId('confirmButton'));
+
+    await waitFor(() => {
+        expect(queryAllByTestId('filterListButton')).toHaveLength(0);
+    });
+    await user.press(queryAllByTestId('chargeIndexArrow')[1]);
+    await waitFor(() => {
+        expect(queryAllByTestId('ChargeCard')).toHaveLength(3);
+    });
+}, 15000);
 
 // TO FIX
 /*
@@ -384,8 +449,6 @@ test('should render the filter view with date', async () => {
         expect(getByTestId('filtersView')).toBeDefined();
     });
 
-    // touch date filter
-    await fireEventAsync.press(getByTestId('expandButtondate'));
     await waitFor(() => {
         expect(getByTestId('expandeddate')).toBeDefined();
     });
@@ -432,8 +495,6 @@ test('should render the filter view with date', async () => {
 
 
 
-    // touch date filter
-    await fireEventAsync.press(getByTestId('expandButtondate'));
     await waitFor(() => {
         expect(getByTestId('expandeddate')).toBeDefined();
     });
@@ -520,8 +581,6 @@ test('should render the filter view with date on android', async () => {
         expect(getByTestId('filtersView')).toBeDefined();
     });
 
-    // touch date filter
-    await user.press(getByTestId('expandButtondate'));
     await waitFor(() => {
         expect(getByTestId('expandeddate')).toBeDefined();
     });
@@ -567,8 +626,6 @@ test('should render the filter view with date on android', async () => {
 
 
 
-    // touch date filter
-    await user.press(getByTestId('expandButtondate'));
     await waitFor(() => {
         expect(getByTestId('expandeddate')).toBeDefined();
     });
@@ -644,14 +701,12 @@ test('should render the filter view with only DC filters', async () => {
         expect(getByTestId('filtersView')).toBeDefined();
     });
 
-    // touch DC filter
-    await fireEventAsync.press(getByTestId('expandButtonshowOnlyDcCharges'));
     await waitFor(() => {
         expect(getByTestId('expandedshowOnlyDcCharges')).toBeDefined();
     });
 
     // touch DC switch
-    let filterSwitch = getByTestId('filterSwitch');
+    let filterSwitch = getByTestId('filterSwitchshowOnlyDcCharges');
     await fireEventAsync(filterSwitch, 'onValueChange', true);
     await waitFor(() => {
         expect(filterSwitch.props.value).toBe(true);
@@ -676,14 +731,12 @@ test('should render the filter view with only DC filters', async () => {
         expect(getByTestId('filtersView')).toBeDefined();
     });
 
-    // touch DC filter
-    await fireEventAsync.press(getByTestId('expandButtonshowOnlyDcCharges'));
     await waitFor(() => {
         expect(getByTestId('expandedshowOnlyDcCharges')).toBeDefined();
     });
 
     // touch DC switch
-    filterSwitch = getByTestId('filterSwitch');
+    filterSwitch = getByTestId('filterSwitchshowOnlyDcCharges');
     await fireEventAsync(filterSwitch, 'onValueChange', false);
     await waitFor(() => {
         expect(filterSwitch.props.value).toBe(false);
@@ -700,4 +753,52 @@ test('should render the filter view with only DC filters', async () => {
     });
 
 
+});
+
+test('should render the filter view with only AC charges, exclusive with DC', async () => {
+    mockGetBatteryStatus.mockResolvedValueOnce({
+        hasError: false,
+        apiData: mockJSONBatteryStatus
+    });
+    mockGetChargesHistory.mockResolvedValueOnce({
+        hasError: false,
+        apiData: mockJSONChargesHistory
+    });
+    const { getByTestId, queryAllByTestId } = render(<App />);
+    await waitFor(() => {
+        expect(getByTestId('ChargesCard')).toBeDefined();
+    });
+
+    await fireEventAsync.press(getByTestId('ChargesCard'));
+    await waitFor(() => {
+        expect(getByTestId('ChargesView')).toBeDefined();
+    });
+
+    await fireEventAsync.press(queryAllByTestId('chargeIndexArrow')[1]);
+    await waitFor(() => {
+        expect(queryAllByTestId('ChargeCard')).toHaveLength(3);
+    });
+
+    await fireEventAsync.press(getByTestId('showFiltersButton'));
+    await waitFor(() => {
+        expect(getByTestId('expandedshowOnlyAcCharges')).toBeDefined();
+    });
+
+    // DC on, then AC on: DC is switched off
+    await fireEventAsync(getByTestId('filterSwitchshowOnlyDcCharges'), 'onValueChange', true);
+    await fireEventAsync(getByTestId('filterSwitchshowOnlyAcCharges'), 'onValueChange', true);
+    await waitFor(() => {
+        expect(getByTestId('filterSwitchshowOnlyAcCharges').props.value).toBe(true);
+        expect(getByTestId('filterSwitchshowOnlyDcCharges').props.value).toBe(false);
+    });
+
+    await fireEventAsync.press(getByTestId('confirmButton'));
+
+    // the DC charge (50 kWh) is hidden, the two AC charges stay
+    await waitFor(() => {
+        const kwhChargedText = queryAllByTestId('kwhChargedText');
+        expect(kwhChargedText).toHaveLength(2);
+        expect(kwhChargedText.map(text => text.props.children[1])).toEqual(["32.25", "23.20"]);
+    });
+    expect(queryAllByTestId('filterListButton')).toHaveLength(1);
 });

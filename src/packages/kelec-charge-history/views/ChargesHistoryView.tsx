@@ -1,16 +1,16 @@
-import { ActivityIndicator, FlatList, Modal, View, useColorScheme } from "react-native";
+import { ActivityIndicator, FlatList, View, useColorScheme } from "react-native";
 import commonStyles from "../../../lib/graphics/commonStyle";
 import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import { useContext, useEffect, useMemo } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import ChargesFiltersContext from "../controllers/ChargesFiltersContext";
 import { useChargesHistoryController } from "../controllers/useChargesHistoryController";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
 import ChargeMonthSection from "./ChargeMonthSection";
 import ChargesOptionsSheet from "./ChargesOptionsSheet";
 import ActiveFiltersRow from "./ActiveFiltersRow";
-import ChargesFiltersView from "./filters/ChargesFiltersView";
+import ChargesFiltersSheet from "./filters/ChargesFiltersSheet";
 import PageHeader from "../../kelec-model/view/PageHeader";
 import { useTariffSettings } from "../../kelec-charge-cost";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
@@ -85,16 +85,12 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
                         onImport={openImport}
                         onOpenTariffs={openTariffs}
                     />
-                    <Modal
-                        animationType="slide"
-                        transparent={true}
+                    <ChargesFiltersSheet
                         visible={controller.isFiltersOpen}
-                        onRequestClose={controller.closeFilters}
-                    >
-                        <SafeAreaProvider>
-                            <ChargesFiltersView onConfirm={controller.closeFilters} />
-                        </SafeAreaProvider>
-                    </Modal>
+                        onClose={controller.closeFilters}
+                        appliedFilters={controller.filtersController.filters}
+                        onApply={controller.confirmFilters}
+                    />
                     <View>
                         <PageHeader
                             title={languageHandler.getTranslation("chargeHistory")}

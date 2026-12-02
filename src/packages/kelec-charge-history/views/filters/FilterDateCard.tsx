@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { View } from "react-native";
-import DatePickerField from "../../../../screen/loggedIn/CarsTab/CarView/Elements/DatePicker";
+import MainContext from "../../../../lib/Contexts/MainContext";
 import { Filter } from "../../models/Filter";
 import { useChargesFilters } from "../../controllers/ChargesFiltersContext";
+import FilterDateField from "./FilterDateField";
+import { filterStyles } from "./filterStyles";
 
 type Props = {
     readonly filter: Filter;
@@ -10,8 +12,10 @@ type Props = {
     readonly filterValueMax?: Date;
 }
 
+/** Dates de début et de fin du filtre date. */
 function FilterDateCard({ filter, filterValueMin, filterValueMax }: Props): React.JSX.Element {
     const { applyFilter, removeFilter } = useChargesFilters();
+    const { languageHandler } = useContext(MainContext);
 
     // initialisées avec le filtre déjà appliqué, s'il existe
     const [startDate, setStartDate] = useState<Date | undefined>(filterValueMin);
@@ -30,24 +34,19 @@ function FilterDateCard({ filter, filterValueMin, filterValueMax }: Props): Reac
     }, [startDate, endDate]);
 
     return (
-        <View testID={"expanded" + filter.filterName}>
-            <View style={{
-                flexDirection: 'row',
-                gap: 10,
-                flex: 1,
-                justifyContent: 'space-between'
-            }}>
-                <DatePickerField
-                    updateDate={setStartDate}
-                    dateValue={startDate}
-                    placeholder={"start_date"}
-                />
-                <DatePickerField
-                    updateDate={setEndDate}
-                    dateValue={endDate}
-                    placeholder={"end_date"}
-                />
-            </View>
+        <View style={filterStyles.columns}>
+            <FilterDateField
+                label={languageHandler.getTranslation("start_date")}
+                value={startDate}
+                onChange={setStartDate}
+                testIDSuffix="start_date"
+            />
+            <FilterDateField
+                label={languageHandler.getTranslation("end_date")}
+                value={endDate}
+                onChange={setEndDate}
+                testIDSuffix="end_date"
+            />
         </View>
     )
 }

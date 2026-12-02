@@ -62,6 +62,13 @@ describe('chargesFilters', () => {
             .toEqual([jan15, mar3]);
     });
 
+    test('le filtre AC uniquement garde les charges sous le seuil DC de la voiture', () => {
+        const onlyAc: Filter = { displayName: 'showOnlyAcCharges', filterName: FilterName.ONLY_AC, filterType: { isActive: true } };
+        expect(applyFilters([onlyAc], charges, Charge.dcThresholdKw(7.4))).toEqual([]);
+        expect(selectCharges(charges, [onlyAc], { merge: false, sortDesc: false, dcThresholdKw: Charge.dcThresholdKw(11) }))
+            .toEqual(charges.filter(charge => ![jan15, mar3].includes(charge)));
+    });
+
     test('le filtre date inclut les journées entières, quelle que soit l\'heure sélectionnée', () => {
         const dateFilter = (startDate?: Date, endDate?: Date): Filter => ({
             displayName: 'date',

@@ -100,6 +100,12 @@ export function useChargesHistoryController(history: ChargesHistory, costs: Char
         handleModalAnim(false);
     }, [handleModalAnim]);
 
+    /** « Appliquer » de la feuille des filtres : remplace les filtres actifs et ferme la feuille. */
+    const confirmFilters = useCallback((next: Filter[]) => {
+        setFilters(next);
+        closeFilters();
+    }, [closeFilters]);
+
     return {
         months,
         hasMoreMonths,
@@ -114,5 +120,6 @@ export function useChargesHistoryController(history: ChargesHistory, costs: Char
         closeOptions,
         openFilters,
         closeFilters,
+        confirmFilters,
     };
 }

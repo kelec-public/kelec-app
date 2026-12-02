@@ -10,6 +10,7 @@ export enum FilterName {
     PERCENTAGE_RECOVERED = 'percentageRecovered',
     DATE = 'date',
     ONLY_DC = 'showOnlyDcCharges',
+    ONLY_AC = 'showOnlyAcCharges',
 }
 
 export type FilterNumerical = {
@@ -37,6 +38,14 @@ export type Filter = {
 export const FILTER_NO_MIN = 0;
 export const FILTER_NO_MAX = 9999;
 
+/** Filtres oui / non qui s'excluent : activer l'un retire l'autre (AC et DC ensemble ne garderaient aucune charge). */
+const EXCLUSIVE_FILTERS: Partial<Record<FilterName, FilterName>> = {
+    [FilterName.ONLY_DC]: FilterName.ONLY_AC,
+    [FilterName.ONLY_AC]: FilterName.ONLY_DC,
+};
+
+export const getExclusiveFilter = (filterName: FilterName): FilterName | undefined => EXCLUSIVE_FILTERS[filterName];
+
 export const getFiltersAvailable = (): Filter[] => [
     {
         displayName: 'averagePower',
@@ -61,6 +70,11 @@ export const getFiltersAvailable = (): Filter[] => [
     {
         displayName: 'showOnlyDcCharges',
         filterName: FilterName.ONLY_DC,
+        filterType: { isActive: false },
+    },
+    {
+        displayName: 'showOnlyAcCharges',
+        filterName: FilterName.ONLY_AC,
         filterType: { isActive: false },
     },
 ];
