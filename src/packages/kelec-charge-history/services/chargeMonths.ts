@@ -1,5 +1,5 @@
 import Charge from "../models/Charge";
-import { ChargeMonth, ChargeMonthDay } from "../models/ChargeMonth";
+import { ChargeMonth, ChargeMonthDay, ChargeMonthWeek } from "../models/ChargeMonth";
 import { Filter, isAfterMergeFilter } from "../models/Filter";
 import { applyFilters } from "./chargesFilters";
 
@@ -136,7 +136,7 @@ export const buildChargeMonths = (
     return months;
 };
 
-/** Un élément par jour du mois, pour le mini-graphique d'en-tête. `dcThresholdKw` : voir `Charge.dcThresholdKw`. */
+/** Un élément par jour du mois (calendrier, barres par jour). Une charge compte pour le jour où elle commence. `dcThresholdKw` : voir `Charge.dcThresholdKw`. */
 export const getMonthDays = (
     month: ChargeMonth,
     now: Date = new Date(),
@@ -152,6 +152,23 @@ export const getMonthDays = (
             hasCharge: chargesOfDay.length > 0,
             hasDCCharge: chargesOfDay.some(charge => charge.isDCCharge(dcThresholdKw)),
             isFuture: new Date(month.year, month.monthNumber, day).getTime() > now.getTime(),
+            isToday: now.getFullYear() === month.year && now.getMonth() === month.monthNumber && now.getDate() === day,
         };
     });
 };
+
+/** Jours du mois rangés par semaine, du lundi au dimanche (cases vides avant le 1er et après le dernier jour). */
+export const getCalendarWeeks = (month: ChargeMonth, days: ChargeMonthDay[]): ChargeMonthWeek[] => {
+    // getDay : 0 = dimanche ; décalage du 1er par rapport au lundi
+    const offset = (new Date(month.year, month.monthNumber, 1).getDay() + 6) % 7;
+    const cells: (ChargeMonthDay | null)[] = [...Array(offset).fill(null), ...days];
+    while (cells.length % 7 !== 0) cells.push(null);
+
+    const weeks: ChargeMonthWeek[] = [];
+    for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+    return weeks;
+};
+
+/** Charges du mois qui commencent le jour donné (jour sélectionné dans le calendrier). */
+export const getChargesOfDay = (month: ChargeMonth, day: number): Charge[] =>
+    month.charges.filter(charge => charge.getStartDate().getDate() === day);

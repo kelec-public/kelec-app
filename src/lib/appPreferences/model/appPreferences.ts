@@ -1,6 +1,7 @@
 import MapType from "../interface/mapType";
 import Units from "../interface/units";
 import ColorTheme from "../interface/colorTheme";
+import ChargesMonthView from "../interface/chargesMonthView";
 
 class AppPreferences {
     // to display miles instead of km
@@ -23,6 +24,8 @@ class AppPreferences {
     colorTheme: ColorTheme = 'auto';
     // bouton de confort thermique sur les widgets de l'écran d'accueil (iOS et Android)
     widgetHvacButton: boolean = true;
+    // historique des charges : vue des mois dépliés (calendrier ou barres par jour), commune à tous les mois
+    chargesMonthView: ChargesMonthView = 'calendar';
 
     constructor(preferences?: Partial<AppPreferences>) {
         if (preferences) {

@@ -46,9 +46,12 @@ kelec-charge-history/
 │   ├── SetTariffBanner.tsx      Invitation à définir un tarif (tant qu'il n'y en a pas)
 │   ├── ChargeCostEditView.tsx   Page du prix d'une charge (CHARGE_COST_ROUTE, param chargeStartDate)
 │   ├── ActiveFiltersRow.tsx     Bouton Filtres + pastilles des filtres actifs
-│   ├── ChargeMonthSection.tsx   Un mois (dépliable)
-│   ├── ChargeMonthHeader.tsx    En-tête du mois : mois + nombre de charges (bouton verre qui replie le mois),
-│   │                            tuiles kWh / temps / coût, mini-graphique par jour sur toute la largeur
+│   ├── month/                   Un mois, dans une carte :
+│   │   ├── ChargeMonthSection.tsx   En-tête, vue calendrier ou barres, liste des charges (filtrée par le jour sélectionné)
+│   │   ├── ChargeMonthHeader.tsx    Mois, nombre de charges + éclair, kWh / durée / coût, chevron ; tout l'en-tête replie le mois
+│   │   ├── ChargeMonthViewToggle.tsx  « Vue calendrier » / « Vue liste »
+│   │   ├── ChargeMonthCalendar.tsx  Calendrier lundi → dimanche : éclair par jour chargé, aujourd'hui en rouge, futur grisé
+│   │   └── ChargeMonthBars.tsx      Vue liste : une barre par jour (couleurs du thème `chargeAdded` / `chargeStart`)
 │   ├── ChargeCard.tsx           Une charge : anneau de niveau, période, prise + niveaux, stats, coût / km, fusion
 │   ├── ChargeLevelRing.tsx      Anneau de niveau (thème : `chargeStart` niveau bas, `chargeAdded` ajouté, `chargeV2G` V2G ; gris : reste)
 │   ├── BatteryPlusIcon.tsx      Icône « batterie + » (Figma), pour le % ajouté
@@ -140,6 +143,12 @@ Pour une charge payée ailleurs qu'à la maison : toucher la carte d'une charge 
 - **Fusionnées uniquement** : proposé seulement si la préférence `mergeCharges` est active. Il est appliqué **après** la fusion
   (`isAfterMergeFilter`, dans `selectCharges`) ; les autres filtres portent sur les charges d'origine, avant la fusion.
 - **Filtres numériques** : un champ vide n'impose pas de borne (0 pour le min, 9999 pour le max). Vider les deux champs retire le filtre.
+- **Vue d'un mois déplié** : calendrier par défaut, ou barres par jour (« Vue liste »). Le choix vaut pour tous les mois et est
+  enregistré dans les préférences (`chargesMonthView`, `useChargesMonthView`).
+  - Calendrier : un éclair sous chaque jour où une charge **commence** (vert ; bleu si l'une est DC et que `highlightDCCharges` est active).
+    Aujourd'hui est en rouge, les jours futurs grisés.
+  - Toucher un jour **avec une charge** le sélectionne (cadre vert ; les jours sans charge ne sont pas sélectionnables) : seule la liste de ses charges est affichée. Toucher un autre jour change la sélection,
+    retoucher le même la retire. Aucun jour sélectionné par défaut ; changer de vue retire la sélection.
 - **Pagination** : 2 mois affichés au départ, un de plus à chaque fin de liste. On revient à 2 quand on change le tri.
   Le nombre de mois disponibles (`countMonths`) est calculé après la fusion : un mois dont toutes les charges sont fusionnées
   dans une charge du mois précédent n'est pas compté (sinon « charger plus » ajouterait un mois vide).

@@ -1,7 +1,7 @@
 import Charge from "../../../src/packages/kelec-charge-history/models/Charge";
 import { Filter, FilterName, FilterUnit } from "../../../src/packages/kelec-charge-history/models/Filter";
 import { applyFilters, formatFilterLabel, removeFilter, upsertFilter } from "../../../src/packages/kelec-charge-history/services/chargesFilters";
-import { buildChargeMonths, countMonths, getMonthDays, mergeCharges, selectCharges } from "../../../src/packages/kelec-charge-history/services/chargeMonths";
+import { buildChargeMonths, countMonths, getCalendarWeeks, getChargesOfDay, getMonthDays, mergeCharges, selectCharges } from "../../../src/packages/kelec-charge-history/services/chargeMonths";
 import { toRows } from "../../../src/packages/kelec-charge-history/services/chargesExport";
 
 // start, end, durée (min), % début, % fin, kWh
@@ -180,15 +180,41 @@ describe('chargeMonths', () => {
         expect(mergeCharges([jan1, v2g])).toHaveLength(2);
     });
 
-    test('getMonthDays marque les jours chargés, DC et futurs', () => {
+    test('getMonthDays marque les jours chargés, DC, futurs et aujourd\'hui', () => {
         const [january] = buildChargeMonths(charges, [], { merge: false, sortDesc: false, monthLimit: 1 });
         const days = getMonthDays(january, new Date('2024-01-20T12:00:00'));
 
         expect(days).toHaveLength(31);
-        expect(days[0]).toEqual({ day: 1, hasCharge: true, hasDCCharge: false, isFuture: false });
-        expect(days[14]).toEqual({ day: 15, hasCharge: true, hasDCCharge: true, isFuture: false });
+        expect(days[0]).toEqual({ day: 1, hasCharge: true, hasDCCharge: false, isFuture: false, isToday: false });
+        expect(days[14]).toEqual({ day: 15, hasCharge: true, hasDCCharge: true, isFuture: false, isToday: false });
         expect(days[1].hasCharge).toBe(false);
+        expect(days[19].isToday).toBe(true);
+        expect(days.filter(day => day.isToday)).toHaveLength(1);
         expect(days[20].isFuture).toBe(true);
+        // un autre mois : aucun jour n'est aujourd'hui
+        expect(getMonthDays(january, new Date('2024-02-20T12:00:00')).some(day => day.isToday)).toBe(false);
+    });
+
+    test('getCalendarWeeks range les jours du lundi au dimanche', () => {
+        const [january] = buildChargeMonths(charges, [], { merge: false, sortDesc: false, monthLimit: 1 });
+        // janvier 2024 commence un lundi : pas de case vide avant le 1er
+        const weeks = getCalendarWeeks(january, getMonthDays(january));
+        expect(weeks).toHaveLength(5);
+        expect(weeks.every(week => week.length === 7)).toBe(true);
+        expect(weeks[0][0]?.day).toBe(1);
+        expect(weeks[4].map(day => day?.day ?? null)).toEqual([29, 30, 31, null, null, null, null]);
+
+        // mars 2024 commence un vendredi : 4 cases vides avant le 1er
+        const [, , march] = buildChargeMonths(charges, [], { merge: false, sortDesc: false, monthLimit: 3 });
+        const marchWeeks = getCalendarWeeks(march, getMonthDays(march));
+        expect(marchWeeks[0].map(day => day?.day ?? null)).toEqual([null, null, null, null, 1, 2, 3]);
+        expect(marchWeeks.flat().filter(day => day !== null)).toHaveLength(31);
+    });
+
+    test('getChargesOfDay garde les charges qui commencent ce jour-là', () => {
+        const [january] = buildChargeMonths(charges, [], { merge: false, sortDesc: false, monthLimit: 1 });
+        expect(getChargesOfDay(january, 15)).toEqual([jan15]);
+        expect(getChargesOfDay(january, 2)).toEqual([]);
     });
 });
 

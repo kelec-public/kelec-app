@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import ChargesFiltersContext from "../controllers/ChargesFiltersContext";
 import { useChargesHistoryController } from "../controllers/useChargesHistoryController";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
-import ChargeMonthSection from "./ChargeMonthSection";
+import ChargeMonthSection from "./month/ChargeMonthSection";
 import ChargesOptionsSheet from "./ChargesOptionsSheet";
 import ActiveFiltersRow from "./ActiveFiltersRow";
 import ChargesFiltersSheet from "./filters/ChargesFiltersSheet";

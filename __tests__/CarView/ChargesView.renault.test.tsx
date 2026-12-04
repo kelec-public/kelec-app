@@ -82,9 +82,9 @@ test('should render the charges view', async () => {
     // check total time charged
     let chargeIndexTimeCharged = screen.queryAllByTestId('chargeIndexTimeCharged');
     expect(chargeIndexTimeCharged).toHaveLength(2);
-    expect(chargeIndexTimeCharged[0].props.children[0]).toBe("09");
+    expect(chargeIndexTimeCharged[0].props.children[0]).toBe(9);
     expect(chargeIndexTimeCharged[0].props.children[2]).toBe("58"); // 543 + 55 minutes = 9h 58m
-    expect(chargeIndexTimeCharged[1].props.children[0]).toBe("06");
+    expect(chargeIndexTimeCharged[1].props.children[0]).toBe(6);
     expect(chargeIndexTimeCharged[1].props.children[2]).toBe("28"); // 388 minutes = 6h28
     let ChargesCard = screen.queryAllByTestId('ChargeCard');
     expect(ChargesCard).toHaveLength(3);
@@ -120,9 +120,9 @@ test('should render the charges view', async () => {
     // check total time charged
     chargeIndexTimeCharged = screen.queryAllByTestId('chargeIndexTimeCharged');
     expect(chargeIndexTimeCharged).toHaveLength(2);
-    expect(chargeIndexTimeCharged[0].props.children[0]).toBe("06");
+    expect(chargeIndexTimeCharged[0].props.children[0]).toBe(6);
     expect(chargeIndexTimeCharged[0].props.children[2]).toBe("28"); // 388 minutes = 6h28
-    expect(chargeIndexTimeCharged[1].props.children[0]).toBe("09");
+    expect(chargeIndexTimeCharged[1].props.children[0]).toBe(9);
     expect(chargeIndexTimeCharged[1].props.children[2]).toBe("58"); // 543 + 55 minutes = 9h 58m
     ChargesCard = screen.queryAllByTestId('ChargeCard');
     expect(ChargesCard).toHaveLength(3);

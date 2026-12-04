@@ -1,5 +1,5 @@
 import { useColorScheme } from "react-native";
-import { NEUTRAL_100, NEUTRAL_200, NEUTRAL_300, NEUTRAL_400, NEUTRAL_450, NEUTRAL_ZERO } from "../../kelec-model/lib/colours";
+import { NEUTRAL_100, NEUTRAL_200, NEUTRAL_300, NEUTRAL_400, NEUTRAL_450, NEUTRAL_50, NEUTRAL_ZERO, RED_COLOUR } from "../../kelec-model/lib/colours";
 
 /** Couleurs de l'historique (Figma : neutral-450 pour les textes, neutral-200 pour les bordures, neutral-100 pour les séparateurs). */
 export const useHistoryColours = () => {
@@ -11,5 +11,10 @@ export const useHistoryColours = () => {
         separator: isDarkMode ? NEUTRAL_400 : NEUTRAL_100,
         /** Fond de l'anneau de niveau (partie non chargée). */
         track: isDarkMode ? NEUTRAL_400 : NEUTRAL_100,
+        /** Fond des boutons « Vue calendrier » / « Vue liste », et du bouton choisi. */
+        segment: isDarkMode ? NEUTRAL_400 : NEUTRAL_50,
+        segmentSelected: isDarkMode ? NEUTRAL_300 : NEUTRAL_50,
+        /** Numéro du jour courant dans le calendrier. */
+        today: RED_COLOUR,
     };
 };
