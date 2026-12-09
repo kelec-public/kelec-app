@@ -249,6 +249,48 @@ describe('negative charging power popup', () => {
     });
 });
 
+describe('fond animé pendant la charge', () => {
+    const renderWithBattery = (battery: object) => {
+        const utils = render(<App />);
+        mockGetBatteryStatus.mockResolvedValueOnce({ hasError: false, apiData: battery });
+        mockGetCockpitStatus.mockResolvedValueOnce({ hasError: false, apiData: mockJSONCockpit });
+        mockGetLocationStatus.mockResolvedValueOnce({ hasError: true });
+        mockGetChargeSettings.mockResolvedValueOnce({ hasError: true });
+        return utils;
+    };
+
+    test('branchée et en charge : le fond est animé', async () => {
+        const { getByTestId } = renderWithBattery({ ...mockJSONBatteryStatus, plugStatus: 1, chargingStatus: 1.0 });
+        await waitFor(() => {
+            expect(getByTestId('chargingBackground')).toBeDefined();
+        });
+    });
+
+    test('branchée sans charger : le fond est fixe', async () => {
+        const { getByTestId, queryAllByTestId } = renderWithBattery({ ...mockJSONBatteryStatus, plugStatus: 1, chargingStatus: 0.3 });
+        await waitFor(() => {
+            expect(getByTestId('chargeTimeIfCharging')).toBeDefined();
+        });
+        expect(queryAllByTestId('chargingBackground')).toHaveLength(0);
+    });
+
+    test('débranchée : le fond est fixe', async () => {
+        const { getByTestId, queryAllByTestId } = renderWithBattery({ ...mockJSONBatteryStatus, plugStatus: 0, chargingStatus: 0 });
+        await waitFor(() => {
+            expect(getByTestId('batteryPercentage').props.children).toBe(56);
+        });
+        expect(queryAllByTestId('chargingBackground')).toHaveLength(0);
+    });
+
+    test('batterie pleine : le fond est fixe', async () => {
+        const { getByTestId, queryAllByTestId } = renderWithBattery({ ...mockJSONBatteryStatus, batteryLevel: 100, plugStatus: 1, chargingStatus: 1.0 });
+        await waitFor(() => {
+            expect(getByTestId('batteryPercentage').props.children).toBe(100);
+        });
+        expect(queryAllByTestId('chargingBackground')).toHaveLength(0);
+    });
+});
+
 describe('limite de charge lue dans la voiture', () => {
     const carType = (modelName: string) => ({
         brand: { name: 'RENAULT', display_name: 'Renault' },

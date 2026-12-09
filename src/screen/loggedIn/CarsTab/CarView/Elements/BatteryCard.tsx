@@ -9,6 +9,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { ChargeSchedule, ChargeSettingsStatus } from "../../../../../lib/clients/carMakers/renaultClient";
 import InfoPopup from "../../../../Common/InfoPopup";
 import { ChargeControlButton } from "../../../../../packages/kelec-charge-control";
+import ChargingBackground, { isActivelyCharging } from "./ChargingBackground";
 
 
 function BatteryCard(): React.JSX.Element {
@@ -146,6 +147,7 @@ function BatteryCard(): React.JSX.Element {
 
     return (
         <View style={[styles.summaryCard, { backgroundColor: getGrayBackgroundColour(isDarkMode) }]} testID="batteryCard">
+            {isActivelyCharging(apiHandler) && <ChargingBackground isV2G={apiHandler.getIsV2GOrV2L()} />}
             <View style={styles.batteryLevelTextWrapper}>
                 <View style={commonStyles.rowFlex}>
                     <Text testID={'batteryPercentage'} style={styles.elementText}>{apiHandler.getBatteryLevel()}</Text>
@@ -226,6 +228,7 @@ const styles = StyleSheet.create({
         padding: 15,
         marginHorizontal: 15,
         borderRadius: 7,
+        overflow: 'hidden', // la vague de charge reste dans les coins arrondis
     },
     batteryLevelTextWrapper: {
         flexDirection: 'row',
