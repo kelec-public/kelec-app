@@ -167,6 +167,8 @@ Pour une charge payée ailleurs qu'à la maison : toucher la carte d'une charge 
   (`focusMonth`) ; s'il n'est pas encore chargé, la pagination est étendue jusqu'à lui.
 - **Mois dépliés** : tenus par `useChargesHistoryController` (`expandedMonths`). Le premier mois de la liste est déplié ;
   un mois que les filtres retirent revient replié.
+- **Question sur le nouvel historique** : `ChargesHistoryView` pose `<FeedbackPrompt form={CHARGES_HISTORY_FEEDBACK} />`
+  (package `kelec-feedback`, voir [feedback.md](./feedback.md)) : à partir de la 10e ouverture, « J'aime » / « Je n'aime pas ».
 - **Pagination** : 2 mois affichés au départ, un de plus à chaque fin de liste. On revient à 2 quand on change le tri.
   Le nombre de mois disponibles (`countMonths`) est calculé après la fusion : un mois dont toutes les charges sont fusionnées
   dans une charge du mois précédent n'est pas compté (sinon « charger plus » ajouterait un mois vide).

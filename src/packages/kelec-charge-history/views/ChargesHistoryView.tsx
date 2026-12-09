@@ -19,6 +19,7 @@ import SetTariffBanner from "./SetTariffBanner";
 import ChargesYearSummaryCard from "./summary/ChargesYearSummaryCard";
 import { useChargesYearSummary } from "../controllers/useChargesYearSummary";
 import { useScrollToMonth } from "../controllers/useScrollToMonth";
+import { CHARGES_HISTORY_FEEDBACK, FeedbackPrompt } from "../../kelec-feedback";
 import { monthKeyOf } from "../services/chargeMonths";
 import { ChargeMonth } from "../models/ChargeMonth";
 import { ALL_YEARS } from "../models/ChargesYearSummary";
@@ -95,6 +96,8 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
                         onImport={openImport}
                         onOpenTariffs={openTariffs}
                     />
+                    {/* question sur le nouvel historique, à partir de la 10e ouverture */}
+                    <FeedbackPrompt form={CHARGES_HISTORY_FEEDBACK} />
                     <ChargesFiltersSheet
                         visible={controller.isFiltersOpen}
                         onClose={controller.closeFilters}
