@@ -77,7 +77,8 @@ function ChargeMonthCalendar({ month, days, selectedDay, onPressDay }: Props): R
                 ))}
             </View>
             {weeks.map((week, weekIndex) => (
-                <View key={weekIndex} style={styles.week}>
+                // une semaine a toujours au moins un jour du mois : son premier jour l'identifie
+                <View key={week.find(day => day !== null)?.day} style={styles.week}>
                     {week.map((day, index) => renderDay(day, weekIndex * 7 + index))}
                 </View>
             ))}

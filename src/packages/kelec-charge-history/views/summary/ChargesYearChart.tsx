@@ -98,7 +98,7 @@ function ChargesYearChart({ summary, metric, onPressBar }: Props): React.JSX.Ele
                 </View>
                 <View style={styles.monthLabels}>
                     {labels.map((label, index) => (
-                        <Text key={index} testID={`yearChartLabel${index}`} style={[styles.monthLabel, { color: colours.text }]} numberOfLines={1}>
+                        <Text key={summary.bars[index].key} testID={`yearChartLabel${index}`} style={[styles.monthLabel, { color: colours.text }]} numberOfLines={1}>
                             {label}
                         </Text>
                     ))}

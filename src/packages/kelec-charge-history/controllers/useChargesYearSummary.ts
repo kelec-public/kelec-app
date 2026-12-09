@@ -10,7 +10,7 @@ import { buildAllYearsSummary, buildYearSummary, canShowAllYears, getChargeYears
  * qui rendait « depuis le début » possible), on revient à l'année la plus récente.
  */
 export function useChargesYearSummary(charges: Charge[]) {
-    const [chosenPeriod, setPeriod] = useState<ChargesSummaryPeriod | null>(null);
+    const [chosenPeriod, setChosenPeriod] = useState<ChargesSummaryPeriod | null>(null);
     const [metric, setMetric] = useState<ChargesSummaryMetric>('count');
 
     const years = useMemo(() => getChargeYears(charges), [charges]);
@@ -28,5 +28,5 @@ export function useChargesYearSummary(charges: Charge[]) {
         [charges, period],
     );
 
-    return { periods, period, setPeriod, metric, setMetric, summary };
+    return { periods, period, setPeriod: setChosenPeriod, metric, setMetric, summary };
 }
