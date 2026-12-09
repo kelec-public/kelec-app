@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="not_yet_logged_in">Dir musst Iech fir d’éischt an der App umellen</string>
+    <string name="no_car_added">Dir musst fir d’éischt an der App en Auto auswielen</string>
+    <string name="widget_server_error">Keng Verbindung mam Server méiglech</string>
+    <string name="scheduled_charge_status">"LUEDVIRGANG GEPLANGT | "</string>
+    <string name="ended_charge_status">"LUEDVIRGANG OFGESCHLOSSEN | "</string>
+    <string name="charging_status">"GËTT GELUED | "</string>
+    <string name="not_charging_status">"GËTT NET GELUED | "</string>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kelec</string>
+    <string name="app_widget_description">Weist d’Informatioune vun Ärem Renault E-Tech op Ärem Startbildschierm</string>
+    <string name="widget_image_description">Car logo manufacturer</string>
+    <string name="widget_time_remaining_image_description">Remaining time image</string>
+    <string name="widget_end_time_image_description">End time image</string>
+    <string name="widget_car_name">RENAULT</string>
+    <string name="widget_battery_level">50</string>
+    <string name="widget_percent">%</string>
+    <string name="widget_charging_status">"GËTT GELUED | "</string>
+    <string name="widget_battery_autonomy">77 km</string>
+    <string name="time_remaining_text">5h38</string>
+    <string name="end_time_text">04:34</string>
+    <string name="widget_configure_subtitle">Wielt den Auto aus, deen an dësem Widget ugewise soll ginn</string>
+    <string name="widget_configure_title">Wielt en Auto aus</string>
+
+    <!-- Widgets Tempo -->
+    <string name="tempo_widget_description">Weist d’Informatioune vun Ärem Renault E-Tech mat der Tempo-Uweisung op Ärem Startbildschierm</string>
+    <string name="tempo_2days_widget_description">Weist d’Informatioune vun Ärem Renault E-Tech mat der Tempo-Uweisung fir 2 Deeg op Ärem Startbildschierm</string>
+    <string name="tempo_blue">BLO</string>
+    <string name="tempo_white">WÄISS</string>
+    <string name="tempo_red">ROUT</string>
+    <string name="tempo_car_server_error">Keng Verbindung mam Renault-Server méiglech</string>
+    <string name="tempo_rte_server_error">Keng Verbindung mam RTE-Server méiglech</string>
+
+    <!-- Bouton de confort thermique du widget 4x2 -->
+    <string name="widget_launch_pre_heat">Virhëtzung starten</string>
+    <string name="widget_pre_heat_launched">Virhëtzung gestart</string>
+    <string name="widget_pre_heat_error">Feeler</string>
+    <string name="widget_pre_heat_sending">Gëtt geschéckt…</string>
+    <string name="widget_ok">OK</string>
+    <string name="widget_cancel">Ofbriechen</string>
+    <string name="widget_confirm">Bestätegen</string>
+</resources>
