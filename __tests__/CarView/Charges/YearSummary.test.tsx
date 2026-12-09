@@ -74,8 +74,13 @@ test('year summary: chart and totals of the displayed charges, metric and year c
     await screen.findByTestId('yearSummary');
     expect(screen.getByTestId('summaryYear').props.children).toBe(2023);
     expect(screen.getByTestId('summaryTotalCount').props.children).toBe(3);
-    expect(screen.getByTestId('summaryTotalTime').props.children).toEqual([16, 'h ', '26', 'min']);
-    expect(screen.getByTestId('summaryTotalEnergy').props.children).toEqual([105.5, ' kWh']);
+    // nombres, puis unités dans un <Text> plus petit
+    const time = screen.getByTestId('summaryTotalTime').props.children;
+    expect([time[0], time[2]]).toEqual([16, '26']);
+    expect([time[1].props.children, time[3].props.children]).toEqual(['h ', 'min']);
+    const energy = screen.getByTestId('summaryTotalEnergy').props.children;
+    expect(energy[0]).toMatch(/^105[.,]5$/); // format de la langue de l'app
+    expect(energy[1].props.children).toBe(' kWh');
 
     // barres en dégradé pour les mois avec des charges, barre grise sinon
     expect(screen.getByTestId('yearChartBar10').props.colors).toBeDefined();

@@ -6,6 +6,8 @@ export const useHistoryColours = () => {
     const isDarkMode = useColorScheme() === 'dark';
     return {
         text: isDarkMode ? NEUTRAL_ZERO : NEUTRAL_450,
+        /** Libellés et unités secondaires (totaux du bilan annuel). */
+        secondaryText: isDarkMode ? NEUTRAL_200 : NEUTRAL_300,
         placeholder: isDarkMode ? NEUTRAL_300 : NEUTRAL_200,
         border: isDarkMode ? NEUTRAL_400 : NEUTRAL_200,
         separator: isDarkMode ? NEUTRAL_400 : NEUTRAL_100,

@@ -12,6 +12,11 @@ import { useChargesYearSummary } from "../../controllers/useChargesYearSummary";
 import { useHistoryColours } from "../historyColours";
 import ChargesYearChart from "./ChargesYearChart";
 import SummaryChoiceSheet from "./SummaryChoiceSheet";
+import SummaryTotalRow, { useSummaryTotalStyles } from "./SummaryTotalRow";
+
+/** Énergie au format de la langue de l'app, au dixième (« 6 715,6 »). */
+const formatEnergy = (kwh: number, language: string): string =>
+    kwh.toLocaleString(language, { maximumFractionDigits: 1 });
 
 /** Clé de traduction du titre de chaque donnée du graphique. */
 const METRIC_KEYS: Record<ChargesSummaryMetric, string> = {
@@ -39,8 +44,7 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
 
     const { summary, metric, years, year } = controller;
     const valueColour = isDarkMode ? NEUTRAL_ZERO : NEUTRAL_500;
-    const labelStyle = [styles.totalText, { color: colours.text }];
-    const valueStyle = [styles.totalText, { color: valueColour }];
+    const { valueStyle, unitStyle } = useSummaryTotalStyles(valueColour);
     const closeSheet = () => setOpenSheet(null);
 
     return (
@@ -69,21 +73,25 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
             <ChargesYearChart summary={summary} metric={metric} onPressMonth={onPressMonth} />
 
             <View style={styles.totals}>
-                <View style={styles.totalRow}>
-                    <Text style={labelStyle}>{languageHandler.getTranslation("totalChargesCount")}{" : "}</Text>
+                <SummaryTotalRow icon="bolt" iconColour={theme.colors.chargeAdded} label={languageHandler.getTranslation("totalChargesCount")}>
                     <Text style={valueStyle} testID="summaryTotalCount">{summary.totalCount}</Text>
-                    <Icon name="bolt" size={10} color={theme.colors.chargeAdded} />
-                </View>
-                <View style={styles.totalRow}>
-                    <Text style={labelStyle}>{languageHandler.getTranslation("totalChargingTime")}{" : "}</Text>
+                </SummaryTotalRow>
+                <View style={[styles.totalSeparator, { backgroundColor: colours.separator }]} />
+                <SummaryTotalRow icon="schedule" label={languageHandler.getTranslation("totalChargingTime")}>
                     <Text style={valueStyle} testID="summaryTotalTime">
-                        {Math.floor(summary.totalMinutes / 60)}{'h '}{formatNumberWithLeadingZero(summary.totalMinutes % 60)}{'min'}
+                        {Math.floor(summary.totalMinutes / 60)}
+                        <Text style={unitStyle}>{'h '}</Text>
+                        {formatNumberWithLeadingZero(summary.totalMinutes % 60)}
+                        <Text style={unitStyle}>{'min'}</Text>
                     </Text>
-                </View>
-                <View style={styles.totalRow}>
-                    <Text style={labelStyle}>{languageHandler.getTranslation("totalEnergyCharged")}{" : "}</Text>
-                    <Text style={valueStyle} testID="summaryTotalEnergy">{summary.totalEnergy} kWh</Text>
-                </View>
+                </SummaryTotalRow>
+                <View style={[styles.totalSeparator, { backgroundColor: colours.separator }]} />
+                <SummaryTotalRow icon="battery-full" label={languageHandler.getTranslation("totalEnergyCharged")}>
+                    <Text style={valueStyle} testID="summaryTotalEnergy">
+                        {formatEnergy(summary.totalEnergy, languageHandler.getLanguage())}
+                        <Text style={unitStyle}>{' kWh'}</Text>
+                    </Text>
+                </SummaryTotalRow>
             </View>
 
             <SummaryChoiceSheet
@@ -154,15 +162,10 @@ const styles = StyleSheet.create({
         fontSize: 14,
     },
     totals: {
-        gap: 6,
-        paddingLeft: 5,
+        paddingHorizontal: 5,
     },
-    totalRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    totalText: {
-        fontSize: 12,
+    totalSeparator: {
+        height: 1,
     },
 });
 
