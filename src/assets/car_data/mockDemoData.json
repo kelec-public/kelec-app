@@ -15,7 +15,7 @@
       },
       "cockpit": {
         "fuelQuantity": 0.0,
-        "totalMileage": 77596.2
+        "totalMileage": 79608.2
       },
       "map": {
         "lastUpdateTime": "2024-04-15T08:33:26.676Z",
@@ -5802,6 +5802,166 @@
           "chargeEnergyRecovered": 34.95,
           "chargeEndStatus": "ok",
           "mileageAtStart": "77553"
+        },
+        {
+          "chargeStartDate": "2026-12-01T18:30:14Z",
+          "chargeEndDate": "2026-12-01T23:03:51Z",
+          "chargeDuration": 273,
+          "chargeStartBatteryLevel": 22,
+          "chargeEndBatteryLevel": 80,
+          "chargeEnergyRecovered": 31.9,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "77663"
+        },
+        {
+          "chargeStartDate": "2026-12-03T19:05:41Z",
+          "chargeEndDate": "2026-12-03T22:57:18Z",
+          "chargeDuration": 231,
+          "chargeStartBatteryLevel": 31,
+          "chargeEndBatteryLevel": 80,
+          "chargeEnergyRecovered": 26.95,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "77781"
+        },
+        {
+          "chargeStartDate": "2026-12-05T10:12:08Z",
+          "chargeEndDate": "2026-12-05T10:49:45Z",
+          "chargeDuration": 37,
+          "chargeStartBatteryLevel": 18,
+          "chargeEndBatteryLevel": 72,
+          "chargeEnergyRecovered": 29.7,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "77930"
+        },
+        {
+          "chargeStartDate": "2026-12-06T20:40:55Z",
+          "chargeEndDate": "2026-12-07T00:37:32Z",
+          "chargeDuration": 236,
+          "chargeStartBatteryLevel": 40,
+          "chargeEndBatteryLevel": 90,
+          "chargeEnergyRecovered": 27.5,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "78007"
+        },
+        {
+          "chargeStartDate": "2026-12-08T21:15:27Z",
+          "chargeEndDate": "2026-12-09T01:26:04Z",
+          "chargeDuration": 250,
+          "chargeStartBatteryLevel": 27,
+          "chargeEndBatteryLevel": 80,
+          "chargeEnergyRecovered": 29.15,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "78158"
+        },
+        {
+          "chargeStartDate": "2026-12-09T07:00:03Z",
+          "chargeEndDate": "2026-12-09T08:34:40Z",
+          "chargeDuration": 94,
+          "chargeStartBatteryLevel": 80,
+          "chargeEndBatteryLevel": 100,
+          "chargeEnergyRecovered": 11.0,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "78158"
+        },
+        {
+          "chargeStartDate": "2026-12-11T19:50:36Z",
+          "chargeEndDate": "2026-12-11T23:47:13Z",
+          "chargeDuration": 236,
+          "chargeStartBatteryLevel": 35,
+          "chargeEndBatteryLevel": 85,
+          "chargeEnergyRecovered": 27.5,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "78314"
+        },
+        {
+          "chargeStartDate": "2026-12-13T14:30:19Z",
+          "chargeEndDate": "2026-12-13T15:13:56Z",
+          "chargeDuration": 43,
+          "chargeStartBatteryLevel": 12,
+          "chargeEndBatteryLevel": 80,
+          "chargeEnergyRecovered": 37.4,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "78489"
+        },
+        {
+          "chargeStartDate": "2026-12-15T20:10:44Z",
+          "chargeEndDate": "2026-12-15T23:53:21Z",
+          "chargeDuration": 222,
+          "chargeStartBatteryLevel": 33,
+          "chargeEndBatteryLevel": 80,
+          "chargeEnergyRecovered": 25.85,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "78602"
+        },
+        {
+          "chargeStartDate": "2026-12-18T18:45:02Z",
+          "chargeEndDate": "2026-12-19T00:10:39Z",
+          "chargeDuration": 325,
+          "chargeStartBatteryLevel": 21,
+          "chargeEndBatteryLevel": 90,
+          "chargeEnergyRecovered": 37.95,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "78744"
+        },
+        {
+          "chargeStartDate": "2026-12-20T09:40:51Z",
+          "chargeEndDate": "2026-12-20T10:20:28Z",
+          "chargeDuration": 39,
+          "chargeStartBatteryLevel": 25,
+          "chargeEndBatteryLevel": 78,
+          "chargeEnergyRecovered": 29.15,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "78900"
+        },
+        {
+          "chargeStartDate": "2026-12-22T20:30:30Z",
+          "chargeEndDate": "2026-12-23T00:27:07Z",
+          "chargeDuration": 236,
+          "chargeStartBatteryLevel": 30,
+          "chargeEndBatteryLevel": 80,
+          "chargeEnergyRecovered": 27.5,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "79015"
+        },
+        {
+          "chargeStartDate": "2026-12-24T17:15:12Z",
+          "chargeEndDate": "2026-12-24T21:48:49Z",
+          "chargeDuration": 273,
+          "chargeStartBatteryLevel": 42,
+          "chargeEndBatteryLevel": 100,
+          "chargeEnergyRecovered": 31.9,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "79106"
+        },
+        {
+          "chargeStartDate": "2026-12-27T21:05:48Z",
+          "chargeEndDate": "2026-12-28T01:54:25Z",
+          "chargeDuration": 288,
+          "chargeStartBatteryLevel": 19,
+          "chargeEndBatteryLevel": 80,
+          "chargeEnergyRecovered": 33.55,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "79300"
+        },
+        {
+          "chargeStartDate": "2026-12-29T19:30:25Z",
+          "chargeEndDate": "2026-12-29T23:22:02Z",
+          "chargeDuration": 231,
+          "chargeStartBatteryLevel": 36,
+          "chargeEndBatteryLevel": 85,
+          "chargeEnergyRecovered": 26.95,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "79406"
+        },
+        {
+          "chargeStartDate": "2026-12-31T15:00:09Z",
+          "chargeEndDate": "2026-12-31T15:36:46Z",
+          "chargeDuration": 36,
+          "chargeStartBatteryLevel": 20,
+          "chargeEndBatteryLevel": 75,
+          "chargeEnergyRecovered": 30.25,
+          "chargeEndStatus": "ok",
+          "mileageAtStart": "79562"
         }
       ]
     },

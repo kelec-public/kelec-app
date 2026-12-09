@@ -1,9 +1,11 @@
 import Charge from "../models/Charge";
-import { ChargeMonth, ChargeMonthDay } from "../models/ChargeMonth";
-import { Filter } from "../models/Filter";
+import { ChargeMonth, ChargeMonthDay, ChargeMonthWeek } from "../models/ChargeMonth";
+import { Filter, isAfterMergeFilter } from "../models/Filter";
 import { applyFilters } from "./chargesFilters";
 
-const monthKey = (date: Date): string => date.getMonth() + "-" + date.getFullYear();
+/** Clé d'un mois (`ChargeMonth.monthYear`) : "<mois 0-11>-<année>". */
+export const monthKey = (date: Date): string => date.getMonth() + "-" + date.getFullYear();
+export const monthKeyOf = (monthNumber: number, year: number): string => monthKey(new Date(year, monthNumber, 1));
 
 export const sortByStartDate = (charges: Charge[], sortDesc: boolean): Charge[] =>
     [...charges].sort((a, b) => sortDesc
@@ -72,20 +74,26 @@ type SelectOptions = {
 /**
  * Charges telles que l'écran les affiche : filtrées, fusionnées si demandé, puis triées.
  * La fusion se fait toujours sur une liste triée par date croissante, quel que soit l'ordre reçu.
+ * Les filtres portent sur les charges d'origine, sauf « fusionnées uniquement », appliqué après la fusion.
  */
 export const selectCharges = (
     charges: Charge[],
     filters: Filter[],
     { merge, sortDesc = true, dcThresholdKw }: SelectOptions,
 ): Charge[] => {
-    let selected = applyFilters(filters, charges, dcThresholdKw);
+    let selected = applyFilters(filters.filter(filter => !isAfterMergeFilter(filter)), charges, dcThresholdKw);
     if (merge) selected = mergeCharges(sortByStartDate(selected, false));
+    selected = applyFilters(filters.filter(isAfterMergeFilter), selected, dcThresholdKw);
     return sortByStartDate(selected, sortDesc);
 };
 
 /** Nombre de mois distincts contenant au moins une charge après filtrage (et fusion si demandée). */
 export const countMonths = (charges: Charge[], filters: Filter[], merge: boolean, dcThresholdKw?: number): number =>
     new Set(selectCharges(charges, filters, { merge, dcThresholdKw }).map(charge => monthKey(charge.getStartDate()))).size;
+
+/** Clés des mois des charges, dans l'ordre des charges (déjà triées) : position de chaque mois dans la liste paginée. */
+export const getMonthKeys = (charges: Charge[]): string[] =>
+    [...new Set(charges.map(charge => monthKey(charge.getStartDate())))];
 
 type BuildOptions = SelectOptions & {
     monthLimit?: number; // nombre de mois à construire (pagination)
@@ -134,7 +142,7 @@ export const buildChargeMonths = (
     return months;
 };
 
-/** Un élément par jour du mois, pour le mini-graphique d'en-tête. `dcThresholdKw` : voir `Charge.dcThresholdKw`. */
+/** Un élément par jour du mois (calendrier, barres par jour). Une charge compte pour le jour où elle commence. `dcThresholdKw` : voir `Charge.dcThresholdKw`. */
 export const getMonthDays = (
     month: ChargeMonth,
     now: Date = new Date(),
@@ -150,6 +158,23 @@ export const getMonthDays = (
             hasCharge: chargesOfDay.length > 0,
             hasDCCharge: chargesOfDay.some(charge => charge.isDCCharge(dcThresholdKw)),
             isFuture: new Date(month.year, month.monthNumber, day).getTime() > now.getTime(),
+            isToday: now.getFullYear() === month.year && now.getMonth() === month.monthNumber && now.getDate() === day,
         };
     });
 };
+
+/** Jours du mois rangés par semaine, du lundi au dimanche (cases vides avant le 1er et après le dernier jour). */
+export const getCalendarWeeks = (month: ChargeMonth, days: ChargeMonthDay[]): ChargeMonthWeek[] => {
+    // getDay : 0 = dimanche ; décalage du 1er par rapport au lundi
+    const offset = (new Date(month.year, month.monthNumber, 1).getDay() + 6) % 7;
+    const cells: (ChargeMonthDay | null)[] = [...Array(offset).fill(null), ...days];
+    while (cells.length % 7 !== 0) cells.push(null);
+
+    const weeks: ChargeMonthWeek[] = [];
+    for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+    return weeks;
+};
+
+/** Charges du mois qui commencent le jour donné (jour sélectionné dans le calendrier). */
+export const getChargesOfDay = (month: ChargeMonth, day: number): Charge[] =>
+    month.charges.filter(charge => charge.getStartDate().getDate() === day);

@@ -1,21 +1,28 @@
-import { ActivityIndicator, FlatList, Modal, View, useColorScheme } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, View, useColorScheme } from "react-native";
 import commonStyles from "../../../lib/graphics/commonStyle";
 import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
-import { useContext, useEffect, useMemo } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import ChargesFiltersContext from "../controllers/ChargesFiltersContext";
 import { useChargesHistoryController } from "../controllers/useChargesHistoryController";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
-import ChargeMonthSection from "./ChargeMonthSection";
+import ChargeMonthSection from "./month/ChargeMonthSection";
 import ChargesOptionsSheet from "./ChargesOptionsSheet";
 import ActiveFiltersRow from "./ActiveFiltersRow";
-import ChargesFiltersView from "./filters/ChargesFiltersView";
+import ChargesFiltersSheet from "./filters/ChargesFiltersSheet";
 import PageHeader from "../../kelec-model/view/PageHeader";
 import { useTariffSettings } from "../../kelec-charge-cost";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
 import { useChargeCosts } from "../controllers/useChargeCosts";
 import SetTariffBanner from "./SetTariffBanner";
+import ChargesYearSummaryCard from "./summary/ChargesYearSummaryCard";
+import { useChargesYearSummary } from "../controllers/useChargesYearSummary";
+import { useScrollToMonth } from "../controllers/useScrollToMonth";
+import { CHARGES_HISTORY_FEEDBACK, FeedbackPrompt } from "../../kelec-feedback";
+import { monthKeyOf } from "../services/chargeMonths";
+import { ChargeMonth } from "../models/ChargeMonth";
+import { ALL_YEARS } from "../models/ChargesYearSummary";
 import Charge from "../models/Charge";
 
 type Props = {
@@ -47,7 +54,11 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
     const costs = useChargeCosts(tariffSettings, costOverrides, editCost);
 
     const controller = useChargesHistoryController(history, costs, dcThresholdKw);
+    const yearSummary = useChargesYearSummary(controller.selectedCharges);
     const { months } = controller;
+
+    const listRef = useRef<FlatList<ChargeMonth>>(null);
+    const onScrollToIndexFailed = useScrollToMonth(listRef, months, controller.focusRequest);
 
     // L'import n'est proposé que si l'écran parent sait l'ouvrir et que la source sait enregistrer.
     const openImport = onImport && importCharges
@@ -85,16 +96,14 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
                         onImport={openImport}
                         onOpenTariffs={openTariffs}
                     />
-                    <Modal
-                        animationType="slide"
-                        transparent={true}
+                    {/* question sur le nouvel historique, à partir de la 10e ouverture */}
+                    <FeedbackPrompt form={CHARGES_HISTORY_FEEDBACK} />
+                    <ChargesFiltersSheet
                         visible={controller.isFiltersOpen}
-                        onRequestClose={controller.closeFilters}
-                    >
-                        <SafeAreaProvider>
-                            <ChargesFiltersView onConfirm={controller.closeFilters} />
-                        </SafeAreaProvider>
-                    </Modal>
+                        onClose={controller.closeFilters}
+                        appliedFilters={controller.filtersController.filters}
+                        onApply={controller.confirmFilters}
+                    />
                     <View>
                         <PageHeader
                             title={languageHandler.getTranslation("chargeHistory")}
@@ -105,13 +114,30 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
                         <View style={commonStyles.navSeparator}></View>
                     </View>
                     <FlatList
+                        ref={listRef}
                         data={months}
+                        onScrollToIndexFailed={onScrollToIndexFailed}
                         // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
                         contentInsetAdjustmentBehavior="automatic"
                         keyExtractor={(item) => item.monthYear}
-                        ListHeaderComponent={shouldSuggestTariff ? <SetTariffBanner onPress={openTariffs} /> : undefined}
+                        contentContainerStyle={styles.listContent}
+                        ListHeaderComponent={(
+                            <>
+                                {controller.selectedCharges.length > 0 && <ChargesYearSummaryCard
+                                        summary={yearSummary}
+                                        onPressMonth={monthNumber => {
+                                            if (yearSummary.period !== ALL_YEARS) controller.focusMonth(monthKeyOf(monthNumber, yearSummary.period));
+                                        }}
+                                    />}
+                                {shouldSuggestTariff && <SetTariffBanner onPress={openTariffs} />}
+                            </>
+                        )}
                         renderItem={({ item: month }) => (
-                            <ChargeMonthSection month={month} isFirst={month.monthYear === months[0].monthYear} />
+                            <ChargeMonthSection
+                                month={month}
+                                expanded={controller.expandedMonths.has(month.monthYear)}
+                                onToggle={controller.toggleMonth}
+                            />
                         )}
                         onEndReached={controller.loadMoreMonths}
                         onEndReachedThreshold={0.5}
@@ -122,5 +148,11 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
         </SafeAreaView>
     )
 }
+
+const styles = StyleSheet.create({
+    listContent: {
+        paddingTop: 15,
+    },
+});
 
 export default ChargesHistoryView;

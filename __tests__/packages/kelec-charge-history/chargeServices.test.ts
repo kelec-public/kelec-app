@@ -1,7 +1,7 @@
 import Charge from "../../../src/packages/kelec-charge-history/models/Charge";
 import { Filter, FilterName, FilterUnit } from "../../../src/packages/kelec-charge-history/models/Filter";
 import { applyFilters, formatFilterLabel, removeFilter, upsertFilter } from "../../../src/packages/kelec-charge-history/services/chargesFilters";
-import { buildChargeMonths, countMonths, getMonthDays, mergeCharges, selectCharges } from "../../../src/packages/kelec-charge-history/services/chargeMonths";
+import { buildChargeMonths, countMonths, getCalendarWeeks, getChargesOfDay, getMonthDays, mergeCharges, selectCharges } from "../../../src/packages/kelec-charge-history/services/chargeMonths";
 import { toRows } from "../../../src/packages/kelec-charge-history/services/chargesExport";
 
 // start, end, durée (min), % début, % fin, kWh
@@ -60,6 +60,13 @@ describe('chargesFilters', () => {
         expect(applyFilters([onlyDc], charges, Charge.dcThresholdKw(7.4))).toEqual(charges);
         expect(selectCharges(charges, [onlyDc], { merge: false, sortDesc: false, dcThresholdKw: Charge.dcThresholdKw(11) }))
             .toEqual([jan15, mar3]);
+    });
+
+    test('le filtre AC uniquement garde les charges sous le seuil DC de la voiture', () => {
+        const onlyAc: Filter = { displayName: 'showOnlyAcCharges', filterName: FilterName.ONLY_AC, filterType: { isActive: true } };
+        expect(applyFilters([onlyAc], charges, Charge.dcThresholdKw(7.4))).toEqual([]);
+        expect(selectCharges(charges, [onlyAc], { merge: false, sortDesc: false, dcThresholdKw: Charge.dcThresholdKw(11) }))
+            .toEqual(charges.filter(charge => ![jan15, mar3].includes(charge)));
     });
 
     test('le filtre date inclut les journées entières, quelle que soit l\'heure sélectionnée', () => {
@@ -129,6 +136,18 @@ describe('chargeMonths', () => {
         expect(asc).toEqual([jan1, jan1Evening, feb2]);
     });
 
+    test('le filtre fusionnées uniquement s\'applique après la fusion, les autres avant', () => {
+        const onlyMerged: Filter = { displayName: 'showOnlyMergedCharges', filterName: FilterName.ONLY_MERGED, filterType: { isActive: true } };
+        const merged = selectCharges([jan1, jan1Evening, feb2], [onlyMerged], { merge: true });
+        expect(merged).toHaveLength(1);
+        expect(merged[0].getSubCharges()).toEqual([jan1, jan1Evening]);
+        // sans la préférence de fusion, aucune charge n'est fusionnée
+        expect(selectCharges([jan1, jan1Evening, feb2], [onlyMerged], { merge: false })).toEqual([]);
+        // un filtre qui écarte jan1Evening (25 kW) avant la fusion : jan1 reste seule, donc non fusionnée
+        expect(selectCharges([jan1, jan1Evening, feb2], [onlyMerged, powerFilter(0, 20)], { merge: true })).toEqual([]);
+        expect(countMonths([jan1, jan1Evening, feb2], [onlyMerged], true)).toBe(1);
+    });
+
     test('mergeCharges fusionne les charges qui se suivent', () => {
         const merged = mergeCharges([jan1, jan1Evening, feb2]);
         expect(merged).toHaveLength(2);
@@ -161,15 +180,41 @@ describe('chargeMonths', () => {
         expect(mergeCharges([jan1, v2g])).toHaveLength(2);
     });
 
-    test('getMonthDays marque les jours chargés, DC et futurs', () => {
+    test('getMonthDays marque les jours chargés, DC, futurs et aujourd\'hui', () => {
         const [january] = buildChargeMonths(charges, [], { merge: false, sortDesc: false, monthLimit: 1 });
         const days = getMonthDays(january, new Date('2024-01-20T12:00:00'));
 
         expect(days).toHaveLength(31);
-        expect(days[0]).toEqual({ day: 1, hasCharge: true, hasDCCharge: false, isFuture: false });
-        expect(days[14]).toEqual({ day: 15, hasCharge: true, hasDCCharge: true, isFuture: false });
+        expect(days[0]).toEqual({ day: 1, hasCharge: true, hasDCCharge: false, isFuture: false, isToday: false });
+        expect(days[14]).toEqual({ day: 15, hasCharge: true, hasDCCharge: true, isFuture: false, isToday: false });
         expect(days[1].hasCharge).toBe(false);
+        expect(days[19].isToday).toBe(true);
+        expect(days.filter(day => day.isToday)).toHaveLength(1);
         expect(days[20].isFuture).toBe(true);
+        // un autre mois : aucun jour n'est aujourd'hui
+        expect(getMonthDays(january, new Date('2024-02-20T12:00:00')).some(day => day.isToday)).toBe(false);
+    });
+
+    test('getCalendarWeeks range les jours du lundi au dimanche', () => {
+        const [january] = buildChargeMonths(charges, [], { merge: false, sortDesc: false, monthLimit: 1 });
+        // janvier 2024 commence un lundi : pas de case vide avant le 1er
+        const weeks = getCalendarWeeks(january, getMonthDays(january));
+        expect(weeks).toHaveLength(5);
+        expect(weeks.every(week => week.length === 7)).toBe(true);
+        expect(weeks[0][0]?.day).toBe(1);
+        expect(weeks[4].map(day => day?.day ?? null)).toEqual([29, 30, 31, null, null, null, null]);
+
+        // mars 2024 commence un vendredi : 4 cases vides avant le 1er
+        const [, , march] = buildChargeMonths(charges, [], { merge: false, sortDesc: false, monthLimit: 3 });
+        const marchWeeks = getCalendarWeeks(march, getMonthDays(march));
+        expect(marchWeeks[0].map(day => day?.day ?? null)).toEqual([null, null, null, null, 1, 2, 3]);
+        expect(marchWeeks.flat().filter(day => day !== null)).toHaveLength(31);
+    });
+
+    test('getChargesOfDay garde les charges qui commencent ce jour-là', () => {
+        const [january] = buildChargeMonths(charges, [], { merge: false, sortDesc: false, monthLimit: 1 });
+        expect(getChargesOfDay(january, 15)).toEqual([jan15]);
+        expect(getChargesOfDay(january, 2)).toEqual([]);
     });
 });
 

@@ -1,5 +1,5 @@
 import Charge from "../models/Charge";
-import { Filter, FILTER_NO_MAX, FILTER_NO_MIN, FilterDate, FilterName, FilterNumerical, FilterSwitch } from "../models/Filter";
+import { Filter, FILTER_NO_MAX, FILTER_NO_MIN, FilterDate, FilterName, FilterNumerical, FilterSwitch, isSwitchFilter } from "../models/Filter";
 
 /* ------------------------------- APPLICATION ------------------------------ */
 
@@ -27,12 +27,17 @@ const matchesFilter = (charge: Charge, filter: Filter, dcThresholdKw: number): b
         }
         case FilterName.ONLY_DC:
             return charge.isDCCharge(dcThresholdKw);
+        case FilterName.ONLY_AC:
+            return !charge.isDCCharge(dcThresholdKw);
+        case FilterName.ONLY_MERGED:
+            // à appliquer après la fusion (voir `selectCharges`)
+            return charge.getIsAMergeCharge();
         default:
             return true;
     }
 };
 
-/** `dcThresholdKw` : seuil DC de la voiture (voir `Charge.dcThresholdKw`), pour le filtre « DC uniquement ». */
+/** `dcThresholdKw` : seuil DC de la voiture (voir `Charge.dcThresholdKw`), pour les filtres « DC uniquement » et « AC uniquement ». */
 export const applyFilters = (filters: Filter[], charges: Charge[], dcThresholdKw: number = Charge.DC_THRESHOLD_KW): Charge[] =>
     charges.filter(charge => filters.every(filter => matchesFilter(charge, filter, dcThresholdKw)));
 
@@ -73,7 +78,7 @@ export const getSwitchFilterValue = (filterName: FilterName, filters: Filter[]):
 
 /* ------------------------------- AFFICHAGE -------------------------------- */
 
-const formatFilterDate = (date: Date | undefined): string | undefined =>
+export const formatFilterDate = (date: Date | undefined): string | undefined =>
     date?.toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 export const getFilterMin = (filter: Filter): number | string => {
@@ -97,8 +102,8 @@ export const getFilterUnit = (filter: Filter): string => {
 
 /** Libellé d'un filtre actif, ex. "10kW < Puissance moyenne < 50kW". */
 export const formatFilterLabel = (filter: Filter, translate: (key: string) => string): string => {
-    if (filter.filterName === FilterName.ONLY_DC) {
-        return translate("showOnlyDcCharges");
+    if (isSwitchFilter(filter)) {
+        return translate(filter.displayName);
     }
 
     let label = "";

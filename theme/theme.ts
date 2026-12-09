@@ -28,6 +28,12 @@ declare global {
                 secondaryContainer: string;
                 onSecondaryContainer: string;
                 powerGreen: string;
+                // niveaux de batterie (Figma) : niveau de départ, énergie ajoutée, session V2G
+                chargeStart: string;
+                chargeAdded: string;
+                /** Fin du dégradé des barres du bilan annuel (début : chargeAdded). */
+                chargeAddedEnd: string;
+                chargeV2G: string;
             };
             sysBar: {
                 status: StatusBarStyle;
@@ -114,6 +120,10 @@ const KLightTheme = {
         secondaryContainer: Palette.gray_950, //getGrayWhiteBackgroundColour
         onSecondaryContainer: Palette.black,
         powerGreen: Palette.green_600, // rgb(39,205,65)
+        chargeStart: Palette.blue_400,
+        chargeAdded: Palette.green_400,
+        chargeAddedEnd: Palette.green_500,
+        chargeV2G: Palette.orange_400,
     },
     sysBar: {
         status: 'dark-content' as StatusBarStyle,
@@ -138,6 +148,10 @@ const KDarkTheme = {
         secondaryContainer: Palette.gray_200, // getGrayWhiteBackgroundColour
         onSecondaryContainer: Palette.white,
         powerGreen: Palette.green_600, // rgb(39,205,65)
+        chargeStart: Palette.blue_400,
+        chargeAdded: Palette.green_400,
+        chargeAddedEnd: Palette.green_500,
+        chargeV2G: Palette.orange_400,
     },
     sysBar: {
         status: 'light-content' as StatusBarStyle,

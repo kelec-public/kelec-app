@@ -33,7 +33,8 @@ jest.mock('./src/lib/clients/kelec-api/kelecApiHandler', () => ({
     __esModule: true,
     default: jest.fn().mockImplementation(() => {
         return {
-            getMessage: jest.fn().mockResolvedValue(null)
+            getMessage: jest.fn().mockResolvedValue(null),
+            submitFormResponse: jest.fn().mockResolvedValue(undefined),
         }
     })
 }));

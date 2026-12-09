@@ -14,7 +14,7 @@ une vraie voiture.
 
 | VIN | Nom | Ce qu'elle montre |
 |---|---|---|
-| `VF1AA` | Demo car | En charge (AC) : barre verte, puissance, temps restant, heure de fin, limite de charge. Historique de 578 charges (avril 2024 – novembre 2026), dont des charges rapides DC, des charges à fusionner et une en erreur ; kilométrage exact à chaque charge. |
+| `VF1AA` | Demo car | En charge (AC) : barre verte, puissance, temps restant, heure de fin, limite de charge. Historique de 594 charges (avril 2024 – décembre 2026), dont des charges rapides DC, des charges à fusionner et une en erreur ; kilométrage exact à chaque charge. Décembre 2026 est rempli en entier, pour montrer le calendrier du mois en cours. |
 | `VF1AA2` | Demo V2G | En V2G : statut et barre orange. Historique avec 3 charges et 4 sessions V2G (énergie chargée / renvoyée au réseau). |
 | `VF1AA3` | Demo PHEV | Hybride rechargeable : carburant (28 l), autonomie thermique et totale. Branchée, charge programmée chaque soir (« Prochaine charge »). Déverrouillée dans les widgets iOS et le raccourci Siri. |
 

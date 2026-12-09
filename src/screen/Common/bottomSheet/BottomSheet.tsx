@@ -1,9 +1,10 @@
-import { Modal, StyleSheet, useColorScheme, View } from "react-native";
+import { KeyboardAvoidingView, Modal, StyleSheet, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import commonStyles from "../../../lib/graphics/commonStyle";
 import { getGrayBackgroundColour } from "../../../lib/graphics/utils";
 import Text from "../CustomText";
 import GlassButton from "../../../packages/kelec-model/view/GlassButton";
+import { getKeyboardAvoidingView } from "../../../lib/storage/sharedPlatformsData";
 
 type Props = {
     title: string;
@@ -11,10 +12,12 @@ type Props = {
     visible: boolean;
     onClose: () => void;
     children: React.ReactNode;
+    /** La feuille remonte au-dessus du clavier (feuille avec des champs de saisie). */
+    avoidKeyboard?: boolean;
 }
 
 const BottomSheet = (props: Props) => {
-    const { title, children, visible, onClose, testID } = props;
+    const { title, children, visible, onClose, testID, avoidKeyboard } = props;
 
     const isDarkMode = useColorScheme() === 'dark';
 
@@ -27,33 +30,40 @@ const BottomSheet = (props: Props) => {
             testID={testID}
         >
             <SafeAreaProvider>
-                <View style={[commonStyles.flex, commonStyles.flexEnd]}>
-                    <SafeAreaView
-                        style={
-                            [
-                                {
-                                    backgroundColor: getGrayBackgroundColour(isDarkMode),
-                                },
-                                styles.mainView,
-                            ]}
-                        // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
-                        edges={['bottom', 'left', 'right']}
-                    >
-                        <View style={styles.mainViewContent}>
-                            <View style={[commonStyles.rowFlex, { justifyContent: 'space-between', alignItems: 'center' }]}>
-                                <Text style={[commonStyles.bottomSheetTitle, styles.title]}>{title}</Text>
-                                <GlassButton
-                                    testID={testID + "CloseButton"}
-                                    icon="close"
-                                    iconSize={30}
-                                    onPress={onClose}
-                                    glassStyle={styles.glassCloseButton}
-                                />
+                <KeyboardAvoidingView
+                    style={[commonStyles.flex, commonStyles.flexEnd]}
+                    behavior={getKeyboardAvoidingView()}
+                    enabled={avoidKeyboard === true}
+                >
+                    {/* haut : la feuille ne monte pas sous la barre d'état ni l'encoche (elle rétrécit, son contenu défile) */}
+                    <SafeAreaView edges={['top']} style={[commonStyles.flex, commonStyles.flexEnd]}>
+                        <SafeAreaView
+                            style={
+                                [
+                                    {
+                                        backgroundColor: getGrayBackgroundColour(isDarkMode),
+                                    },
+                                    styles.mainView,
+                                ]}
+                            // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
+                            edges={['bottom', 'left', 'right']}
+                        >
+                            <View style={styles.mainViewContent}>
+                                <View style={[commonStyles.rowFlex, { justifyContent: 'space-between', alignItems: 'center' }]}>
+                                    <Text style={[commonStyles.bottomSheetTitle, styles.title]}>{title}</Text>
+                                    <GlassButton
+                                        testID={testID + "CloseButton"}
+                                        icon="close"
+                                        iconSize={30}
+                                        onPress={onClose}
+                                        glassStyle={styles.glassCloseButton}
+                                    />
+                                </View>
+                                {children}
                             </View>
-                            {children}
-                        </View>
+                        </SafeAreaView>
                     </SafeAreaView>
-                </View>
+                </KeyboardAvoidingView>
             </SafeAreaProvider>
         </Modal>
     )
@@ -72,6 +82,8 @@ const styles = StyleSheet.create({
         borderTopLeftRadius: 20,
         borderTopRightRadius: 20,
         marginTop: 10,
+        // rétrécit (contenu défilant) au lieu de dépasser de l'écran
+        flexShrink: 1,
     },
     // le titre passe à la ligne au lieu de pousser le bouton fermer hors de l'écran
     title: {
@@ -85,6 +97,7 @@ const styles = StyleSheet.create({
     mainViewContent: {
         paddingHorizontal: 15,
         paddingTop: 15,
+        flexShrink: 1,
     },
 })
 

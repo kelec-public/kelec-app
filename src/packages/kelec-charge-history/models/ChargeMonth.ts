@@ -10,10 +10,14 @@ export type ChargeMonth = {
     totalEnergyRecovered: number;
 };
 
-/** Un jour du mini-graphique d'un mois. */
+/** Un jour d'un mois (calendrier et barres par jour). */
 export type ChargeMonthDay = {
     day: number; // 1-31
     hasCharge: boolean;
     hasDCCharge: boolean;
     isFuture: boolean;
+    isToday: boolean;
 };
+
+/** Une semaine du calendrier, du lundi au dimanche ; `null` : jour d'un autre mois. */
+export type ChargeMonthWeek = (ChargeMonthDay | null)[];
