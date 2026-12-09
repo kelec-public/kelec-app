@@ -39,7 +39,7 @@ function Dialog({ visible, icon, title, onClose, closeTestID, children, actions 
                     >
                         <View style={styles.header}>
                             <Icon name={icon} size={16} color={colour} />
-                            <Text style={[styles.title, { color: colour }]} numberOfLines={1}>{title}</Text>
+                            <Text style={[styles.title, { color: colour }]}>{title}</Text>
                             <TouchableOpacity testID={closeTestID} onPress={onClose} hitSlop={10}>
                                 <Icon name="close" size={28} color={colour} />
                             </TouchableOpacity>
