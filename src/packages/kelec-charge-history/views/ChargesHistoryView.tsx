@@ -16,6 +16,8 @@ import { useTariffSettings } from "../../kelec-charge-cost";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
 import { useChargeCosts } from "../controllers/useChargeCosts";
 import SetTariffBanner from "./SetTariffBanner";
+import ChargesYearSummaryCard from "./summary/ChargesYearSummaryCard";
+import { useChargesYearSummary } from "../controllers/useChargesYearSummary";
 import Charge from "../models/Charge";
 
 type Props = {
@@ -47,6 +49,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
     const costs = useChargeCosts(tariffSettings, costOverrides, editCost);
 
     const controller = useChargesHistoryController(history, costs, dcThresholdKw);
+    const yearSummary = useChargesYearSummary(controller.selectedCharges);
     const { months } = controller;
 
     // L'import n'est proposé que si l'écran parent sait l'ouvrir et que la source sait enregistrer.
@@ -106,7 +109,12 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
                         contentInsetAdjustmentBehavior="automatic"
                         keyExtractor={(item) => item.monthYear}
                         contentContainerStyle={styles.listContent}
-                        ListHeaderComponent={shouldSuggestTariff ? <SetTariffBanner onPress={openTariffs} /> : undefined}
+                        ListHeaderComponent={(
+                            <>
+                                {controller.selectedCharges.length > 0 && <ChargesYearSummaryCard summary={yearSummary} />}
+                                {shouldSuggestTariff && <SetTariffBanner onPress={openTariffs} />}
+                            </>
+                        )}
                         renderItem={({ item: month }) => (
                             <ChargeMonthSection month={month} isFirst={month.monthYear === months[0].monthYear} />
                         )}

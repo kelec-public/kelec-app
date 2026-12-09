@@ -14,6 +14,8 @@ export const useHistoryColours = () => {
         /** Fond des boutons « Vue calendrier » / « Vue liste », et du bouton choisi. */
         segment: isDarkMode ? NEUTRAL_400 : NEUTRAL_50,
         segmentSelected: isDarkMode ? NEUTRAL_300 : NEUTRAL_50,
+        /** Lignes horizontales du graphique du bilan annuel. */
+        grid: isDarkMode ? NEUTRAL_400 : NEUTRAL_50,
         /** Numéro du jour courant dans le calendrier. */
         today: RED_COLOUR,
     };

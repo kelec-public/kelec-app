@@ -38,6 +38,12 @@ export function useChargesHistoryController(history: ChargesHistory, costs: Char
         [history, filters, sortDesc, displayedMonths, appPreferences.mergeCharges, dcThresholdKw],
     );
 
+    // toutes les charges affichées (sans pagination) : bilan annuel
+    const selectedCharges = useMemo(
+        () => selectCharges(history.getCharges(), filters, { merge: appPreferences.mergeCharges, dcThresholdKw }),
+        [history, filters, appPreferences.mergeCharges, dcThresholdKw],
+    );
+
     const hasMoreMonths = useMemo(
         () => displayedMonths < countMonths(history.getCharges(), filters, appPreferences.mergeCharges, dcThresholdKw),
         [history, filters, displayedMonths, appPreferences.mergeCharges, dcThresholdKw],
@@ -108,6 +114,7 @@ export function useChargesHistoryController(history: ChargesHistory, costs: Char
 
     return {
         months,
+        selectedCharges,
         hasMoreMonths,
         sortDesc,
         filtersController,

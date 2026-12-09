@@ -1,0 +1,167 @@
+import { Pressable, StyleSheet, View, useColorScheme } from "react-native";
+import { useContext, useState } from "react";
+import { useTheme } from '@react-navigation/native';
+import Icon from 'react-native-vector-icons/MaterialIcons';
+import Text from "../../../../screen/Common/CustomText";
+import MainContext from "../../../../lib/Contexts/MainContext";
+import { formatNumberWithLeadingZero } from "../../../../lib/graphics/utils";
+import { NEUTRAL_500, NEUTRAL_ZERO, WHITE_COLOUR } from "../../../kelec-model/lib/colours";
+import { fontFamilyLight, fontWeightLight } from "../../../kelec-model/lib/fonts";
+import { CHARGES_SUMMARY_METRICS, ChargesSummaryMetric } from "../../models/ChargesYearSummary";
+import { useChargesYearSummary } from "../../controllers/useChargesYearSummary";
+import { useHistoryColours } from "../historyColours";
+import ChargesYearChart from "./ChargesYearChart";
+import SummaryChoiceSheet from "./SummaryChoiceSheet";
+
+/** Clé de traduction du titre de chaque donnée du graphique. */
+const METRIC_KEYS: Record<ChargesSummaryMetric, string> = {
+    count: "summaryChargesCount",
+    energy: "summaryEnergy",
+    time: "summaryTime",
+};
+
+type Props = {
+    readonly summary: ReturnType<typeof useChargesYearSummary>;
+}
+
+/**
+ * Bilan annuel en haut de l'historique : donnée tracée (titre, touché pour la changer), année (liste à droite),
+ * graphique par mois et totaux de l'année. Il porte sur les charges affichées (filtres et fusion compris).
+ */
+function ChargesYearSummaryCard({ summary: controller }: Props): React.JSX.Element {
+    const isDarkMode = useColorScheme() === 'dark';
+    const theme = useTheme();
+    const colours = useHistoryColours();
+    const { languageHandler } = useContext(MainContext);
+    const [openSheet, setOpenSheet] = useState<'metric' | 'year' | null>(null);
+
+    const { summary, metric, years, year } = controller;
+    const valueColour = isDarkMode ? NEUTRAL_ZERO : NEUTRAL_500;
+    const labelStyle = [styles.totalText, { color: colours.text }];
+    const valueStyle = [styles.totalText, { color: valueColour }];
+    const closeSheet = () => setOpenSheet(null);
+
+    return (
+        <View testID="yearSummary" style={styles.container}>
+            <View style={styles.header}>
+                <Pressable testID="summaryMetricButton" onPress={() => setOpenSheet('metric')} style={styles.titleColumn}>
+                    <View style={styles.titleRow}>
+                        <Text style={[styles.title, { color: colours.text }]} testID="summaryMetricTitle">
+                            {languageHandler.getTranslation(METRIC_KEYS[metric])}
+                        </Text>
+                        <Icon name="arrow-forward-ios" size={12} color={colours.text} style={styles.chevronDown} />
+                    </View>
+                    <Text style={[styles.subtitle, { color: colours.text }]}>{languageHandler.getTranslation("monthlySummary")}</Text>
+                </Pressable>
+
+                <Pressable
+                    testID="summaryYearButton"
+                    onPress={() => setOpenSheet('year')}
+                    style={[styles.yearBox, { backgroundColor: WHITE_COLOUR(isDarkMode), borderColor: colours.border }]}
+                >
+                    <Text style={[styles.yearText, { color: valueColour }]} testID="summaryYear">{year}</Text>
+                    <Icon name="arrow-forward-ios" size={14} color={valueColour} style={styles.chevronDown} />
+                </Pressable>
+            </View>
+
+            <ChargesYearChart summary={summary} metric={metric} />
+
+            <View style={styles.totals}>
+                <View style={styles.totalRow}>
+                    <Text style={labelStyle}>{languageHandler.getTranslation("totalChargesCount")}{" : "}</Text>
+                    <Text style={valueStyle} testID="summaryTotalCount">{summary.totalCount}</Text>
+                    <Icon name="bolt" size={10} color={theme.colors.chargeAdded} />
+                </View>
+                <View style={styles.totalRow}>
+                    <Text style={labelStyle}>{languageHandler.getTranslation("totalChargingTime")}{" : "}</Text>
+                    <Text style={valueStyle} testID="summaryTotalTime">
+                        {Math.floor(summary.totalMinutes / 60)}{'h '}{formatNumberWithLeadingZero(summary.totalMinutes % 60)}{'min'}
+                    </Text>
+                </View>
+                <View style={styles.totalRow}>
+                    <Text style={labelStyle}>{languageHandler.getTranslation("totalEnergyCharged")}{" : "}</Text>
+                    <Text style={valueStyle} testID="summaryTotalEnergy">{summary.totalEnergy} kWh</Text>
+                </View>
+            </View>
+
+            <SummaryChoiceSheet
+                title={languageHandler.getTranslation("summaryData")}
+                testID="summaryMetricSheet"
+                visible={openSheet === 'metric'}
+                onClose={closeSheet}
+                choices={CHARGES_SUMMARY_METRICS.map(value => ({ value, label: languageHandler.getTranslation(METRIC_KEYS[value]) }))}
+                selected={metric}
+                onSelect={controller.setMetric}
+            />
+            <SummaryChoiceSheet
+                title={languageHandler.getTranslation("summaryYear")}
+                testID="summaryYearSheet"
+                visible={openSheet === 'year'}
+                onClose={closeSheet}
+                choices={years.map(value => ({ value, label: String(value) }))}
+                selected={year}
+                onSelect={controller.setYear}
+            />
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        marginHorizontal: 16,
+        marginBottom: 20,
+        gap: 14,
+    },
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+    },
+    titleColumn: {
+        flexShrink: 1,
+        paddingLeft: 6,
+    },
+    titleRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    title: {
+        fontSize: 16,
+        fontFamily: fontFamilyLight,
+        fontWeight: fontWeightLight,
+    },
+    subtitle: {
+        fontSize: 10,
+    },
+    // chevron « arrow-forward-ios » tourné vers le bas (liste déroulante)
+    chevronDown: {
+        transform: [{ rotate: '90deg' }],
+    },
+    yearBox: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: 85,
+        height: 27,
+        paddingHorizontal: 9,
+        borderWidth: 1,
+        borderRadius: 5,
+    },
+    yearText: {
+        fontSize: 14,
+    },
+    totals: {
+        gap: 6,
+        paddingLeft: 5,
+    },
+    totalRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    totalText: {
+        fontSize: 12,
+    },
+});
+
+export default ChargesYearSummaryCard;

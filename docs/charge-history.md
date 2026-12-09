@@ -14,6 +14,7 @@ kelec-charge-history/
 │   ├── Charge.ts              Une charge (ou une session V2G), construction depuis le JSON / l'API V2G
 │   ├── ChargesHistory.ts      Toutes les charges d'une voiture + totaux (énergie, durée)
 │   ├── ChargeMonth.ts         Charges regroupées par mois (+ jours du mini-graphique)
+│   ├── ChargesYearSummary.ts  Bilan annuel : totaux par mois et de l'année, donnée tracée, échelle du graphique
 │   ├── ChargeCosts.ts         Coût d'une charge et format du montant (devise des tarifs)
 │   ├── ChargeCostOverrides.ts Prix saisis à la main, retrouvés par le début de la charge (à 5 s près)
 │   └── Filter.ts              Types de filtres et liste des filtres disponibles
@@ -21,6 +22,7 @@ kelec-charge-history/
 │   ├── chargesFilters.ts      Application, édition et libellés des filtres (pur)
 │   ├── chargeMonths.ts        Tri, fusion, regroupement par mois, jours du graphique (pur)
 │   ├── mileageAtStart.ts      Kilométrage au début d'une charge (pur)
+│   ├── chargesYearSummary.ts  Années de l'historique, bilan d'une année, échelle « ronde » du graphique (pur)
 │   ├── chargePeriod.ts        Période d'une charge (« 08:00 - 11:22 (04/07/25) »), au format de l'appareil (pur)
 │   ├── chargesRepository.ts   Persistance locale (BatchedList de kelec-storage)
 │   ├── knownChargeStarts.ts   Débuts de charge déjà vus, pour les doublons (à 5 s près)
@@ -37,6 +39,7 @@ kelec-charge-history/
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
 │   ├── useChargeCostEditor.ts          Page du prix d'une charge : montant saisi, retour au tarif
+│   ├── useChargesYearSummary.ts        Bilan annuel : année (la plus récente par défaut) et donnée tracée
 │   ├── useChargesFiltersDraft.ts       Brouillon de la feuille des filtres : appliqué par « Appliquer », vidé par « Réinitialiser »
 │   └── useNumericalFilterController.ts Champs min / max d'un filtre numérique
 ├── views/
@@ -46,6 +49,10 @@ kelec-charge-history/
 │   ├── SetTariffBanner.tsx      Invitation à définir un tarif (tant qu'il n'y en a pas)
 │   ├── ChargeCostEditView.tsx   Page du prix d'une charge (CHARGE_COST_ROUTE, param chargeStartDate)
 │   ├── ActiveFiltersRow.tsx     Bouton Filtres + pastilles des filtres actifs
+│   ├── summary/                 Bilan annuel, en haut de la liste :
+│   │   ├── ChargesYearSummaryCard.tsx  Donnée tracée (titre) et année (liste), graphique, totaux de l'année
+│   │   ├── ChargesYearChart.tsx     Une barre par mois (dégradé `chargeAdded` → `chargeAddedEnd` ; gris : mois sans charge)
+│   │   └── SummaryChoiceSheet.tsx   Feuille de choix (donnée, année)
 │   ├── month/                   Un mois, dans une carte :
 │   │   ├── ChargeMonthSection.tsx   En-tête, vue calendrier ou barres, liste des charges (filtrée par le jour sélectionné)
 │   │   ├── ChargeMonthHeader.tsx    Mois, nombre de charges + éclair, kWh / durée / coût, chevron ; tout l'en-tête replie le mois
@@ -149,6 +156,10 @@ Pour une charge payée ailleurs qu'à la maison : toucher la carte d'une charge 
     Aujourd'hui est en rouge, les jours futurs grisés.
   - Toucher un jour **avec une charge** le sélectionne (cadre vert ; les jours sans charge ne sont pas sélectionnables) : seule la liste de ses charges est affichée. Toucher un autre jour change la sélection,
     retoucher le même la retire. Aucun jour sélectionné par défaut ; changer de vue retire la sélection.
+- **Bilan annuel** : porte sur toutes les charges affichées (filtres et fusion compris, sans la pagination).
+  Une charge compte pour le mois où elle commence. Donnée tracée au choix : nombre de charges, énergie (kWh) ou durée (heures) ;
+  année au choix parmi celles qui ont des charges (la plus récente par défaut, et si les filtres retirent l'année choisie).
+  L'axe va de 0 à une valeur ronde (pas de 1, 2 ou 5 × 10ⁿ, 7 graduations au plus). Le bilan n'est pas affiché sans charge.
 - **Pagination** : 2 mois affichés au départ, un de plus à chaque fin de liste. On revient à 2 quand on change le tri.
   Le nombre de mois disponibles (`countMonths`) est calculé après la fusion : un mois dont toutes les charges sont fusionnées
   dans une charge du mois précédent n'est pas compté (sinon « charger plus » ajouterait un mois vide).
