@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import { useContext, useMemo } from "react";
+import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import { useTheme } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Text from "../../../../screen/Common/CustomText";
@@ -17,6 +17,8 @@ const MONTH_KEYS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juil
 
 const STAT_ICON_SIZE = 12;
 const COUNT_LINE_HEIGHT = 14;
+/** Durée de la rotation du chevron, alignée sur l'animation d'ouverture du mois. */
+export const MONTH_TOGGLE_DURATION = 250;
 
 type Props = {
     readonly month: ChargeMonth;
@@ -39,6 +41,18 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
         [costs, month],
     );
     const statTextStyle = [styles.statText, { color: colours.text }];
+
+    // 0 : replié (chevron vers la droite), 1 : déplié (chevron vers le bas)
+    const rotation = useRef(new Animated.Value(expanded ? 1 : 0)).current;
+    useEffect(() => {
+        Animated.timing(rotation, {
+            toValue: expanded ? 1 : 0,
+            duration: MONTH_TOGGLE_DURATION,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+        }).start();
+    }, [expanded, rotation]);
+    const rotate = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] });
 
     return (
         <Pressable testID="chargeIndexArrow" onPress={onToggle} style={styles.container}>
@@ -71,12 +85,9 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
             )}
 
             {/* chevron vers la droite : mois replié ; vers le bas : mois déplié */}
-            <Icon
-                name="arrow-forward-ios"
-                size={20}
-                color={colours.text}
-                style={{ transform: [{ rotate: expanded ? '90deg' : '0deg' }] }}
-            />
+            <Animated.View style={{ transform: [{ rotate }] }}>
+                <Icon name="arrow-forward-ios" size={20} color={colours.text} />
+            </Animated.View>
         </Pressable>
     )
 }

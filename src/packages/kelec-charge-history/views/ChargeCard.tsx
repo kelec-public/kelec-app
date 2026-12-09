@@ -240,6 +240,7 @@ const styles = StyleSheet.create({
     card: {
         padding: 15,
         marginHorizontal: 10,
+        marginVertical: 8,
         borderRadius: 7,
     },
     subCharges: {

@@ -1,4 +1,4 @@
-import { StyleSheet, View, useColorScheme } from "react-native";
+import { LayoutAnimation, StyleSheet, View, useColorScheme } from "react-native";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import Text from "../../../../screen/Common/CustomText";
 import MainContext from "../../../../lib/Contexts/MainContext";
@@ -10,7 +10,7 @@ import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import { useChargesMonthView } from "../../controllers/useChargesMonthView";
 import { useHistoryColours } from "../historyColours";
 import ChargeCard from "../ChargeCard";
-import ChargeMonthHeader from "./ChargeMonthHeader";
+import ChargeMonthHeader, { MONTH_TOGGLE_DURATION } from "./ChargeMonthHeader";
 import ChargeMonthViewToggle from "./ChargeMonthViewToggle";
 import ChargeMonthCalendar from "./ChargeMonthCalendar";
 import ChargeMonthBars from "./ChargeMonthBars";
@@ -52,11 +52,21 @@ function ChargeMonthSection({ month, isFirst }: Props): React.JSX.Element {
         setView(next);
     }, [setView]);
 
+    // le contenu apparaît (ou disparaît) en fondu pendant que la carte s'agrandit, et les mois suivants glissent
+    const toggleExpanded = useCallback(() => {
+        LayoutAnimation.configureNext(LayoutAnimation.create(
+            MONTH_TOGGLE_DURATION,
+            LayoutAnimation.Types.easeInEaseOut,
+            LayoutAnimation.Properties.opacity,
+        ));
+        setExpanded(current => !current);
+    }, []);
+
     const separatorStyle = [styles.separator, { backgroundColor: colours.border }];
 
     return (
         <View style={[styles.card, { backgroundColor: WHITE_COLOUR(isDarkMode), borderColor: colours.border }]}>
-            <ChargeMonthHeader month={month} expanded={expanded} onToggle={() => setExpanded(!expanded)} />
+            <ChargeMonthHeader month={month} expanded={expanded} onToggle={toggleExpanded} />
             {expanded && (
                 <>
                     <View style={separatorStyle} />

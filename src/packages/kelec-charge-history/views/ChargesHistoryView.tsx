@@ -1,4 +1,4 @@
-import { ActivityIndicator, FlatList, View, useColorScheme } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, View, useColorScheme } from "react-native";
 import commonStyles from "../../../lib/graphics/commonStyle";
 import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import { useContext, useEffect, useMemo } from "react";
@@ -105,6 +105,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
                         // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
                         contentInsetAdjustmentBehavior="automatic"
                         keyExtractor={(item) => item.monthYear}
+                        contentContainerStyle={styles.listContent}
                         ListHeaderComponent={shouldSuggestTariff ? <SetTariffBanner onPress={openTariffs} /> : undefined}
                         renderItem={({ item: month }) => (
                             <ChargeMonthSection month={month} isFirst={month.monthYear === months[0].monthYear} />
@@ -118,5 +119,11 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
         </SafeAreaView>
     )
 }
+
+const styles = StyleSheet.create({
+    listContent: {
+        paddingTop: 15,
+    },
+});
 
 export default ChargesHistoryView;
