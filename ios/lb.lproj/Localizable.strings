@@ -1,0 +1,151 @@
+/*
+  Localizable.strings
+  MyRenaultPlus
+
+  Created by Kelyaenn Lundberg on 23/09/2023.
+
+*/
+/* No comment provided by engineer. */
+" %@" = "%@";
+
+/* No comment provided by engineer. */
+" | %lldkm" = "| %lldkm";
+
+/* No comment provided by engineer. */
+"--h--" = "--h--";
+
+/* No comment provided by engineer. */
+"%" = "%";
+
+/* No comment provided by engineer. */
+"% | " = "% |";
+
+/* No comment provided by engineer. */
+"%@" = "%@";
+
+/* No comment provided by engineer. */
+"%lld" = "%lld";
+
+/* No comment provided by engineer. */
+"%lld km" = "%lld km";
+
+/* No comment provided by engineer. */
+"%lld%%" = "%lld%%";
+
+/* No comment provided by engineer. */
+"%lldh%@%lld" = "%lldh%@%lld";
+
+/* No comment provided by engineer. */
+"| %lld km " = "| %lld km ";
+
+/* No comment provided by engineer. */
+"| %lldkm" = "| %lldkm";
+
+/* No comment provided by engineer. */
+"watchAddVehicleOnIphone" = "Setzt an der App um iPhone e Gefier derbäi";
+
+/* No comment provided by engineer. */
+"widgetServerError" = "Keng Verbindung mam Server méiglech";
+
+/* No comment provided by engineer. */
+"carMakerServerError %@" = "Keng Verbindung mam Server méiglech %@";
+
+/* No comment provided by engineer. */
+"watchOpenIphoneToSync" = "Maacht d’App um iPhone op, fir se ze synchroniséieren";
+
+/* No comment provided by engineer. */
+"refresh" = "Aktualiséieren";
+
+/* No comment provided by engineer. */
+"widgetHomeScreenDescription" = "Weist d’Informatioune vun Ärem Renault E-Tech op Ärem Startbildschierm";
+
+/* No comment provided by engineer. */
+"widgetLockScreenDescription" = "Weist d’Informatioune vun Ärem Renault E-Tech op Ärem Spärbildschierm";
+
+/* No comment provided by engineer. */
+"Renault E-Tech" = "Renault E-Tech";
+
+/* No comment provided by engineer. */
+"widgetNoCarSelected" = "Dir musst fir d’éischt an der App en Auto auswielen";
+
+/* No comment provided by engineer. */
+"widgetNotLoggedIn" = "Dir musst Iech fir d’éischt an der App umellen";
+
+"CHARGE PLANIFIÉE | " = "LUEDVIRGANG GEPLANGT | ";
+
+"CHARGE TERMINÉE | " = "LUEDVIRGANG OFGESCHLOSSEN | ";
+
+"EN CHARGE | " = "GËTT GELUED | ";
+
+"NE CHARGE PAS | " = "GËTT NET GELUED | ";
+
+"Demain" = "Muer";
+
+"Aujourd'hui" = "Haut";
+
+"BLUE" = "BLO";
+
+"WHITE" = "WÄISS";
+
+"RED" = "ROUT";
+
+"informationSent" = "Informatioune geschéckt";
+
+"preHeatLaunched" = "Virhëtzung gestart";
+
+"error" = "Feeler";
+
+"commandSendError" = "Feeler beim Schécke vum Kommando un de Server. Probéiert et w.e.g. méi spéit nach eng Kéier.";
+
+"Car" = "Gefier";
+
+"launchPreHeat"= "Virhëtzung starten";
+
+"launchPreHeatCarDescription" = "D’Gefier, dat virgehëtzt soll ginn.";
+"launchPreHeatTemperature" = "Temperatur";
+"launchPreHeatTemperatureDescription" = "Gewënschten Temperatur am Gefier an °C.";
+"launchPreHeatSummary ${car} ${temperature}" = "Virhëtzung vun ${car} op ${temperature} °C starten";
+"preHeatLaunchedOn %@ %@" = "Virhëtzung vun %1$@ op %2$@ °C gestart.";
+"preHeatLaunchError %@" = "D’Virhëtzung vun %@ konnt net gestart ginn. Probéiert et w.e.g. méi spéit nach eng Kéier.";
+"launchPreHeatControlDescription" = "Start d’Virhëtzung vum gewielte Gefier mat der gewielter Temperatur.";
+
+"areYouSureYouWantToLaunchPreheating" = "Sidd Dir sécher, datt Dir d’Virhëtzung starte wëllt?";
+
+"confirm" = "Bestätegen";
+
+"cancel" = "Ofbriechen";
+
+"tempoCarServerError" = "Keng Verbindung mam Renault-Server méiglech";
+"tempoRteServerError" = "Keng Verbindung mam RTE-Server méiglech";
+"tempoLoadingError" = "FEELER BEIM LUEDE VUN DEN DONNÉEËN";
+"watchCarLocationError" = "D’Positioun vum Gefier konnt net ofgeruff ginn";
+"tempoLockScreenWidgetDescription" = "Tempo-Uweisung";
+"tempoWidgetDescription" = "Weist d’Informatioune vun Ärem Renault E-Tech mat der Tempo-Uweisung op Ärem Startbildschierm";
+"tempo2DaysWidgetDescription" = "Weist d’Informatioune vun Ärem Renault E-Tech mat der Tempo-Uweisung fir 2 Deeg op Ärem Startbildschierm";
+"watchWidgetDescription" = "Batteriestand vun Ärem Renault E-Tech";
+"watchSettings" = "Astellungen";
+"watchWidgetCar" = "Gefier an de Widgets";
+
+"getCarStatus" = "Gefierstatus ofruffen";
+"getCarStatusDescription" = "Gëtt de Batteriestand, d’Reechwäit, de Luedstatus asw. vum gewielte Gefier fir déi nächst Aktiounen zréck. Verspärung a Luedlimitt bleiwen eidel bei Renault, Dacia an Alpine, well hir API se net liwwert.";
+"getCarStatusSummary ${car}" = "Status vun ${car} ofruffen";
+"getCarStatusCarDescription" = "D’Gefier, vun deem Dir de Status ofruffe wëllt.";
+"carStatus" = "Gefierstatus";
+"carStatusBatteryLevel" = "Batteriestand";
+"carStatusRange" = "Reechwäit";
+"carStatusChargeStatus" = "Luedstatus";
+"carStatusIsPlugged" = "Ugeschloss";
+"carStatusRemainingTime" = "Verbleiwend Luedzäit";
+"carStatusChargeLimit" = "Luedlimitt";
+"carStatusIsLocked" = "Gespaart";
+"carStatusMileage" = "Kilometerstand";
+"carStatusLastUpdate" = "Lescht Aktualiséierung";
+"chargeStatusNotPlugged" = "Net ugeschloss";
+"chargeStatusNotCharging" = "Gëtt net gelued";
+"chargeStatusCharging" = "Gëtt gelued";
+"chargeStatusScheduled" = "Luedvirgang geplangt";
+"chargeStatusEnded" = "Luedvirgang ofgeschloss";
+"chargeStatusV2G" = "V2G";
+"chargeStatusV2L" = "V2L";
+"carStatusDialog %@ %@ %@ %@" = "%1$@: %2$@ %% · %3$@ · %4$@";
+"widgetHvacOk" = "OK";

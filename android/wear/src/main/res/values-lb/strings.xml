@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes de l'app Wear OS, repris des Localizable.strings iOS (« iPhone » remplacé par « téléphone »). -->
+<resources>
+    <string name="watch_open_phone_to_sync">Maacht d’App um Smartphone op, fir se ze synchroniséieren</string>
+    <string name="watch_add_vehicle_on_phone">Setzt an der App um Smartphone e Gefier derbäi</string>
+    <string name="refresh">Aktualiséieren</string>
+    <string name="car_maker_server_error">Keng Verbindung mam Server méiglech %1$s</string>
+    <string name="watch_widget_car">Gefier an de Widgets</string>
+    <string name="watch_settings">Astellungen</string>
+    <string name="watch_car_location_error">D’Positioun vum Gefier konnt net ofgeruff ginn</string>
+    <string name="information_sent">Informatioune geschéckt</string>
+    <string name="pre_heat_launched">Virhëtzung gestart</string>
+    <string name="error">Feeler</string>
+    <string name="command_send_error">Feeler beim Schécke vum Kommando un de Server. Probéiert et w.e.g. méi spéit nach eng Kéier.</string>
+    <string name="launch_pre_heat">Virhëtzung starten</string>
+    <string name="are_you_sure_launch_pre_heating">Sidd Dir sécher, datt Dir d’Virhëtzung starte wëllt?</string>
+    <string name="confirm">Bestätegen</string>
+    <string name="cancel">Ofbriechen</string>
+    <string name="watch_widget_description">Batteriestand vun Ärem Renault E-Tech</string>
+</resources>
