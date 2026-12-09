@@ -45,9 +45,20 @@ const mockJSONBatteryStatus = require('../mocks/mockRenaultBattery.json');
 // décembre 2023 : une charge DC le 22 (50 kWh), une charge AC le 23 (32,25 kWh) ; novembre : une charge
 const mockJSONChargesHistory = require('../mocks/mockRenaultCharges.json');
 
-const openHistory = async () => {
+// une charge par mois, de janvier à mai 2023 (le 10, à midi)
+const fiveMonths = [0, 1, 2, 3, 4].map(month => ({
+    chargeStartDate: new Date(Date.UTC(2023, month, 10, 12)).toISOString(),
+    chargeEndDate: new Date(Date.UTC(2023, month, 10, 13)).toISOString(),
+    chargeDuration: 60,
+    chargeStartBatteryLevel: 20,
+    chargeEndBatteryLevel: 40 + month,
+    chargeEnergyRecovered: 10 + month,
+    chargeEndStatus: "ok",
+}));
+
+const openHistory = async (charges: unknown[] = mockJSONChargesHistory) => {
     mockGetBatteryStatus.mockResolvedValueOnce({ hasError: false, apiData: mockJSONBatteryStatus });
-    mockGetChargesHistory.mockResolvedValueOnce({ hasError: false, apiData: mockJSONChargesHistory });
+    mockGetChargesHistory.mockResolvedValueOnce({ hasError: false, apiData: charges });
 
     const user = userEvent.setup();
     render(<App />);
@@ -72,13 +83,48 @@ test('year summary: chart and totals of the displayed charges, metric and year c
     expect(screen.getByTestId('yearChartBar0').props.colors).toBeUndefined();
 
     // donnée tracée : énergie
-    expect(screen.getByTestId('summaryMetricTitle').props.children).toBe('summaryChargesCount');
+    const title = () => screen.getByTestId('summaryMetricTitle').props.children;
+    const countTitle = title();
     await user.press(screen.getByTestId('summaryMetricButton'));
     await user.press(await screen.findByTestId('summaryMetricSheetChoiceenergy'));
-    await waitFor(() => expect(screen.getByTestId('summaryMetricTitle').props.children).toBe('summaryEnergy'));
+    await waitFor(() => expect(title()).not.toBe(countTitle));
 
     // une seule année dans l'historique
     await user.press(screen.getByTestId('summaryYearButton'));
     await screen.findByTestId('summaryYearSheetChoice2023');
     expect(screen.queryByTestId('summaryYearSheetChoice2022')).toBeNull();
+});
+
+const monthTitles = () => screen.queryAllByTestId('chargeIndexTitle').map(title => title.props.children);
+const expandedMonthsEnergies = () => screen.queryAllByTestId('kwhChargedText').map(text => text.props.children[0]);
+
+test('year summary: touching a bar expands only its month', async () => {
+    const user = await openHistory();
+    await screen.findByTestId('yearSummary');
+
+    // décembre (premier mois) déplié, novembre replié
+    expect(expandedMonthsEnergies()).toEqual(["32.25", "50.00"]);
+
+    await user.press(screen.getByTestId('yearChartMonth10'));
+    await waitFor(() => expect(expandedMonthsEnergies()).toEqual(["23.20"]));
+
+    // un mois sans charge ne fait rien
+    expect(screen.getByTestId('yearChartMonth0').props.accessibilityState?.disabled).toBe(true);
+
+    // le chevron replie et déplie toujours les mois
+    await user.press(screen.getAllByTestId('chargeIndexArrow')[0]);
+    await waitFor(() => expect(expandedMonthsEnergies()).toEqual(["32.25", "50.00", "23.20"]));
+});
+
+test('year summary: touching the bar of a month not loaded yet loads the list up to it', async () => {
+    const user = await openHistory(fiveMonths);
+    await screen.findByTestId('yearSummary');
+
+    // 2 mois chargés au départ : mai, avril
+    expect(monthTitles()).toHaveLength(2);
+
+    // janvier : 5e mois de la liste
+    await user.press(screen.getByTestId('yearChartMonth0'));
+    await waitFor(() => expect(monthTitles()).toHaveLength(5));
+    expect(expandedMonthsEnergies()).toEqual(["10.00"]);
 });

@@ -22,13 +22,15 @@ const METRIC_KEYS: Record<ChargesSummaryMetric, string> = {
 
 type Props = {
     readonly summary: ReturnType<typeof useChargesYearSummary>;
+    /** Barre d'un mois touchée (mois avec des charges) : 0-11, dans l'année affichée. */
+    readonly onPressMonth: (monthNumber: number) => void;
 }
 
 /**
  * Bilan annuel en haut de l'historique : donnée tracée (titre, touché pour la changer), année (liste à droite),
  * graphique par mois et totaux de l'année. Il porte sur les charges affichées (filtres et fusion compris).
  */
-function ChargesYearSummaryCard({ summary: controller }: Props): React.JSX.Element {
+function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
     const theme = useTheme();
     const colours = useHistoryColours();
@@ -64,7 +66,7 @@ function ChargesYearSummaryCard({ summary: controller }: Props): React.JSX.Eleme
                 </Pressable>
             </View>
 
-            <ChargesYearChart summary={summary} metric={metric} />
+            <ChargesYearChart summary={summary} metric={metric} onPressMonth={onPressMonth} />
 
             <View style={styles.totals}>
                 <View style={styles.totalRow}>

@@ -1,5 +1,5 @@
 import { LayoutAnimation, StyleSheet, View, useColorScheme } from "react-native";
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useMemo, useState } from "react";
 import Text from "../../../../screen/Common/CustomText";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import ChargesMonthView from "../../../../lib/appPreferences/interface/chargesMonthView";
@@ -17,27 +17,24 @@ import ChargeMonthBars from "./ChargeMonthBars";
 
 type Props = {
     readonly month: ChargeMonth;
-    readonly isFirst: boolean; // premier mois de la liste : déplié par défaut
+    /** État tenu par l'écran : le premier mois est déplié, une barre du bilan ne déplie que son mois. */
+    readonly expanded: boolean;
+    readonly onToggle: (monthYear: string) => void;
 }
 
 /**
  * Un mois de l'historique, dans une carte : en-tête (replie / déplie), puis vue calendrier ou barres par jour,
  * et la liste des charges. En vue calendrier, toucher un jour ne garde que ses charges ; le retoucher les remet toutes.
  */
-function ChargeMonthSection({ month, isFirst }: Props): React.JSX.Element {
+function ChargeMonthSection({ month, expanded, onToggle }: Props): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
     const { dcThresholdKw } = useChargesHistory();
     const { view, setView } = useChargesMonthView();
 
-    const [expanded, setExpanded] = useState(false);
     // jour sélectionné dans le calendrier (aucun par défaut)
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
-
-    useEffect(() => {
-        if (isFirst) setExpanded(true);
-    }, [isFirst]);
 
     const days = useMemo(() => getMonthDays(month, new Date(), dcThresholdKw), [month, dcThresholdKw]);
     const isCalendar = view === 'calendar';
@@ -59,8 +56,8 @@ function ChargeMonthSection({ month, isFirst }: Props): React.JSX.Element {
             LayoutAnimation.Types.easeInEaseOut,
             LayoutAnimation.Properties.opacity,
         ));
-        setExpanded(current => !current);
-    }, []);
+        onToggle(month.monthYear);
+    }, [onToggle, month.monthYear]);
 
     const separatorStyle = [styles.separator, { backgroundColor: colours.border }];
 

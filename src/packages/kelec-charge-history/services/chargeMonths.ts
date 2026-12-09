@@ -3,7 +3,9 @@ import { ChargeMonth, ChargeMonthDay, ChargeMonthWeek } from "../models/ChargeMo
 import { Filter, isAfterMergeFilter } from "../models/Filter";
 import { applyFilters } from "./chargesFilters";
 
-const monthKey = (date: Date): string => date.getMonth() + "-" + date.getFullYear();
+/** Clé d'un mois (`ChargeMonth.monthYear`) : "<mois 0-11>-<année>". */
+export const monthKey = (date: Date): string => date.getMonth() + "-" + date.getFullYear();
+export const monthKeyOf = (monthNumber: number, year: number): string => monthKey(new Date(year, monthNumber, 1));
 
 export const sortByStartDate = (charges: Charge[], sortDesc: boolean): Charge[] =>
     [...charges].sort((a, b) => sortDesc
@@ -88,6 +90,10 @@ export const selectCharges = (
 /** Nombre de mois distincts contenant au moins une charge après filtrage (et fusion si demandée). */
 export const countMonths = (charges: Charge[], filters: Filter[], merge: boolean, dcThresholdKw?: number): number =>
     new Set(selectCharges(charges, filters, { merge, dcThresholdKw }).map(charge => monthKey(charge.getStartDate()))).size;
+
+/** Clés des mois des charges, dans l'ordre des charges (déjà triées) : position de chaque mois dans la liste paginée. */
+export const getMonthKeys = (charges: Charge[]): string[] =>
+    [...new Set(charges.map(charge => monthKey(charge.getStartDate())))];
 
 type BuildOptions = SelectOptions & {
     monthLimit?: number; // nombre de mois à construire (pagination)

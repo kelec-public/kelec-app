@@ -40,6 +40,7 @@ kelec-charge-history/
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
 │   ├── useChargeCostEditor.ts          Page du prix d'une charge : montant saisi, retour au tarif
 │   ├── useChargesYearSummary.ts        Bilan annuel : année (la plus récente par défaut) et donnée tracée
+│   ├── useScrollToMonth.ts             Défilement vers le mois d'une barre touchée (attend la pagination, mois pas encore rendus)
 │   ├── useChargesFiltersDraft.ts       Brouillon de la feuille des filtres : appliqué par « Appliquer », vidé par « Réinitialiser »
 │   └── useNumericalFilterController.ts Champs min / max d'un filtre numérique
 ├── views/
@@ -160,6 +161,10 @@ Pour une charge payée ailleurs qu'à la maison : toucher la carte d'une charge 
   Une charge compte pour le mois où elle commence. Donnée tracée au choix : nombre de charges, énergie (kWh) ou durée (heures) ;
   année au choix parmi celles qui ont des charges (la plus récente par défaut, et si les filtres retirent l'année choisie).
   L'axe va de 0 à une valeur ronde (pas de 1, 2 ou 5 × 10ⁿ, 7 graduations au plus). Le bilan n'est pas affiché sans charge.
+  Toucher la colonne d'un mois avec des charges replie tous les mois, déplie celui-ci et fait défiler la liste jusqu'à lui
+  (`focusMonth`) ; s'il n'est pas encore chargé, la pagination est étendue jusqu'à lui.
+- **Mois dépliés** : tenus par `useChargesHistoryController` (`expandedMonths`). Le premier mois de la liste est déplié ;
+  un mois que les filtres retirent revient replié.
 - **Pagination** : 2 mois affichés au départ, un de plus à chaque fin de liste. On revient à 2 quand on change le tri.
   Le nombre de mois disponibles (`countMonths`) est calculé après la fusion : un mois dont toutes les charges sont fusionnées
   dans une charge du mois précédent n'est pas compté (sinon « charger plus » ajouterait un mois vide).

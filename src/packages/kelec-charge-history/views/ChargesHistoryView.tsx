@@ -1,7 +1,7 @@
 import { ActivityIndicator, FlatList, StyleSheet, View, useColorScheme } from "react-native";
 import commonStyles from "../../../lib/graphics/commonStyle";
 import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
-import { useContext, useEffect, useMemo } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ChargesFiltersContext from "../controllers/ChargesFiltersContext";
@@ -18,6 +18,9 @@ import { useChargeCosts } from "../controllers/useChargeCosts";
 import SetTariffBanner from "./SetTariffBanner";
 import ChargesYearSummaryCard from "./summary/ChargesYearSummaryCard";
 import { useChargesYearSummary } from "../controllers/useChargesYearSummary";
+import { useScrollToMonth } from "../controllers/useScrollToMonth";
+import { monthKeyOf } from "../services/chargeMonths";
+import { ChargeMonth } from "../models/ChargeMonth";
 import Charge from "../models/Charge";
 
 type Props = {
@@ -51,6 +54,9 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
     const controller = useChargesHistoryController(history, costs, dcThresholdKw);
     const yearSummary = useChargesYearSummary(controller.selectedCharges);
     const { months } = controller;
+
+    const listRef = useRef<FlatList<ChargeMonth>>(null);
+    const onScrollToIndexFailed = useScrollToMonth(listRef, months, controller.focusRequest);
 
     // L'import n'est proposé que si l'écran parent sait l'ouvrir et que la source sait enregistrer.
     const openImport = onImport && importCharges
@@ -104,19 +110,28 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
                         <View style={commonStyles.navSeparator}></View>
                     </View>
                     <FlatList
+                        ref={listRef}
                         data={months}
+                        onScrollToIndexFailed={onScrollToIndexFailed}
                         // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché
                         contentInsetAdjustmentBehavior="automatic"
                         keyExtractor={(item) => item.monthYear}
                         contentContainerStyle={styles.listContent}
                         ListHeaderComponent={(
                             <>
-                                {controller.selectedCharges.length > 0 && <ChargesYearSummaryCard summary={yearSummary} />}
+                                {controller.selectedCharges.length > 0 && <ChargesYearSummaryCard
+                                        summary={yearSummary}
+                                        onPressMonth={monthNumber => controller.focusMonth(monthKeyOf(monthNumber, yearSummary.year))}
+                                    />}
                                 {shouldSuggestTariff && <SetTariffBanner onPress={openTariffs} />}
                             </>
                         )}
                         renderItem={({ item: month }) => (
-                            <ChargeMonthSection month={month} isFirst={month.monthYear === months[0].monthYear} />
+                            <ChargeMonthSection
+                                month={month}
+                                expanded={controller.expandedMonths.has(month.monthYear)}
+                                onToggle={controller.toggleMonth}
+                            />
                         )}
                         onEndReached={controller.loadMoreMonths}
                         onEndReachedThreshold={0.5}

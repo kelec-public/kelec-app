@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useContext, useMemo } from "react";
 import { useTheme } from '@react-navigation/native';
 import LinearGradient from "react-native-linear-gradient";
@@ -23,10 +23,12 @@ const getMonthInitials = (language: string): string[] =>
 type Props = {
     readonly summary: ChargesYearSummary;
     readonly metric: ChargesSummaryMetric;
+    /** Colonne d'un mois avec des charges touchée (0-11). */
+    readonly onPressMonth: (monthNumber: number) => void;
 }
 
 /** Graphique du bilan annuel : une barre par mois (dégradé vert), axe gradué de 0 à une valeur ronde. */
-function ChargesYearChart({ summary, metric }: Props): React.JSX.Element {
+function ChargesYearChart({ summary, metric, onPressMonth }: Props): React.JSX.Element {
     const theme = useTheme();
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
@@ -60,7 +62,14 @@ function ChargesYearChart({ summary, metric }: Props): React.JSX.Element {
                     ))}
                     <View style={styles.bars}>
                         {summary.months.map((month, index) => (
-                            <View key={month.monthNumber} style={styles.slot}>
+                            // toute la colonne est touchable, pas seulement la barre ; un mois sans charge n'a rien à ouvrir
+                            <Pressable
+                                key={month.monthNumber}
+                                testID={`yearChartMonth${index}`}
+                                style={styles.slot}
+                                disabled={month.count === 0}
+                                onPress={() => onPressMonth(month.monthNumber)}
+                            >
                                 {values[index] > 0
                                     ? (
                                         <LinearGradient
@@ -72,7 +81,7 @@ function ChargesYearChart({ summary, metric }: Props): React.JSX.Element {
                                         />
                                     )
                                     : <View testID={`yearChartBar${index}`} style={[styles.bar, styles.emptyBar, { backgroundColor: colours.border }]} />}
-                            </View>
+                            </Pressable>
                         ))}
                     </View>
                 </View>
@@ -125,6 +134,8 @@ const styles = StyleSheet.create({
     },
     slot: {
         flex: 1,
+        alignSelf: 'stretch',
+        justifyContent: 'flex-end',
         alignItems: 'center',
     },
     bar: {
