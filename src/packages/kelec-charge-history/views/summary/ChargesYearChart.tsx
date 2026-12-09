@@ -4,8 +4,8 @@ import { useTheme } from '@react-navigation/native';
 import LinearGradient from "react-native-linear-gradient";
 import Text from "../../../../screen/Common/CustomText";
 import MainContext from "../../../../lib/Contexts/MainContext";
-import { ChargesSummaryMetric, ChargesYearSummary } from "../../models/ChargesYearSummary";
-import { getChartScale, getMetricValue } from "../../services/chargesYearSummary";
+import { ALL_YEARS, ChargesSummary, ChargesSummaryMetric } from "../../models/ChargesYearSummary";
+import { formatAxisValue, getChartScale, getMetricValue } from "../../services/chargesYearSummary";
 import { useHistoryColours } from "../historyColours";
 
 /** Hauteur de la zone des barres, de la ligne 0 à la graduation la plus haute. */
@@ -13,28 +13,38 @@ const PLOT_HEIGHT = 162;
 const GRID_LINE_HEIGHT = 2;
 const AXIS_LABEL_HEIGHT = 12;
 const BAR_WIDTH = 14;
-/** Barre d'un mois sans charge (ou à venir). */
+/** Au-delà, les années sont abrégées sous les barres (« '24 ») pour tenir dans leur colonne. */
+const MAX_FULL_YEAR_LABELS = 6;
+/** Barre d'une période sans charge (ou à venir). */
 const EMPTY_BAR_HEIGHT = 6;
 
 /** Initiale de chaque mois dans la langue de l'app (« J », « F », « M »…). */
 const getMonthInitials = (language: string): string[] =>
     Array.from({ length: 12 }, (_, month) => new Date(2024, month, 1).toLocaleDateString(language, { month: 'narrow' }));
 
+/** Libellés sous les barres : initiales des mois, ou années (« depuis le début »). */
+const getBarLabels = (summary: ChargesSummary, monthInitials: string[]): string[] => {
+    if (summary.period !== ALL_YEARS) return monthInitials;
+    const short = summary.bars.length > MAX_FULL_YEAR_LABELS;
+    return summary.bars.map(bar => short ? "'" + String(bar.key).slice(-2) : String(bar.key));
+};
+
 type Props = {
-    readonly summary: ChargesYearSummary;
+    readonly summary: ChargesSummary;
     readonly metric: ChargesSummaryMetric;
-    /** Colonne d'un mois avec des charges touchée (0-11). */
-    readonly onPressMonth: (monthNumber: number) => void;
+    /** Colonne touchée (une période avec des charges) : `key` de la barre (mois 0-11, ou année). */
+    readonly onPressBar: (key: number) => void;
 }
 
-/** Graphique du bilan annuel : une barre par mois (dégradé vert), axe gradué de 0 à une valeur ronde. */
-function ChargesYearChart({ summary, metric, onPressMonth }: Props): React.JSX.Element {
+/** Graphique du bilan : une barre par mois ou par année (dégradé vert), axe gradué de 0 à une valeur ronde. */
+function ChargesYearChart({ summary, metric, onPressBar }: Props): React.JSX.Element {
     const theme = useTheme();
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
 
     const monthInitials = useMemo(() => getMonthInitials(languageHandler.getLanguage()), [languageHandler]);
-    const values = summary.months.map(month => getMetricValue(month, metric));
+    const labels = getBarLabels(summary, monthInitials);
+    const values = summary.bars.map(bar => getMetricValue(bar, metric));
     const scale = getChartScale(Math.max(...values));
     const ticks = Array.from({ length: scale.max / scale.step + 1 }, (_, index) => index * scale.step);
     const toHeight = (value: number) => value / scale.max * PLOT_HEIGHT;
@@ -45,9 +55,10 @@ function ChargesYearChart({ summary, metric, onPressMonth }: Props): React.JSX.E
                 {ticks.map(tick => (
                     <Text
                         key={tick}
+                        numberOfLines={1}
                         style={[styles.axisLabel, { color: colours.text, bottom: toHeight(tick) - AXIS_LABEL_HEIGHT / 2 }]}
                     >
-                        {tick}
+                        {formatAxisValue(tick, languageHandler.getLanguage())}
                     </Text>
                 ))}
             </View>
@@ -61,14 +72,14 @@ function ChargesYearChart({ summary, metric, onPressMonth }: Props): React.JSX.E
                         />
                     ))}
                     <View style={styles.bars}>
-                        {summary.months.map((month, index) => (
-                            // toute la colonne est touchable, pas seulement la barre ; un mois sans charge n'a rien à ouvrir
+                        {summary.bars.map((bar, index) => (
+                            // toute la colonne est touchable, pas seulement la barre ; une période sans charge n'a rien à ouvrir
                             <Pressable
-                                key={month.monthNumber}
-                                testID={`yearChartMonth${index}`}
+                                key={bar.key}
+                                testID={`yearChartColumn${index}`}
                                 style={styles.slot}
-                                disabled={month.count === 0}
-                                onPress={() => onPressMonth(month.monthNumber)}
+                                disabled={bar.count === 0}
+                                onPress={() => onPressBar(bar.key)}
                             >
                                 {values[index] > 0
                                     ? (
@@ -86,8 +97,10 @@ function ChargesYearChart({ summary, metric, onPressMonth }: Props): React.JSX.E
                     </View>
                 </View>
                 <View style={styles.monthLabels}>
-                    {monthInitials.map((initial, index) => (
-                        <Text key={index} style={[styles.monthLabel, { color: colours.text }]}>{initial}</Text>
+                    {labels.map((label, index) => (
+                        <Text key={index} testID={`yearChartLabel${index}`} style={[styles.monthLabel, { color: colours.text }]} numberOfLines={1}>
+                            {label}
+                        </Text>
                     ))}
                 </View>
             </View>
@@ -101,7 +114,7 @@ const styles = StyleSheet.create({
         gap: 6,
     },
     axis: {
-        width: 19,
+        width: 24,
         height: PLOT_HEIGHT,
     },
     axisLabel: {

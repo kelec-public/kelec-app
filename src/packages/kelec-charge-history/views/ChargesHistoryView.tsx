@@ -21,6 +21,7 @@ import { useChargesYearSummary } from "../controllers/useChargesYearSummary";
 import { useScrollToMonth } from "../controllers/useScrollToMonth";
 import { monthKeyOf } from "../services/chargeMonths";
 import { ChargeMonth } from "../models/ChargeMonth";
+import { ALL_YEARS } from "../models/ChargesYearSummary";
 import Charge from "../models/Charge";
 
 type Props = {
@@ -121,7 +122,9 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
                             <>
                                 {controller.selectedCharges.length > 0 && <ChargesYearSummaryCard
                                         summary={yearSummary}
-                                        onPressMonth={monthNumber => controller.focusMonth(monthKeyOf(monthNumber, yearSummary.year))}
+                                        onPressMonth={monthNumber => {
+                                            if (yearSummary.period !== ALL_YEARS) controller.focusMonth(monthKeyOf(monthNumber, yearSummary.period));
+                                        }}
                                     />}
                                 {shouldSuggestTariff && <SetTariffBanner onPress={openTariffs} />}
                             </>

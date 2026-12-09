@@ -7,7 +7,7 @@ import MainContext from "../../../../lib/Contexts/MainContext";
 import { formatNumberWithLeadingZero } from "../../../../lib/graphics/utils";
 import { NEUTRAL_500, NEUTRAL_ZERO, WHITE_COLOUR } from "../../../kelec-model/lib/colours";
 import { fontFamilyLight, fontWeightLight } from "../../../kelec-model/lib/fonts";
-import { CHARGES_SUMMARY_METRICS, ChargesSummaryMetric } from "../../models/ChargesYearSummary";
+import { ALL_YEARS, CHARGES_SUMMARY_METRICS, ChargesSummaryMetric, ChargesSummaryPeriod } from "../../models/ChargesYearSummary";
 import { useChargesYearSummary } from "../../controllers/useChargesYearSummary";
 import { useHistoryColours } from "../historyColours";
 import ChargesYearChart from "./ChargesYearChart";
@@ -42,7 +42,11 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
     const { languageHandler } = useContext(MainContext);
     const [openSheet, setOpenSheet] = useState<'metric' | 'year' | null>(null);
 
-    const { summary, metric, years, year } = controller;
+    const { summary, metric, periods, period } = controller;
+    const periodLabel = (value: ChargesSummaryPeriod) =>
+        value === ALL_YEARS ? languageHandler.getTranslation("sinceBeginning") : String(value);
+    // « depuis le début » : toucher une année l'affiche ; sinon, toucher un mois l'ouvre dans la liste
+    const onPressBar = (key: number) => period === ALL_YEARS ? controller.setPeriod(key) : onPressMonth(key);
     const valueColour = isDarkMode ? NEUTRAL_ZERO : NEUTRAL_500;
     const { valueStyle, unitStyle } = useSummaryTotalStyles(valueColour);
     const closeSheet = () => setOpenSheet(null);
@@ -57,7 +61,7 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
                         </Text>
                         <Icon name="arrow-forward-ios" size={12} color={colours.text} style={styles.chevronDown} />
                     </View>
-                    <Text style={[styles.subtitle, { color: colours.text }]}>{languageHandler.getTranslation("monthlySummary")}</Text>
+                    <Text style={[styles.subtitle, { color: colours.text }]}>{languageHandler.getTranslation(period === ALL_YEARS ? "yearlySummary" : "monthlySummary")}</Text>
                 </Pressable>
 
                 <Pressable
@@ -65,12 +69,12 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
                     onPress={() => setOpenSheet('year')}
                     style={[styles.yearBox, { backgroundColor: WHITE_COLOUR(isDarkMode), borderColor: colours.border }]}
                 >
-                    <Text style={[styles.yearText, { color: valueColour }]} testID="summaryYear">{year}</Text>
+                    <Text style={[styles.yearText, { color: valueColour }]} testID="summaryYear">{periodLabel(period)}</Text>
                     <Icon name="arrow-forward-ios" size={14} color={valueColour} style={styles.chevronDown} />
                 </Pressable>
             </View>
 
-            <ChargesYearChart summary={summary} metric={metric} onPressMonth={onPressMonth} />
+            <ChargesYearChart summary={summary} metric={metric} onPressBar={onPressBar} />
 
             <View style={styles.totals}>
                 <SummaryTotalRow icon="bolt" iconColour={theme.colors.chargeAdded} label={languageHandler.getTranslation("totalChargesCount")}>
@@ -108,9 +112,9 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
                 testID="summaryYearSheet"
                 visible={openSheet === 'year'}
                 onClose={closeSheet}
-                choices={years.map(value => ({ value, label: String(value) }))}
-                selected={year}
-                onSelect={controller.setYear}
+                choices={periods.map(value => ({ value, label: periodLabel(value) }))}
+                selected={period}
+                onSelect={controller.setPeriod}
             />
         </View>
     );
@@ -152,8 +156,9 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        width: 85,
+        minWidth: 85,
         height: 27,
+        gap: 8,
         paddingHorizontal: 9,
         borderWidth: 1,
         borderRadius: 5,

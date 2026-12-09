@@ -39,7 +39,7 @@ kelec-charge-history/
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
 │   ├── useChargeCostEditor.ts          Page du prix d'une charge : montant saisi, retour au tarif
-│   ├── useChargesYearSummary.ts        Bilan annuel : année (la plus récente par défaut) et donnée tracée
+│   ├── useChargesYearSummary.ts        Bilan : période (année, la plus récente par défaut, ou « depuis le début ») et donnée tracée
 │   ├── useScrollToMonth.ts             Défilement vers le mois d'une barre touchée (attend la pagination, mois pas encore rendus)
 │   ├── useChargesFiltersDraft.ts       Brouillon de la feuille des filtres : appliqué par « Appliquer », vidé par « Réinitialiser »
 │   └── useNumericalFilterController.ts Champs min / max d'un filtre numérique
@@ -159,7 +159,9 @@ Pour une charge payée ailleurs qu'à la maison : toucher la carte d'une charge 
     retoucher le même la retire. Aucun jour sélectionné par défaut ; changer de vue retire la sélection.
 - **Bilan annuel** : porte sur toutes les charges affichées (filtres et fusion compris, sans la pagination).
   Une charge compte pour le mois où elle commence. Donnée tracée au choix : nombre de charges, énergie (kWh) ou durée (heures) ;
-  année au choix parmi celles qui ont des charges (la plus récente par défaut, et si les filtres retirent l'année choisie).
+  période au choix parmi les années qui ont des charges (la plus récente par défaut, et si les filtres retirent la période choisie),
+  ou « depuis le début » s'il y a au moins deux années d'historique : une barre par année, de la première à la dernière
+  (années sans charge comprises), totaux de tout l'historique ; toucher une année l'affiche.
   L'axe va de 0 à une valeur ronde (pas de 1, 2 ou 5 × 10ⁿ, 7 graduations au plus). Le bilan n'est pas affiché sans charge.
   Toucher la colonne d'un mois avec des charges replie tous les mois, déplie celui-ci et fait défiler la liste jusqu'à lui
   (`focusMonth`) ; s'il n'est pas encore chargé, la pagination est étendue jusqu'à lui.

@@ -1,21 +1,32 @@
 import { useMemo, useState } from "react";
 import Charge from "../models/Charge";
-import { ChargesSummaryMetric } from "../models/ChargesYearSummary";
-import { buildYearSummary, getChargeYears } from "../services/chargesYearSummary";
+import { ALL_YEARS, ChargesSummaryMetric, ChargesSummaryPeriod } from "../models/ChargesYearSummary";
+import { buildAllYearsSummary, buildYearSummary, canShowAllYears, getChargeYears } from "../services/chargesYearSummary";
 
 /**
- * Bilan annuel de l'historique : année et donnée affichées, et le bilan correspondant.
+ * Bilan de l'historique : période (une année, ou « depuis le début ») et donnée affichées, et le bilan correspondant.
  * `charges` : les charges affichées par l'écran (filtrées, fusionnées si demandé).
- * Par défaut, l'année la plus récente ; si les filtres retirent l'année choisie, on revient à la plus récente.
+ * Par défaut, l'année la plus récente. Si les filtres retirent la période choisie (son année, ou la deuxième année
+ * qui rendait « depuis le début » possible), on revient à l'année la plus récente.
  */
 export function useChargesYearSummary(charges: Charge[]) {
-    const [chosenYear, setYear] = useState<number | null>(null);
+    const [chosenPeriod, setPeriod] = useState<ChargesSummaryPeriod | null>(null);
     const [metric, setMetric] = useState<ChargesSummaryMetric>('count');
 
     const years = useMemo(() => getChargeYears(charges), [charges]);
-    const year = chosenYear !== null && years.includes(chosenYear) ? chosenYear : years[0] ?? new Date().getFullYear();
+    /** Choix proposés : « depuis le début » (s'il y a au moins deux années), puis les années, de la plus récente. */
+    const periods = useMemo<ChargesSummaryPeriod[]>(
+        () => canShowAllYears(years) ? [ALL_YEARS, ...years] : years,
+        [years],
+    );
+    const period = chosenPeriod !== null && periods.includes(chosenPeriod)
+        ? chosenPeriod
+        : years[0] ?? new Date().getFullYear();
 
-    const summary = useMemo(() => buildYearSummary(charges, year), [charges, year]);
+    const summary = useMemo(
+        () => period === ALL_YEARS ? buildAllYearsSummary(charges) : buildYearSummary(charges, period),
+        [charges, period],
+    );
 
-    return { years, year, setYear, metric, setMetric, summary };
+    return { periods, period, setPeriod, metric, setMetric, summary };
 }

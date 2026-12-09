@@ -72,7 +72,7 @@ test('year summary: chart and totals of the displayed charges, metric and year c
 
     // 2023 : 3 charges (novembre, et deux en décembre), 986 min, 105,45 kWh
     await screen.findByTestId('yearSummary');
-    expect(screen.getByTestId('summaryYear').props.children).toBe(2023);
+    expect(screen.getByTestId('summaryYear').props.children).toBe('2023');
     expect(screen.getByTestId('summaryTotalCount').props.children).toBe(3);
     // nombres, puis unités dans un <Text> plus petit
     const time = screen.getByTestId('summaryTotalTime').props.children;
@@ -94,10 +94,11 @@ test('year summary: chart and totals of the displayed charges, metric and year c
     await user.press(await screen.findByTestId('summaryMetricSheetChoiceenergy'));
     await waitFor(() => expect(title()).not.toBe(countTitle));
 
-    // une seule année dans l'historique
+    // une seule année dans l'historique : pas de « depuis le début »
     await user.press(screen.getByTestId('summaryYearButton'));
     await screen.findByTestId('summaryYearSheetChoice2023');
     expect(screen.queryByTestId('summaryYearSheetChoice2022')).toBeNull();
+    expect(screen.queryByTestId('summaryYearSheetChoiceall')).toBeNull();
 });
 
 const monthTitles = () => screen.queryAllByTestId('chargeIndexTitle').map(title => title.props.children);
@@ -110,11 +111,11 @@ test('year summary: touching a bar expands only its month', async () => {
     // décembre (premier mois) déplié, novembre replié
     expect(expandedMonthsEnergies()).toEqual(["32.25", "50.00"]);
 
-    await user.press(screen.getByTestId('yearChartMonth10'));
+    await user.press(screen.getByTestId('yearChartColumn10'));
     await waitFor(() => expect(expandedMonthsEnergies()).toEqual(["23.20"]));
 
     // un mois sans charge ne fait rien
-    expect(screen.getByTestId('yearChartMonth0').props.accessibilityState?.disabled).toBe(true);
+    expect(screen.getByTestId('yearChartColumn0').props.accessibilityState?.disabled).toBe(true);
 
     // le chevron replie et déplie toujours les mois
     await user.press(screen.getAllByTestId('chargeIndexArrow')[0]);
@@ -129,7 +130,34 @@ test('year summary: touching the bar of a month not loaded yet loads the list up
     expect(monthTitles()).toHaveLength(2);
 
     // janvier : 5e mois de la liste
-    await user.press(screen.getByTestId('yearChartMonth0'));
+    await user.press(screen.getByTestId('yearChartColumn0'));
     await waitFor(() => expect(monthTitles()).toHaveLength(5));
     expect(expandedMonthsEnergies()).toEqual(["10.00"]);
+});
+
+test('year summary: "since the beginning" shows one bar per year, touching one shows that year', async () => {
+    // novembre 2021, et décembre 2023 (2 charges) : 2022 sans charge
+    const twoYears = mockJSONChargesHistory.map((charge: { chargeStartDate: string; chargeEndDate: string }, index: number) => index === 0
+        ? { ...charge, chargeStartDate: charge.chargeStartDate.replace('2023', '2021'), chargeEndDate: charge.chargeEndDate.replace('2023', '2021') }
+        : charge);
+    const user = await openHistory(twoYears);
+    await screen.findByTestId('yearSummary');
+    expect(screen.getByTestId('summaryYear').props.children).toBe('2023');
+    expect(screen.getByTestId('summaryTotalCount').props.children).toBe(2);
+
+    await user.press(screen.getByTestId('summaryYearButton'));
+    await user.press(await screen.findByTestId('summaryYearSheetChoiceall'));
+
+    // 2021, 2022 (vide), 2023 ; totaux de tout l'historique
+    await waitFor(() => expect(screen.getByTestId('summaryTotalCount').props.children).toBe(3));
+    expect(['yearChartLabel0', 'yearChartLabel1', 'yearChartLabel2'].map(id => screen.getByTestId(id).props.children))
+        .toEqual(['2021', '2022', '2023']);
+    expect(screen.queryByTestId('yearChartLabel3')).toBeNull();
+    expect(screen.getByTestId('yearChartBar1').props.colors).toBeUndefined();
+    expect(screen.getByTestId('yearChartColumn1').props.accessibilityState?.disabled).toBe(true);
+
+    // toucher 2021 affiche cette année, sans toucher à la liste des mois
+    await user.press(screen.getByTestId('yearChartColumn0'));
+    await waitFor(() => expect(screen.getByTestId('summaryYear').props.children).toBe('2021'));
+    expect(screen.getByTestId('summaryTotalCount').props.children).toBe(1);
 });
