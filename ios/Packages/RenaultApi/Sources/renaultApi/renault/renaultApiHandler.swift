@@ -62,7 +62,7 @@ public struct RenaultApiHandler: ApiHandler{
         return 0
     }
     
-    public func getChargeInstantaneousPowerInWatts() -> Double {
+    public func getChargeInstantaneousPowerInWatts(batteryCapacityKWh: Double?) -> Double {
         return self.batteryStatus.chargingInstantaneousPower ?? 0
     }
 

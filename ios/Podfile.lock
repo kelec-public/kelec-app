@@ -1729,10 +1729,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - react-native-config (1.5.10):
-    - react-native-config/App (= 1.5.10)
-  - react-native-config/App (1.5.10):
+  - react-native-config (1.7.2):
+    - react-native-config/App (= 1.7.2)
+  - react-native-config/App (1.7.2):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
     - React-Core
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - react-native-document-picker (12.0.2):
     - hermes-engine
     - RCTRequired
@@ -2447,7 +2467,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNSVG (15.16.1):
+  - RNSVG (15.16.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2468,9 +2488,9 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - RNSVG/common (= 15.16.1)
+    - RNSVG/common (= 15.16.2)
     - Yoga
-  - RNSVG/common (15.16.1):
+  - RNSVG/common (15.16.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2856,7 +2876,7 @@ SPEC CHECKSUMS:
   React-Mapbuffer: 70056ed5c82b2cacb6ca208d6a2d0ac3144c5852
   React-microtasksnativemodule: d166f5f9bdb42bdbd0e1e5758b78cf599a990e5e
   React-mutationobservernativemodule: a1ed3251c1f1eed9aee061b490c6a9255570c3c6
-  react-native-config: eae2b928a919c9743d710bbff3b7592882268fe8
+  react-native-config: 751236639d88e17a3d60fce9244c822d16a825b7
   react-native-document-picker: 544408805873c9efb2e8956749c41beaff546201
   react-native-maps: b2e08222147704465713bff8ac35aeb9bc021077
   react-native-pager-view: f084caaa0cdc17213baa20368499ed0c3575638d
@@ -2902,7 +2922,7 @@ SPEC CHECKSUMS:
   RNFS: 89de7d7f4c0f6bafa05343c578f61118c8282ed8
   RNScreens: d0c5ad1a335826b749d0b4e11a0859fcfcf4c669
   RNShare: 57f497977a0bfc30e9f88a39ae8d687ffd06f579
-  RNSVG: ff39796255bbd4d34df055341766ca819cfee22d
+  RNSVG: cd9bb7f1e555c69d2253df374e21bbceae316a4c
   RNWatch: 28fe1f5e0c6410d45fd20925f4796fce05522e3f
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
   SwiftUIIntrospect: fee9aa07293ee280373a591e1824e8ddc869ba5d

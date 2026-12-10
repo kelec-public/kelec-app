@@ -35,6 +35,7 @@ les clients d'API Renault, l'app Wear OS. Hyundai reste hors périmètre (le wid
 | Bridge RN | **Même module que l'iOS** (`RNSharedWidget`, mêmes méthodes) : `sharedPlatformsData.tsx` n'a plus de branche par plateforme pour le stockage. |
 | Statut batterie | Écrit sous une seule clé (`<vin>_batteryStatus`). L'ancienne `<vin>/carData` est encore relue, plus écrite. |
 | Images des voitures | Écrites par l'app RN (`<vin>/image`), affichées par les widgets 2x2 et 4x2 (réduites à 400 px de large). |
+| Type de voiture | Écrit par l'app RN (`<vin>/carType`, même JSON que dans AsyncStorage : batterie, puissances AC/DC) à chaque sauvegarde du `CarType`. Pas encore lu sur Android. |
 | Widgets Tempo | **Comme sur iOS** : Tempo du jour (avec les prix HP / HC) et Tempo 2 jours, en 4x2, la voiture à gauche. Client RTE porté dans `:carapi` (`RteApiClient`). |
 
 ## Organisation actuelle

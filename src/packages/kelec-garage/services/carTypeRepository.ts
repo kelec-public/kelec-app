@@ -1,5 +1,6 @@
 import CarType, { CarTypeInterface } from "../../../lib/clients/cars/carTypes/carType";
 import { VinStorage } from "../../kelec-storage/vinStorage";
+import { saveNativeCarType } from "../../../lib/storage/sharedPlatformsData";
 
 const KEY = 'carType';
 
@@ -12,7 +13,9 @@ export const CarTypeRepository = {
         return new CarType(stored);
     },
 
+    /** Aussi transmis aux widgets natifs, sous la même clé et au même format. */
     async save(vin: string, carType: CarType): Promise<void> {
         await VinStorage.setJSON(vin, KEY, carType);
+        await saveNativeCarType(vin, carType);
     },
 };
