@@ -1,5 +1,5 @@
 import { NativeModules, Platform } from "react-native";
-const NativeLanguage = NativeModules.NativeLanguage;
+import getNativeLanguage from "../../../specs/NativeLanguage";
 
 interface NestedDictionary {
     [key: string]: string | NestedDictionary;
@@ -41,7 +41,7 @@ class LanguageHandler {
 
     private getAndroidLanguage(): string {
         // Get the language on an Android phone
-        const language = NativeLanguage.getLanguage();
+        const language = getNativeLanguage()?.getLanguage() ?? DEFAULT_LANGUAGE;
         const currentLanguage = language.substring(0, 2);
         return ACCEPTED_LANGUAGES.includes(currentLanguage) ? currentLanguage : DEFAULT_LANGUAGE;
     }

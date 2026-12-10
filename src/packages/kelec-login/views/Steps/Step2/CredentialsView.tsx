@@ -1,5 +1,5 @@
 import React, { useContext, RefObject, useEffect, useRef } from "react";
-import { findNodeHandle, NativeModules, TextInput, View } from 'react-native';
+import { findNodeHandle, TextInput, View } from 'react-native';
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import MainContext from "../../../../../lib/Contexts/MainContext";
 import { capitlizeFirstLetter } from "../../../../../lib/graphics/utils";
@@ -10,6 +10,7 @@ import { CommonStyles } from "../../../../kelec-model/view/Styles";
 import { TFA_ROUTE } from "../../../../kelec-tfa";
 import { useCredentialsController } from "../../../controllers/useCredentialsController";
 import { LoginEntryParamList } from "../../LoginEntryView";
+import getNativeAutofillModule from "../../../../../specs/NativeAutofillModule";
 
 type Props = NativeStackScreenProps<LoginEntryParamList, 'CredentialsView'> & {
     selectedCarMaker: CarMaker;
@@ -33,7 +34,7 @@ const CredentialsView = ({ selectedCarMaker, setAccount, tfaValidations, navigat
     });
 
     // Autoremplissage Android (enregistrement des identifiants par le système)
-    const { AutofillModule } = NativeModules;
+    const AutofillModule = getNativeAutofillModule();
     const emailRef = useRef<TextInput>(null);
     const passwordRef = useRef<TextInput>(null);
     const handleFocus = (ref: RefObject<TextInput> | undefined) => {

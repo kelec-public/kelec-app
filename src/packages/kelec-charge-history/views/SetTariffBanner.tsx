@@ -36,8 +36,9 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 10,
         padding: 15,
-        marginHorizontal: 20,
-        marginTop: 15,
+        // Mêmes marges que les cartes des mois (ChargeMonthSection) : bords alignés et 15 d'écart avec la suivante
+        marginHorizontal: 15,
+        marginBottom: 15,
         borderRadius: 7,
     },
     text: {

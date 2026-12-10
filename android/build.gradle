@@ -3,9 +3,12 @@ buildscript {
         buildToolsVersion = "37.0.0"
         minSdkVersion = 29
         compileSdkVersion = 37
-        targetSdkVersion = 36
-        ndkVersion = "27.1.12297006"
-        kotlinVersion = "2.2.0"
+        targetSdkVersion = 37
+        ndkVersion = "28.2.13676358"
+        kotlinVersion = "2.3.21"
+        // KSP d'async-storage : sa table s'arrête à Kotlin 2.2 et retombe sinon sur une version incompatible.
+        // Depuis KSP 2.3, la version ne suit plus celle de Kotlin.
+        kspVersion = "2.3.15"
         // versionCode de l'app du téléphone : donné par la CI (-PkelecVersionCode), la montre en dérive le sien
         kelecVersionCode = (findProperty("kelecVersionCode") ?: "300").toInteger()
     }

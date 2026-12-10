@@ -2,53 +2,40 @@
 //  OpenCarRequests.swift
 //  Kelec
 //
-//  RN bridge (src/packages/kelec-car-shortcuts): the car to show, asked by Spotlight, a Quick Action or a widget.
-//  The request waits until the RN app reads it (it may not be started yet), and an event tells it a request arrived.
+//  The car to show, asked by Spotlight, a Quick Action or a widget (src/packages/kelec-car-shortcuts).
+//  The request waits until the RN app reads it (it may not be started yet), and the listener (the Turbo Module,
+//  OpenCarRequestsModule.mm) tells the app a request arrived.
 //
 
 import Foundation
-import React
 
-@objc(OpenCarRequests)
-final class OpenCarRequests: RCTEventEmitter {
-  private static let event = "openCarRequested"
+/// Told when a request arrives. Kept weakly: the Turbo Module goes away with the React instance.
+@objc protocol OpenCarRequestsListener: AnyObject {
+  func openCarRequested()
+}
 
+@objc final class OpenCarRequests: NSObject {
   // main queue only
   private static var pendingVin: String?
-  private static weak var listening: OpenCarRequests?
+  private static weak var listener: OpenCarRequestsListener?
 
   static func request(vin: String) {
     DispatchQueue.main.async {
       pendingVin = vin
-      listening?.sendEvent(withName: event, body: nil)
+      listener?.openCarRequested()
     }
   }
 
-  @objc override static func requiresMainQueueSetup() -> Bool {
-    return false
+  @objc static func setListener(_ newListener: OpenCarRequestsListener) {
+    DispatchQueue.main.async { listener = newListener }
   }
 
-  override func supportedEvents() -> [String]! {
-    [Self.event]
-  }
-
-  override func startObserving() {
-    DispatchQueue.main.async { Self.listening = self }
-  }
-
-  override func stopObserving() {
+  // the VIN of the last request, nil when there is none; a request is only read once
+  @objc static func consume(_ completion: @escaping (String?) -> Void) {
     DispatchQueue.main.async {
-      if Self.listening === self { Self.listening = nil }
-    }
-  }
-
-  // the VIN of the last request, null when there is none; a request is only read once
-  @objc(consume:rejecter:)
-  func consume(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-    DispatchQueue.main.async {
-      let vin = Self.pendingVin
-      Self.pendingVin = nil
-      resolve(vin)
+      let vin = pendingVin
+      pendingVin = nil
+      completion(vin)
     }
   }
 }

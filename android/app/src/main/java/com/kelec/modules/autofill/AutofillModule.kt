@@ -3,61 +3,42 @@ package com.kelec.modules.autofill
 import android.view.View
 import android.view.autofill.AutofillManager
 import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.bridge.ReactContextBaseJavaModule
-import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.uimanager.UIManagerHelper
-import com.facebook.react.uimanager.common.UIManagerType
+import com.kelec.specs.NativeAutofillModuleSpec
 
-class AutofillModule(reactContext: ReactApplicationContext) :
-    ReactContextBaseJavaModule(reactContext) {
+/** Autoremplissage du formulaire de connexion (Turbo Module, spec : src/specs/NativeAutofillModule.ts). */
+class AutofillModule(reactContext: ReactApplicationContext) : NativeAutofillModuleSpec(reactContext) {
 
-    override fun getName() = "AutofillModule"
-
-    @ReactMethod
-    fun notifyViewEntered(tag: Int) {
+    // `tag` : findNodeHandle du champ (un nombre JS, donc un Double)
+    override fun notifyViewEntered(tag: Double) {
+        val reactTag = tag.toInt()
         reactApplicationContext.currentActivity?.runOnUiThread {
-            val uiManager = UIManagerHelper.getUIManager(
-                reactApplicationContext,
-                UIManagerType.LEGACY
-            )
-            val view = uiManager?.resolveView(tag) ?: run {
-                return@runOnUiThread
-            }
+            val uiManager = UIManagerHelper.getUIManagerForReactTag(reactApplicationContext, reactTag)
+            val view = uiManager?.resolveView(reactTag) ?: return@runOnUiThread
 
             if (!view.isAttachedToWindow) {
                 view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                     override fun onViewAttachedToWindow(v: View) {
                         v.removeOnAttachStateChangeListener(this)
-                        val afm = reactApplicationContext.currentActivity
-                            ?.getSystemService(AutofillManager::class.java) ?: return
-                        afm.notifyViewEntered(v)
+                        autofillManager()?.notifyViewEntered(v)
                     }
                     override fun onViewDetachedFromWindow(v: View) {}
                 })
                 return@runOnUiThread
             }
 
-            val afm = reactApplicationContext.currentActivity
-                ?.getSystemService(AutofillManager::class.java) ?: return@runOnUiThread
-            afm.notifyViewEntered(view)
-        }
-    }
-    @ReactMethod
-    fun commit() {
-        reactApplicationContext.currentActivity?.runOnUiThread {
-            val afm = reactApplicationContext.currentActivity
-                ?.getSystemService(AutofillManager::class.java) ?: return@runOnUiThread
-            afm.commit()
+            autofillManager()?.notifyViewEntered(view)
         }
     }
 
-    @ReactMethod
-    fun cancel() {
-        reactApplicationContext.currentActivity?.runOnUiThread {
-            val afm = reactApplicationContext.currentActivity
-                ?.getSystemService(AutofillManager::class.java) ?: return@runOnUiThread
-            afm.cancel()
-
-        }
+    override fun commit() {
+        reactApplicationContext.currentActivity?.runOnUiThread { autofillManager()?.commit() }
     }
+
+    override fun cancel() {
+        reactApplicationContext.currentActivity?.runOnUiThread { autofillManager()?.cancel() }
+    }
+
+    private fun autofillManager(): AutofillManager? =
+        reactApplicationContext.currentActivity?.getSystemService(AutofillManager::class.java)
 }

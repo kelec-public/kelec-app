@@ -2,7 +2,7 @@
 //  Keychain.swift
 //  Kelec
 //
-//  Same attributes as the RN bridge (RNSharedWidget.m): items written by one side are read by the other.
+//  Same attributes as the RN bridge (RNSharedWidget.swift): items written by one side are read by the other.
 //
 
 import Foundation

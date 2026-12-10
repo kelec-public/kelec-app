@@ -2,44 +2,34 @@ package com.kelec.bridge
 
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.bridge.ReactContextBaseJavaModule
-import com.facebook.react.bridge.ReactMethod
+import com.kelec.specs.NativeOpenCarRequestsSpec
 
 /**
- * Bridge RN (src/packages/kelec-car-shortcuts) : la voiture à afficher, demandée par un raccourci ou un widget.
- * Même nom et mêmes méthodes que le module iOS (ios/Kelec/OpenCarRequests.swift). La demande attend que l'app RN
- * la lise (elle n'est pas forcément démarrée), et un évènement la prévient qu'une demande est arrivée.
+ * Turbo Module (src/specs/NativeOpenCarRequests.ts, src/packages/kelec-car-shortcuts) : la voiture à afficher, demandée
+ * par un raccourci ou un widget. Même nom, mêmes méthodes et même évènement que le module iOS
+ * (ios/Kelec/OpenCarRequestsModule.mm). La demande attend que l'app RN la lise (elle n'est pas forcément démarrée),
+ * et l'évènement `onOpenCarRequested` la prévient qu'une demande est arrivée.
  */
-class OpenCarRequests(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
+class OpenCarRequests(reactContext: ReactApplicationContext) : NativeOpenCarRequestsSpec(reactContext) {
 
-    override fun getName() = "OpenCarRequests"
+    private val onRequest: () -> Unit = { emitOnOpenCarRequested() }
 
     override fun initialize() {
         super.initialize()
-        listener = { reactApplicationContext.emitDeviceEvent(EVENT) }
+        setListener(onRequest)
     }
 
     override fun invalidate() {
-        listener = null
+        clearListener(onRequest)
         super.invalidate()
     }
 
     /** Le VIN de la dernière demande, null s'il n'y en a pas ; une demande n'est lue qu'une fois. */
-    @ReactMethod
-    fun consume(promise: Promise) {
+    override fun consume(promise: Promise) {
         promise.resolve(takePending())
     }
 
-    // requis par NativeEventEmitter
-    @ReactMethod
-    fun addListener(eventName: String) = Unit
-
-    @ReactMethod
-    fun removeListeners(count: Double) = Unit
-
     companion object {
-        private const val EVENT = "openCarRequested"
-
         private var pendingVin: String? = null
         private var listener: (() -> Unit)? = null
 
@@ -51,5 +41,16 @@ class OpenCarRequests(reactContext: ReactApplicationContext) : ReactContextBaseJ
 
         @Synchronized
         private fun takePending(): String? = pendingVin.also { pendingVin = null }
+
+        @Synchronized
+        private fun setListener(newListener: () -> Unit) {
+            listener = newListener
+        }
+
+        /** Seulement si c'est encore le sien : un nouveau module a pu le remplacer (rechargement de l'app RN). */
+        @Synchronized
+        private fun clearListener(oldListener: () -> Unit) {
+            if (listener === oldListener) listener = null
+        }
     }
 }

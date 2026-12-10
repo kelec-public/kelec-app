@@ -1,18 +1,22 @@
-import { DeviceEventEmitter, NativeModules } from "react-native";
+import { NativeModules } from "react-native";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { useOpenCarRequest } from "../../../src/packages/kelec-car-shortcuts";
 
-// module natif simulé : une demande en attente, lue une seule fois
+// module natif simulé : une demande en attente, lue une seule fois, et l'évènement de la spec
 let pendingVin: string | null = null;
+const listeners = new Set<() => void>();
 const nativeModule = {
     consume: jest.fn(async () => {
         const vin = pendingVin;
         pendingVin = null;
         return vin;
     }),
-    addListener: jest.fn(),
-    removeListeners: jest.fn(),
+    onOpenCarRequested: jest.fn((listener: () => void) => {
+        listeners.add(listener);
+        return { remove: () => listeners.delete(listener) };
+    }),
 };
+const emitOpenCarRequested = () => listeners.forEach(listener => listener());
 
 const setNativeModule = (available: boolean) => {
     NativeModules.OpenCarRequests = available ? nativeModule : undefined;
@@ -20,6 +24,7 @@ const setNativeModule = (available: boolean) => {
 
 beforeEach(() => {
     pendingVin = null;
+    listeners.clear();
     nativeModule.consume.mockClear();
 });
 
@@ -48,7 +53,7 @@ test("app déjà ouverte : chaque nouvelle demande ouvre sa voiture", async () =
 
     pendingVin = "VIN1";
     await act(async () => {
-        DeviceEventEmitter.emit("openCarRequested");
+        emitOpenCarRequested();
     });
 
     await waitFor(() => expect(onOpenCar).toHaveBeenCalledWith("VIN1"));
@@ -64,7 +69,7 @@ test("plus d'ouverture après le démontage", async () => {
 
     pendingVin = "VIN1";
     await act(async () => {
-        DeviceEventEmitter.emit("openCarRequested");
+        emitOpenCarRequested();
     });
 
     expect(onOpenCar).not.toHaveBeenCalled();

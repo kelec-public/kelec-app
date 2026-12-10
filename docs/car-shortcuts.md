@@ -37,8 +37,10 @@ Seul le nom de la voiture est affiché (`model`), sans sous-titre : aucune tradu
 
 ## Module natif `OpenCarRequests`
 
-Même nom et mêmes méthodes sur les deux plateformes : `consume()` (VIN ou `null`, puis efface la demande),
-évènement `openCarRequested` (sans contenu). Absent dans les tests : le hook ne fait alors rien.
+Turbo Module, même nom sur les deux plateformes (spec : `src/specs/NativeOpenCarRequests.ts`) : `consume()` (VIN ou `null`,
+puis efface la demande), et l'évènement `onOpenCarRequested` (sans contenu) quand une demande arrive.
+iOS : `OpenCarRequestsModule.mm` (logique dans `OpenCarRequests.swift`). Android : `bridge/OpenCarRequests.kt`.
+Absent dans les tests : le hook ne fait alors rien.
 
 ## À vérifier sur appareil
 
