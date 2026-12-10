@@ -52,7 +52,7 @@ public struct DemoApiHandler: ApiHandler{
         return demoCar.chargeLimit
     }
     
-    public func getChargeInstantaneousPowerInWatts() -> Double {
+    public func getChargeInstantaneousPowerInWatts(batteryCapacityKWh: Double?) -> Double {
         return demoCar.chargeInstantaneousPowerInWatts
     }
 

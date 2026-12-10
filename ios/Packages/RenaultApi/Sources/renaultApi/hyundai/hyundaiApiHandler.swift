@@ -64,16 +64,19 @@ public struct HyundaiApiHandler: ApiHandler {
         return chargingLimit
     }
     
-    public func getChargeInstantaneousPowerInWatts() -> Double {
-        let batterySize = 38 // in kWh. Must be edited to take into account the carType set in the app
-        let totalEnergy = Double(self.getChargeLimit()) * self.getAvailableEnergy() / Double(self.getBatteryLevel()) // on calcul l'energie totale à charger en kWh
-        let toCharge = totalEnergy - self.getAvailableEnergy() // on calcule l'energie restante à charger en kWh
-        let estimatedPower = 60 * toCharge / Double(self.getChargingRemainingTime()) // estimation de la puissance de charge en kW
-        return estimatedPower * 1000 // on renvoie le resultat en watts
-    }
-    
-    private func getAvailableEnergy() -> Double{
-        return Double(self.getBatteryLevel()) / 100.0 * 38.0
+    // estimated from the energy left to charge up to the charge limit and the remaining time.
+    // 0 (not displayed) when the battery size is unknown or there is nothing left to charge
+    public func getChargeInstantaneousPowerInWatts(batteryCapacityKWh: Double?) -> Double {
+        guard let batteryCapacityKWh = batteryCapacityKWh, batteryCapacityKWh > 0 else {
+            return 0
+        }
+        let remainingMinutes = Double(self.getChargingRemainingTime())
+        let toChargeInKWh = Double(self.getChargeLimit() - self.getBatteryLevel()) / 100.0 * batteryCapacityKWh
+        guard remainingMinutes > 0, toChargeInKWh > 0 else {
+            return 0
+        }
+        let estimatedPowerInKW = 60 * toChargeInKWh / remainingMinutes
+        return estimatedPowerInKW * 1000
     }
 
     // ended when above the charge limit, else charging or not

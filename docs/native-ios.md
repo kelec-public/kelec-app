@@ -81,6 +81,7 @@ et l'app RN en lit une partie.
 | `account` | App Group | `UserAccount` sans mot de passe (`String` sur iPhone, `Data` sur la montre) | Bridge RN / `WatchSync` | Widgets, intent, montre |
 | `appPreferences` | App Group | `AppPreferences` | Bridge RN / `WatchSync` | Widgets, montre |
 | `<vin>/image` | App Group | Image base64 | Bridge RN | Widgets iOS |
+| `<vin>/carType` | App Group | `CarType` en JSON, même clé et même format que dans AsyncStorage (batterie : `size`, `max_ac_power`, `max_dc_power`…). Écrit à chaque sauvegarde du `CarType` (absent avant). Décodé par `SharedCarType`, qui ne déclare que les champs utilisés. Ne pas lire `chargingLimit` : la limite vient de l'API du constructeur | Bridge RN (`CarTypeRepository.save`) | Widget Medium iOS (puissance de charge estimée des Hyundai, masquée sans cette clé) |
 | `widgetLogs` | App Group | Logs des 5 derniers jours (`[{date, message}]`) | `writeWidgetLog` | App RN (export) |
 | `<vin>_mileageHistory` | App Group | Kilométrage du dernier mois (`[{mileage, timestamp ISO}]`) | `SharedHistory` | App RN (historique de charge) |
 | `<vin>_batteryStatus` | App Group | Dernier `RenaultBatteryStatus` | `SharedHistory` | App RN |

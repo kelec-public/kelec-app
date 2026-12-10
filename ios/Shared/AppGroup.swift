@@ -22,6 +22,8 @@ enum StorageKey {
   static let account = "account"
   static let appPreferences = "appPreferences"
   static func carImage(vin: String) -> String { "\(vin)/image" }
+  // car type (battery, AC/DC power...) as JSON, written when the car type is saved in the RN app (same format as its AsyncStorage)
+  static func carType(vin: String) -> String { "\(vin)/carType" }
   // read by the RN app: widget logs export, mileage history, last Renault battery status
   static let widgetLogs = "widgetLogs"
   static func mileageHistory(vin: String) -> String { "\(vin)_mileageHistory" }

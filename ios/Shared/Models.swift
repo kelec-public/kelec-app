@@ -26,6 +26,25 @@ public struct CarModel: Codable, Equatable{
   var registrationNumber: String? // license plate, absent for some cars
 }
 
+// Car type chosen in the RN app (CarType, same JSON as its AsyncStorage `<vin>/carType`).
+// Only the fields used natively are declared, all optional: the other ones (brand, model, leasing...) are ignored.
+// chargingLimit is not read: the widgets use the limit returned by the car maker API.
+public struct SharedCarType: Codable {
+  struct Battery: Codable {
+    var size: Double? // kWh
+    var max_ac_power: Double? // kW
+    var max_dc_power: Double? // kW, -1 when the car has no DC charging
+  }
+
+  var battery: Battery?
+
+  // nil when unknown (0 is the empty value of the RN form)
+  var batterySizeKWh: Double? {
+    guard let size = battery?.size, size > 0 else { return nil }
+    return size
+  }
+}
+
 public struct UserCar: Codable, Equatable{
   public static func == (lhs: UserCar, rhs: UserCar) -> Bool {
     return lhs.email == rhs.email

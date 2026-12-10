@@ -22,6 +22,11 @@ enum SharedStore {
     AppGroup.userDefaults?.string(forKey: StorageKey.carImage(vin: vin)) ?? ""
   }
 
+  // nil when the car type was never saved in the RN app since this key exists
+  static func carType(vin: String) -> SharedCarType? {
+    decode(SharedCarType.self, key: StorageKey.carType(vin: vin))
+  }
+
   // watch only: the car chosen in the watch app settings for the watch widgets
   static func watchWidgetVin() -> String? {
     AppGroup.userDefaults?.string(forKey: StorageKey.watchWidgetCar)

@@ -19,6 +19,13 @@ struct MediumCarWidgetView: View{
   var carName: String
   var image: String
   var appPreferences: AppPreferences?
+
+  // battery size set in the RN app (car type), used to estimate the Hyundai charging power
+  private var chargePowerInWatts: Double {
+    let batteryCapacity = userCar.car.flatMap { SharedStore.carType(vin: $0.vin)?.batterySizeKWh }
+    return apiHandler.getChargeInstantaneousPowerInWatts(batteryCapacityKWh: batteryCapacity)
+  }
+
   var body: some View{
     GeometryReader{ geo in
       VStack(alignment: .leading, spacing: 5) {
@@ -92,8 +99,8 @@ struct MediumCarWidgetView: View{
           }
           HStack{
             // only for hyundai and gen1 zoé
-            if(apiHandler.getChargeInstantaneousPowerInWatts()  > 500){
-              Text("\(apiHandler.getChargeInstantaneousPowerInWatts()/1000, specifier: floor(apiHandler.getChargeInstantaneousPowerInWatts()/1000) == apiHandler.getChargeInstantaneousPowerInWatts()/1000 ? "%.0f" :"%.1f") kW")
+            if(chargePowerInWatts > 500){
+              Text("\(chargePowerInWatts/1000, specifier: floor(chargePowerInWatts/1000) == chargePowerInWatts/1000 ? "%.0f" :"%.1f") kW")
                 .font(.caption)
                 .foregroundColor(.black)
                 .opacity(apiHandler.getIsCarPlugged() ? apiHandler.getChargingRemainingTime() == 0 ? 0 : 1 : 0)

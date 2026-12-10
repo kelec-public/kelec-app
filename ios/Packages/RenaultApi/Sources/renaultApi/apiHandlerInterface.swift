@@ -43,7 +43,8 @@ public protocol ApiHandler: Codable, Decodable{
     
     func getChargeLimit()->Int
     
-    func getChargeInstantaneousPowerInWatts()->Double
+    // batteryCapacityKWh: battery size set in the app (nil when unknown), only used by Hyundai to estimate the power
+    func getChargeInstantaneousPowerInWatts(batteryCapacityKWh: Double?)->Double
     
     func getChargeStatus() -> ChargeStatus
     

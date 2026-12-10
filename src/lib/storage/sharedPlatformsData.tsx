@@ -5,6 +5,7 @@ import getNativeWearSync from "../../specs/NativeWearSync";
 import { UserAccountInterface } from "../clients/accounts/userAccount";
 import AppPreferences from "../appPreferences/model/appPreferences";
 import { GigyaTokenFunctionResponse } from "../clients/carMakers/renaultClient";
+import CarType from "../clients/cars/carTypes/carType";
 /**
  * Module natif du stockage partagé avec les widgets, même API sur les deux plateformes
  * (spec : src/specs/NativeRNSharedWidget.ts) : toutes ses méthodes renvoient une promesse.
@@ -65,6 +66,14 @@ const saveNativePreferences = async (appPreferences: AppPreferences): Promise<vo
 /** Image de la voiture : affichée par les widgets iOS, enregistrée aussi sur Android (pas encore lue). */
 const saveNativeImage = async (image: string, car_vin: string): Promise<void> => {
     await setSharedData(car_vin + '/image', image);
+}
+
+/**
+ * Modèle technique de la voiture (batterie, puissances AC/DC…), même JSON que dans AsyncStorage (CarTypeRepository) :
+ * les widgets iOS s'en servent pour estimer la puissance de charge des Hyundai.
+ */
+const saveNativeCarType = async (vin: string, carType: CarType): Promise<void> => {
+    await setSharedData(vin + '/carType', JSON.stringify(carType));
 }
 
 /**
@@ -132,6 +141,7 @@ const getNativeBatteryStatus = async (vin: string): Promise<string | null> => {
 export {
     saveNativeAccount,
     saveNativeImage,
+    saveNativeCarType,
     sendDataToAppleWatch,
     refreshWidget,
     getWidgetsLogs,
