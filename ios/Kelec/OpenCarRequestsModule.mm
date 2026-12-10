@@ -9,6 +9,9 @@
 
 #import <KelecSpec/KelecSpec.h>
 
+// Kelec-Swift.h declares ReactNativeDelegate (subclass of RCTDefaultReactNativeFactoryDelegate) and imports its
+// module with @import, which is ignored in ObjC++ (C++ modules are off): import the superclass header first.
+#import <React-RCTAppDelegate/RCTDefaultReactNativeFactoryDelegate.h>
 #import "Kelec-Swift.h"
 
 @interface OpenCarRequestsModule : NativeOpenCarRequestsSpecBase <NativeOpenCarRequestsSpec, OpenCarRequestsListener>

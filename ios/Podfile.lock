@@ -2895,7 +2895,7 @@ SPEC CHECKSUMS:
   React-viewtransitionnativemodule: bee4d4d2c0a3db828988c90cf0f2cbbc2e863013
   React-webperformancenativemodule: c879051414b280bb81b626a6fbb0137163634d33
   ReactAppDependencyProvider: 9ba8a93af6406490f0fda75d8ed55c9167803ac1
-  ReactCodegen: 0448d6477dcc794fcb23ee50954252081d8b48cb
+  ReactCodegen: 8a530eec505d77fd8639094623c57fb98b00beaf
   ReactCommon: 3b7b8bf51bdaba5c10dc36f8d890eb5ac213a2e6
   ReactNativeDependencies: 0a738c857a038978517a576cad35e0bf3bd7b437
   RNDateTimePicker: e1550888cdac611558570bed4eb2f6fd5a99958a

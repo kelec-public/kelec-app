@@ -4,6 +4,7 @@ import { useTheme } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Text from "../../../../screen/Common/CustomText";
 import MainContext from "../../../../lib/Contexts/MainContext";
+import CarsViewContext from "../../../../lib/Contexts/CarsViewContext";
 import { formatNumberWithLeadingZero } from "../../../../lib/graphics/utils";
 import { NEUTRAL_500, NEUTRAL_ZERO, WHITE_COLOUR } from "../../../kelec-model/lib/colours";
 import { fontFamilyLight, fontWeightLight } from "../../../kelec-model/lib/fonts";
@@ -40,6 +41,7 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
     const theme = useTheme();
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
+    const { handleModalAnim } = useContext(CarsViewContext);
     const [openSheet, setOpenSheet] = useState<'metric' | 'year' | null>(null);
 
     const { summary, metric, periods, period } = controller;
@@ -49,12 +51,20 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
     const onPressBar = (key: number) => period === ALL_YEARS ? controller.setPeriod(key) : onPressMonth(key);
     const valueColour = isDarkMode ? NEUTRAL_ZERO : NEUTRAL_500;
     const { valueStyle, unitStyle } = useSummaryTotalStyles(valueColour);
-    const closeSheet = () => setOpenSheet(null);
+    // fond sombre de l'écran des voitures, comme les autres feuilles de l'historique (options, filtres)
+    const showSheet = (sheet: 'metric' | 'year') => {
+        setOpenSheet(sheet);
+        handleModalAnim(true);
+    };
+    const closeSheet = () => {
+        setOpenSheet(null);
+        handleModalAnim(false);
+    };
 
     return (
         <View testID="yearSummary" style={styles.container}>
             <View style={styles.header}>
-                <Pressable testID="summaryMetricButton" onPress={() => setOpenSheet('metric')} style={styles.titleColumn}>
+                <Pressable testID="summaryMetricButton" onPress={() => showSheet('metric')} style={styles.titleColumn}>
                     <View style={styles.titleRow}>
                         <Text style={[styles.title, { color: colours.text }]} testID="summaryMetricTitle">
                             {languageHandler.getTranslation(METRIC_KEYS[metric])}
@@ -66,7 +76,7 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
 
                 <Pressable
                     testID="summaryYearButton"
-                    onPress={() => setOpenSheet('year')}
+                    onPress={() => showSheet('year')}
                     style={[styles.yearBox, { backgroundColor: WHITE_COLOUR(isDarkMode), borderColor: colours.border }]}
                 >
                     <Text style={[styles.yearText, { color: valueColour }]} testID="summaryYear">{periodLabel(period)}</Text>
