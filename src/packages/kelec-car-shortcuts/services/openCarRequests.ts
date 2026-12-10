@@ -1,12 +1,13 @@
-import { NativeEventEmitter, NativeModules } from "react-native";
+import { DeviceEventEmitter } from "react-native";
+import getNativeOpenCarRequests from "../../../specs/NativeOpenCarRequests";
 
 /**
  * Module natif de la voiture à ouvrir, demandée par Spotlight, une Quick Action (iOS), un raccourci (Android)
- * ou un widget. Même API sur les deux plateformes (ios/Kelec/OpenCarRequests.swift,
- * android/.../bridge/OpenCarRequests.kt). Absent dans les tests.
+ * ou un widget (spec : src/specs/NativeOpenCarRequests.ts). Absent dans les tests.
  */
-const nativeModule = () => NativeModules.OpenCarRequests;
+const nativeModule = () => getNativeOpenCarRequests();
 
+/** Événement du module Android, encore en module « bridge » (android/.../bridge/OpenCarRequests.kt). */
 const OPEN_CAR_REQUESTED = "openCarRequested";
 
 /** Le VIN de la dernière demande, null s'il n'y en a pas. Une demande n'est lue qu'une fois. */
@@ -24,6 +25,9 @@ export function onOpenCarRequested(listener: () => void): () => void {
     if (!module) {
         return () => { };
     }
-    const subscription = new NativeEventEmitter(module).addListener(OPEN_CAR_REQUESTED, listener);
+    // Turbo Module (iOS) : événement de la spec. Module bridge (Android) : DeviceEventEmitter.
+    const subscription = typeof module.onOpenCarRequested === "function"
+        ? module.onOpenCarRequested(listener)
+        : DeviceEventEmitter.addListener(OPEN_CAR_REQUESTED, listener);
     return () => subscription.remove();
 }

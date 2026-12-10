@@ -1,14 +1,15 @@
 import { NativeModules, Platform } from "react-native";
 import * as Watch from 'react-native-watch-connectivity';
+import getNativeRNSharedWidget from "../../specs/NativeRNSharedWidget";
 import { UserAccountInterface } from "../clients/accounts/userAccount";
 import AppPreferences from "../appPreferences/model/appPreferences";
 import { GigyaTokenFunctionResponse } from "../clients/carMakers/renaultClient";
 /**
  * Module natif du stockage partagé avec les widgets, même API sur les deux plateformes
- * (ios/Kelec/RNSharedWidget.swift, android/.../bridge/RNSharedWidget.kt) : toutes ses méthodes renvoient une promesse.
+ * (spec : src/specs/NativeRNSharedWidget.ts) : toutes ses méthodes renvoient une promesse.
  * Absent dans les tests.
  */
-const { RNSharedWidget } = NativeModules;
+const RNSharedWidget = getNativeRNSharedWidget();
 
 /** Écrit une chaîne dans le stockage partagé (lu par les widgets) : les widgets sont rechargés une fois après une série d'écritures. */
 const setSharedData = async (key: string, value: string): Promise<void> => {

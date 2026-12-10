@@ -73,6 +73,20 @@
   "engines": {
     "node": ">=22.11.0"
   },
+  "codegenConfig": {
+    "name": "KelecSpec",
+    "type": "modules",
+    "jsSrcsDir": "src/specs",
+    "android": {
+      "javaPackageName": "com.kelec.specs"
+    },
+    "ios": {
+      "modulesProvider": {
+        "RNSharedWidget": "RNSharedWidgetModule",
+        "OpenCarRequests": "OpenCarRequestsModule"
+      }
+    }
+  },
   "overrides": {
     "esbuild": "^0.25.0",
     "jest-runtime": "^30.4.1",

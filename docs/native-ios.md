@@ -58,8 +58,8 @@ ios/
 │   ├── WidgetComponents.swift      widgetBackground(), CarWidgetStateView, WidgetStyle, carStatusIcon, extension `ApiHandler` (couleur et durée de charge)
 │   ├── PreviewData.swift           Données de démo des widgets (dont les 5 états des previews)
 │   └── CarLink.swift               Lien kelec://car/<vin> (tap sur un widget iOS), app et widgets iOS
-├── Kelec/RNSharedWidget.swift (+ .m)  Bridge RN en Swift, méthodes en promesses
-├── Kelec/CarShortcuts.swift, OpenCarRequests.swift (+ .m)  Spotlight, Quick Actions, voiture à ouvrir (docs/car-shortcuts.md)
+├── Kelec/RNSharedWidget.swift (+ RNSharedWidgetModule.mm)  Turbo Module du stockage partagé (logique en Swift)
+├── Kelec/CarShortcuts.swift, OpenCarRequests.swift (+ OpenCarRequestsModule.mm)  Spotlight, Quick Actions, voiture à ouvrir (docs/car-shortcuts.md)
 ├── Intents/                        CarEntity / CarQuery, LaunchHVACIntent (Siri), GetCarStatusIntent (état de la voiture)
 ├── KeleciOSWidget/                 Widgets iOS : providers, vues (Small, Medium, Tempo, écran verrouillé), Tempo.swift,
 │                                   contrôle « confort thermique » (LaunchHVACControl, iOS 18)
@@ -93,9 +93,21 @@ et l'app RN en lit une partie.
 | `savedLocation_<vin>` | App Group | Dernière position | `VehicleCache` | Idem |
 | `tempo` | UserDefaults.standard | Cache Tempo | `TempoService` | Widgets iOS (local) |
 
-## Bridge RN (`RNSharedWidget`)
+## Turbo Modules (`RNSharedWidget`, `OpenCarRequests`)
 
-Module Swift qui garde le même nom côté JS. Toutes ses méthodes renvoient une promesse :
+Les deux modules de l'app sont des Turbo Modules (nouvelle architecture) côté iOS :
+
+- Spec TypeScript dans `src/specs/Native<Module>.ts`, déclarée par `codegenConfig` (`KelecSpec`) dans `package.json`.
+  Le codegen tourne au `pod install` (pod `ReactCodegen`) : le relancer après un changement de spec.
+- `ios/Kelec/<Module>Module.mm` : classe ObjC++ qui suit la spec générée (`<KelecSpec/KelecSpec.h>`)
+  et renvoie sa classe JSI (`getTurboModule:`, C++, impossible en Swift). Elle ne fait que transformer les appels en promesses.
+- La logique reste en Swift (`RNSharedWidget.swift`, `OpenCarRequests.swift`), sans `import React`,
+  appelée par le `.mm` via `Kelec-Swift.h`.
+- Le nom du module (`moduleName`, `modulesProvider`) ne change pas : `RNSharedWidget`, `OpenCarRequests`.
+- Android garde des modules « bridge » avec les mêmes noms et méthodes (pas encore migrés). `OpenCarRequests` y émet
+  `openCarRequested` sur `DeviceEventEmitter`, iOS l'événement `onOpenCarRequested` de la spec.
+
+`RNSharedWidget` garde le même nom côté JS. Toutes ses méthodes renvoient une promesse :
 `setData`, `getData` (valeur `Data` ou `String`, `null` si absente), `setCryptedData`, `getCryptedData`,
 `clearCryptedData`, `refreshWidgets`.
 
