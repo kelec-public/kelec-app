@@ -1,4 +1,4 @@
-import { computeCost } from "../../../src/packages/kelec-charge-cost/services/chargeCost";
+import { computeCost, computeCostBreakdown } from "../../../src/packages/kelec-charge-cost/services/chargeCost";
 import { FlatTariff, OffPeakSlot, PeakOffPeakTariff, Tariff } from "../../../src/packages/kelec-charge-cost/models/Tariff";
 
 // jest.config.js : TZ = Europe/Paris. Les dates ci-dessous sont en heure locale.
@@ -136,5 +136,35 @@ describe("computeCost", () => {
             expect(cost("2026-03-06T23:00", "2026-03-06T23:00", 5, [tariff])).toBeCloseTo(5 * 0.2);
             expect(cost("2026-03-07T23:00", "2026-03-07T23:00", 5, [tariff])).toBeCloseTo(5 * 0.3);
         });
+    });
+});
+
+describe("computeCostBreakdown", () => {
+    test("no tariff: no breakdown", () => {
+        expect(computeCostBreakdown(local("2026-03-01T10:00"), local("2026-03-01T12:00"), 10, [])).toBeNull();
+    });
+
+    test("peak and off-peak parts, with the losses on the cost only", () => {
+        // 20:00 → 00:00 : 2 h pleines puis 2 h creuses, + 20 %
+        const parts = computeCostBreakdown(local("2026-03-01T20:00"), local("2026-03-02T00:00"), 8, [peakOffPeak([["22:00", "06:00"]])], 20)!;
+        expect(parts.map(part => part.kind)).toEqual(['peak', 'offPeak']);
+        expect(parts[0].kwh).toBeCloseTo(4);
+        expect(parts[0].cost).toBeCloseTo(4 * 0.3 * 1.2);
+        expect(parts[1].kwh).toBeCloseTo(4);
+        expect(parts[1].cost).toBeCloseTo(4 * 0.2 * 1.2);
+    });
+
+    test("parts of the same kind are added up across a tariff change", () => {
+        // 22:00 → 02:00, le tarif change à minuit : 2 h à 0,2 puis 2 h à 0,3
+        const parts = computeCostBreakdown(local("2026-02-28T22:00"), local("2026-03-01T02:00"), 8, [flat(0.2), flat(0.3, "2026-03-01", "next")])!;
+        expect(parts).toHaveLength(1);
+        expect(parts[0].kind).toBe('flat');
+        expect(parts[0].kwh).toBeCloseTo(8);
+        expect(parts[0].cost).toBeCloseTo(4 * 0.2 + 4 * 0.3);
+    });
+
+    test("a part without energy is left out", () => {
+        const parts = computeCostBreakdown(local("2026-03-01T23:00"), local("2026-03-02T05:00"), 12, [peakOffPeak([["22:00", "06:00"]])])!;
+        expect(parts.map(part => part.kind)).toEqual(['offPeak']);
     });
 });

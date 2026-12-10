@@ -148,36 +148,92 @@ test('should override the cost of a charge by hand, then go back to the tariff',
     await waitFor(() => expect(screen.getAllByTestId('chargeCostText')).toHaveLength(2));
     expect(screen.queryAllByTestId('manualCostIcon')).toHaveLength(0);
 
-    // 1re charge affichée : 23 décembre 2023, 32,25 kWh (6,45 € au tarif) ; toute la carte ouvre le prix
+    // 1re charge affichée : 23 décembre 2023, 32,25 kWh (6,45 € au tarif) ; toute la carte ouvre son détail
     await user.press(screen.getAllByTestId('ChargeCard')[0]);
-    await screen.findByTestId('chargeCostEditView');
-    expect(screen.getByTestId('tariffCostText').props.children).toContain(formatPrice(6.45, 'EUR'));
-    expect(screen.queryByTestId('resetChargeCostButton')).toBeNull();
+    await screen.findByTestId('chargeDetailView');
+    expect(screen.getByTestId('chargeDetailEnergy').props.children).toBe('32.25 kWh');
+    expect(screen.getByTestId('tariffCostText').props.children).toBe(formatPrice(6.45, 'EUR'));
+    expect(screen.getByTestId('chargeDetailCost').props.children).toBe(formatPrice(6.45, 'EUR'));
+    expect(screen.getByTestId('tariffPartflat').props.children).toBe(formatPrice(6.45, 'EUR'));
+    // rien à enregistrer tant que rien n'a changé
+    expect(screen.queryByTestId('saveChargeCostButton')).toBeNull();
 
-    // montant invalide : refusé
+    // prix payé, montant vide : refusé
+    await user.press(screen.getByTestId('priceSourcemanual'));
     await user.press(screen.getByTestId('saveChargeCostButton'));
     expect(Alert.alert).toHaveBeenCalledWith('Erreur', expect.any(String));
 
     await user.type(screen.getByTestId('chargeCostInput'), '3,5');
+    expect(screen.getByTestId('chargeDetailCost').props.children).toBe(formatPrice(3.5, 'EUR'));
+    expect(screen.getByTestId('chargeCostDifference').props.children).toContain(formatPrice(-2.95, 'EUR'));
     await user.press(screen.getByTestId('saveChargeCostButton'));
 
-    await waitFor(() => expect(screen.queryByTestId('chargeCostEditView')).toBeNull());
-    const costs = screen.getAllByTestId('chargeCostText').map(text => text.props.children);
-    expect(costs).toEqual([formatPrice(3.5, 'EUR'), formatPrice(10, 'EUR')]);
-    expect(screen.getAllByTestId('manualCostIcon')).toHaveLength(1);
-    expect(screen.getAllByTestId('chargeIndexCost')[0].props.children[1]).toBe(formatPrice(13.5, 'EUR'));
+    // enregistré : on reste sur le détail, le bouton disparaît
+    await waitFor(() => expect(screen.queryByTestId('saveChargeCostButton')).toBeNull());
+    expect(screen.getByTestId('savedManualCostText').props.children).toBe(formatPrice(3.5, 'EUR'));
     expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeCostOverrides') ?? 'null')).toEqual([
         { chargeStartDate: '2023-12-23T14:59:12.000Z', amount: 3.5 },
     ]);
 
+    await user.press(screen.getByTestId('chargeDetailBackButton'));
+    await waitFor(() => expect(screen.queryByTestId('chargeDetailView')).toBeNull());
+    const costs = screen.getAllByTestId('chargeCostText').map(text => text.props.children);
+    expect(costs).toEqual([formatPrice(3.5, 'EUR'), formatPrice(10, 'EUR')]);
+    expect(screen.getAllByTestId('manualCostIcon')).toHaveLength(1);
+    expect(screen.getAllByTestId('chargeIndexCost')[0].props.children[1]).toBe(formatPrice(13.5, 'EUR'));
+
     // retour au tarif
     await user.press(screen.getAllByTestId('ChargeCard')[0]);
-    await screen.findByTestId('chargeCostEditView');
+    await screen.findByTestId('chargeDetailView');
     expect(screen.getByTestId('chargeCostInput').props.value).toBe('3.5');
-    await user.press(screen.getByTestId('resetChargeCostButton'));
+    await user.press(screen.getByTestId('priceSourcehomeTariff'));
+    await user.press(screen.getByTestId('saveChargeCostButton'));
+    await waitFor(() => expect(screen.queryByTestId('saveChargeCostButton')).toBeNull());
+    expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeCostOverrides') ?? 'null')).toEqual([]);
 
-    await waitFor(() => expect(screen.queryByTestId('chargeCostEditView')).toBeNull());
+    await user.press(screen.getByTestId('chargeDetailBackButton'));
+    await waitFor(() => expect(screen.queryByTestId('chargeDetailView')).toBeNull());
     expect(screen.getAllByTestId('chargeCostText')[0].props.children).toBe(formatPrice(6.45, 'EUR'));
     expect(screen.queryAllByTestId('manualCostIcon')).toHaveLength(0);
-    expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeCostOverrides') ?? 'null')).toEqual([]);
+});
+
+test('the price paid can be entered per kWh: the total is saved', async () => {
+    await AsyncStorage.setItem('electricityTariffs', JSON.stringify({
+        currency: 'EUR',
+        tariffs: [{ id: 'flat', validFrom: null, kind: 'flat', pricePerKwh: 0.2 }],
+    }));
+    const user = userEvent.setup();
+    await openHistory(user);
+    await waitFor(() => expect(screen.getAllByTestId('chargeCostText')).toHaveLength(2));
+
+    await user.press(screen.getAllByTestId('ChargeCard')[0]);
+    await screen.findByTestId('chargeDetailView');
+    await user.press(screen.getByTestId('priceSourcemanual'));
+    await user.press(screen.getByTestId('manualPriceUnitperKwh'));
+    // 32,25 kWh à 0,40 €/kWh
+    await user.type(screen.getByTestId('chargeCostInput'), '0,4');
+    expect(screen.getByTestId('chargeCostConversion').props.children).toBe(`= ${formatPrice(12.9, 'EUR')}`);
+    await user.press(screen.getByTestId('saveChargeCostButton'));
+
+    await waitFor(() => expect(screen.queryByTestId('saveChargeCostButton')).toBeNull());
+    const [override] = JSON.parse(await AsyncStorage.getItem('vin1/chargeCostOverrides') ?? '[]');
+    expect(override.amount).toBeCloseTo(12.9);
+
+    // retour au montant total : la saisie est convertie
+    await user.press(screen.getByTestId('manualPriceUnittotal'));
+    expect(screen.getByTestId('chargeCostInput').props.value).toBe('12.9');
+    expect(screen.queryByTestId('saveChargeCostButton')).toBeNull();
+});
+
+test('without tariff, a charge still opens its detail, which leads to the tariffs', async () => {
+    const user = userEvent.setup();
+    await openHistory(user);
+
+    await user.press(screen.getAllByTestId('ChargeCard')[0]);
+    await screen.findByTestId('chargeDetailView');
+    expect(screen.getByTestId('chargeDetailCost').props.children).toBe('—');
+    expect(screen.queryByTestId('tariffCostText')).toBeNull();
+
+    await user.press(screen.getByTestId('chargeDetailSetTariff'));
+    await screen.findByTestId('tariffListView');
 });

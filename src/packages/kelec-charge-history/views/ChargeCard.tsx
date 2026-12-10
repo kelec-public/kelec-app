@@ -11,6 +11,7 @@ import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import { fontFamilyLight, fontWeightLight } from "../../kelec-model/lib/fonts";
 import BottomSheet from "../../../screen/Common/bottomSheet/BottomSheet";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
+import OpenChargeContext from "../controllers/OpenChargeContext";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
 import { formatChargePeriod } from "../services/chargePeriod";
 import ChargeLevelRing from "./ChargeLevelRing";
@@ -19,8 +20,8 @@ import { useHistoryColours } from "./historyColours";
 
 type ChargeCardProps = {
     readonly charge: Charge;
-    /** Avant d'ouvrir la modification du prix (ex. fermer la feuille des sous-charges). */
-    readonly onBeforeEditCost?: () => void;
+    /** Avant d'ouvrir le détail de la charge (ex. fermer la feuille des sous-charges). */
+    readonly onBeforeOpen?: () => void;
 }
 
 const STAT_ICON_SIZE = 12;
@@ -93,23 +94,15 @@ function ChargeInfoRow({ charge }: { readonly charge: Charge }): React.JSX.Eleme
  * les stats (durée, énergie, %, puissance moyenne ; pour une session V2G : énergie chargée, rendue à la maison et bilan),
  * le coût et le kilométrage, puis le détail d'une charge fusionnée.
  */
-function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.Element {
+function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
     const colours = useHistoryColours();
 
     const { appPreferences, languageHandler } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
-    const costs = useContext(ChargeCostsContext);
+    const openCharge = useContext(OpenChargeContext);
     const { dcThresholdKw } = useChargesHistory();
     const isDC = charge.isDCCharge(dcThresholdKw);
-
-    // une charge fusionnée n'a pas de prix à elle : on modifie celui de ses sous-charges, dans leur détail
-    const editCost = costs?.edit && !charge.getIsAMergeCharge()
-        ? () => {
-            onBeforeEditCost?.();
-            costs.edit!(charge);
-        }
-        : undefined;
 
     const getBackgroundColour = () => {
         if (appPreferences.highlightDCCharges && isDC) {
@@ -119,7 +112,19 @@ function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.El
     }
 
     const [shouldOpenSubChargesModal, setShouldOpenSubChargesModal] = useState(false);
-    const CardContainer = editCost ? TouchableOpacity : View;
+    const openSubCharges = () => {
+        handleModalAnim(true);
+        setShouldOpenSubChargesModal(true);
+    };
+
+    // une charge fusionnée n'a pas de détail à elle : la toucher affiche ses sous-charges, qui ont chacune le leur
+    const onPressCard = charge.getIsAMergeCharge()
+        ? openSubCharges
+        : openCharge && (() => {
+            onBeforeOpen?.();
+            openCharge(charge);
+        });
+    const CardContainer = onPressCard ? TouchableOpacity : View;
 
     const startLevel = charge.getStartPercentage();
     const endLevel = charge.getEndPercentage();
@@ -127,10 +132,10 @@ function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.El
     const statTextStyle = [styles.statText, { color: colours.text }];
 
     return (
-        // toute la carte ouvre la modification du prix (les boutons qu'elle contient gardent leur action)
+        // toute la carte ouvre le détail de la charge (les boutons qu'elle contient gardent leur action)
         <CardContainer
             testID={'ChargeCard'}
-            onPress={editCost}
+            onPress={onPressCard ?? undefined}
             style={[styles.card, { backgroundColor: getBackgroundColour() }]}
         >
             <BottomSheet
@@ -148,7 +153,7 @@ function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.El
                         <ChargeCard
                             key={subCharge.getStartDate().toISOString()}
                             charge={subCharge}
-                            onBeforeEditCost={() => {
+                            onBeforeOpen={() => {
                                 setShouldOpenSubChargesModal(false);
                                 handleModalAnim(false);
                             }}
@@ -219,10 +224,7 @@ function ChargeCard({ charge, onBeforeEditCost }: ChargeCardProps): React.JSX.El
                             testID="mergeChargeDetailsButton"
                             style={styles.inlineItem}
                             hitSlop={8}
-                            onPress={() => {
-                                handleModalAnim(true);
-                                setShouldOpenSubChargesModal(true);
-                            }}
+                            onPress={openSubCharges}
                         >
                             <Icon testID={'mergeChargeIcon'} name="merge" size={13} color={colours.text} />
                             <Text testID={'mergeChargeCount'} style={[styles.lightText, { color: colours.text }]}>{charge.getSubCharges().length}</Text>

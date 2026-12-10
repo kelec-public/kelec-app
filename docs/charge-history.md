@@ -17,13 +17,15 @@ kelec-charge-history/
 │   ├── ChargesYearSummary.ts  Bilan annuel : totaux par mois et de l'année, donnée tracée, échelle du graphique
 │   ├── ChargeCosts.ts         Coût d'une charge et format du montant (devise des tarifs)
 │   ├── ChargeCostOverrides.ts Prix saisis à la main, retrouvés par le début de la charge (à 5 s près)
+│   ├── ChargePrice.ts         Source du prix d'une charge (tarif de la maison / prix payé) et unité de saisie (total / au kWh)
 │   └── Filter.ts              Types de filtres et liste des filtres disponibles
 ├── services/
 │   ├── chargesFilters.ts      Application, édition et libellés des filtres (pur)
 │   ├── chargeMonths.ts        Tri, fusion, regroupement par mois, jours du graphique (pur)
 │   ├── mileageAtStart.ts      Kilométrage au début d'une charge (pur)
 │   ├── chargesYearSummary.ts  Années de l'historique, bilan d'une année, échelle « ronde » du graphique (pur)
-│   ├── chargePeriod.ts        Période d'une charge (« 08:00 - 11:22 (04/07/25) »), au format de l'appareil (pur)
+│   ├── chargePeriod.ts        Période d'une charge (« 08:00 - 11:22 (04/07/25) »), jour et heures du détail, au format de l'appareil (pur)
+│   ├── manualPrice.ts         Prix payé : total à partir d'un montant ou d'un prix au kWh, conversion de la saisie (pur)
 │   ├── chargesRepository.ts   Persistance locale (BatchedList de kelec-storage)
 │   ├── knownChargeStarts.ts   Débuts de charge déjà vus, pour les doublons (à 5 s près)
 │   ├── chargesExport.ts       Génération xlsx + feuille de partage
@@ -38,7 +40,8 @@ kelec-charge-history/
 │   ├── useChargesHistoryController.ts  État de l'écran : filtres, tri, pagination, modales, export
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
-│   ├── useChargeCostEditor.ts          Page du prix d'une charge : montant saisi, retour au tarif
+│   ├── OpenChargeContext.ts            Ouverture du détail d'une charge depuis sa carte
+│   ├── useChargeDetail.ts              Détail d'une charge : coût au tarif (et détail HP / HC), source du prix en brouillon, enregistrement
 │   ├── useChargesYearSummary.ts        Bilan : période (année, la plus récente par défaut, ou « depuis le début ») et donnée tracée
 │   ├── useScrollToMonth.ts             Défilement vers le mois d'une barre touchée (attend la pagination, mois pas encore rendus)
 │   ├── useChargesFiltersDraft.ts       Brouillon de la feuille des filtres : appliqué par « Appliquer », vidé par « Réinitialiser »
@@ -48,7 +51,15 @@ kelec-charge-history/
 │   ├── ChargesHistoryView.tsx   Écran d'historique
 │   ├── ChargesOptionsSheet.tsx  Feuille « … » : tri, tarifs, import (si proposé) et export
 │   ├── SetTariffBanner.tsx      Invitation à définir un tarif (tant qu'il n'y en a pas)
-│   ├── ChargeCostEditView.tsx   Page du prix d'une charge (CHARGE_COST_ROUTE, param chargeStartDate)
+│   ├── detail/                  Détail d'une charge (CHARGE_DETAIL_ROUTE, param chargeStartDate) :
+│   │   ├── ChargeDetailView.tsx     Écran : en-tête, carte des niveaux, chiffres, carte du prix ; « Enregistrer » fixé en bas après un changement
+│   │   ├── ChargeDetailHero.tsx     Anneau de niveau (% ajouté au centre), AC / DC / V2G, niveaux, jour et heures
+│   │   ├── ChargeDetailStats.tsx    Tuiles : durée, énergie, puissance moyenne, kilométrage au départ (V2G : chargée, rendue, bilan)
+│   │   ├── ChargePriceCard.tsx      Prix (de la source choisie, brouillon compris), puis la liste des sources de prix
+│   │   ├── PriceSourceOption.tsx    Une source (bouton radio) et son détail une fois choisie
+│   │   ├── TariffBreakdown.tsx      Coût au tarif par type de prix (fixe / HP / HC), pertes, ou lien vers les tarifs
+│   │   ├── ManualPriceEditor.tsx    Saisie du prix payé (total ou au kWh), conversion, écart avec le tarif
+│   │   └── DetailCard.tsx, DetailIcon.tsx   Carte et icône teintée du détail
 │   ├── ActiveFiltersRow.tsx     Bouton Filtres + pastilles des filtres actifs
 │   ├── summary/                 Bilan annuel, en haut de la liste :
 │   │   ├── ChargesYearSummaryCard.tsx  Donnée tracée (titre) et année (liste), graphique, totaux de l'année
@@ -67,7 +78,7 @@ kelec-charge-history/
 │   └── filters/                 Feuille des filtres (BottomSheet) : ChargesFiltersSheet, une FilterSection par filtre
 │                                (numériques « Supérieure à / Inférieure à », dates, AC / DC / fusionnées uniquement en interrupteurs)
 ├── types/chargesSource.ts       Interface ChargesSource
-├── routes.ts                    CHARGES_HISTORY_ROUTE, CHARGE_COST_ROUTE
+├── routes.ts                    CHARGES_HISTORY_ROUTE, CHARGE_DETAIL_ROUTE
 └── index.ts                     API publique : Charge, useChargesHistory, KnownChargeStarts (utilisés par kelec-charge-import)
 ```
 
@@ -121,19 +132,26 @@ Les tarifs sont ceux de la voiture, dans [`kelec-charge-cost`](./charge-cost.md)
 - Session V2G : pas de coût. Charge fusionnée : somme du coût des sous-charges, chacune à ses horaires (HP / HC).
 - Le coût est calculé à l'affichage, jamais stocké : changer un tarif met à jour tout l'historique.
 
-### Prix saisis à la main
+### Détail d'une charge et prix saisis à la main
 
-Pour une charge payée ailleurs qu'à la maison : toucher la carte d'une charge (n'importe où, hors de ses boutons) ouvre la page « Prix de la charge » (`CHARGE_COST_ROUTE`).
-- On y saisit le **montant payé** (dans la devise des tarifs), avec son équivalent au kWh et, pour comparer, le coût au tarif.
-  « Revenir au tarif par défaut » retire le prix saisi.
-- **Le prix saisi l'emporte** sur le tarif (y compris pour une session V2G). Il est signalé par une icône ✎ à côté du coût.
+Toucher la carte d'une charge simple (n'importe où, hors de ses boutons) ouvre son détail (`CHARGE_DETAIL_ROUTE`), même sans tarif.
+Toucher une charge fusionnée affiche ses sous-charges, qui ont chacune leur détail (la feuille se ferme avant l'ouverture).
+- **Détail** : niveaux, jour et heures, prise (AC / DC selon le seuil de la voiture), V2G, durée, énergie, puissance moyenne, kilométrage au départ.
+- **Prix** : le montant de la source choisie et son prix au kWh, puis la **liste des sources de prix** (`ChargePriceSource`) :
+  - « Tarif de la maison » : coût au tarif, détaillé par type de prix (fixe, heures pleines, heures creuses : `computeCostBreakdown`
+    de `kelec-charge-cost`), pertes comprises. Sans tarif : lien vers les tarifs de la voiture. Session V2G : pas de coût au tarif.
+  - « Prix payé » : montant **total** ou **prix au kWh** (× l'énergie de la charge), avec la conversion dans l'autre unité et l'écart avec le tarif.
+    Changer d'unité convertit la saisie. C'est toujours le total qui est enregistré.
+  - Les futurs profils de recharge (domicile, borne publique…) s'ajouteront comme d'autres sources de cette liste.
+- Le choix et la saisie sont un **brouillon** : « Enregistrer » (fixé en bas) n'apparaît qu'après un changement. On reste sur le détail après l'enregistrement.
+  Choisir « Tarif de la maison » puis enregistrer retire le prix saisi.
+- **Le prix saisi l'emporte** sur le tarif (y compris pour une session V2G). Il est signalé par une icône ✎ à côté du coût dans l'historique.
 - **Charge fusionnée** : pas de prix à elle (elle commence comme sa première sous-charge, on ne cherche donc pas de prix pour elle) ;
-  on modifie le prix d'une sous-charge depuis le détail de la fusion, qui se ferme avant l'ouverture de la page.
-  Son coût est la somme des sous-charges, chacune avec son prix saisi ou au tarif ; ✎ si l'une d'elles a un prix saisi.
+  son coût est la somme des sous-charges, chacune avec son prix saisi ou au tarif ; ✎ si l'une d'elles a un prix saisi.
 - **Stockage** : `<vin>/chargeCostOverrides`, liste de `{ chargeStartDate, amount }`, **à part des charges** : une synchro remplace la charge
   stockée par celle de l'API (`saveNewCharges`) et effacerait un champ ajouté à `Charge`. La charge est retrouvée par son début à 5 s près,
-  comme les doublons. L'état est porté par `ChargesHistoryProvider` (partagé par l'historique et la page du prix).
-- Sans aucun tarif, le coût n'est pas affiché, donc pas modifiable ; les prix déjà saisis restent affichés.
+  comme les doublons. L'état est porté par `ChargesHistoryProvider` (partagé par l'historique et le détail).
+- Sans aucun tarif, le coût n'est pas affiché dans l'historique ; les prix déjà saisis restent affichés.
 - Supprimer une voiture garde ses données locales, prix saisis compris (comme l'historique).
 
 ## Règles métier

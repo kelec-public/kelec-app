@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { formatPrice, TariffSettings } from "../../kelec-charge-cost";
-import Charge from "../models/Charge";
 import ChargeCostOverrides from "../models/ChargeCostOverrides";
 import { ChargeCosts } from "../models/ChargeCosts";
 import { chargeCost, hasManualCost } from "../services/chargeCost";
@@ -12,7 +11,6 @@ import { chargeCost, hasManualCost } from "../services/chargeCost";
 export function useChargeCosts(
     settings: TariffSettings | null,
     overrides: ChargeCostOverrides,
-    edit?: (charge: Charge) => void,
 ): ChargeCosts | null {
     return useMemo(() => {
         if (!settings || (settings.tariffs.length === 0 && overrides.isEmpty())) return null;
@@ -21,7 +19,6 @@ export function useChargeCosts(
             costOf: charge => chargeCost(charge, settings.tariffs, overrides, settings.chargingLoss),
             isManual: charge => hasManualCost(charge, overrides),
             format: amount => formatPrice(amount, settings.currency),
-            edit,
         };
-    }, [settings, overrides, edit]);
+    }, [settings, overrides]);
 }
