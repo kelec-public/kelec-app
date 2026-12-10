@@ -1,6 +1,7 @@
-import { NativeModules, Platform } from "react-native";
+import { Platform } from "react-native";
 import * as Watch from 'react-native-watch-connectivity';
 import getNativeRNSharedWidget from "../../specs/NativeRNSharedWidget";
+import getNativeWearSync from "../../specs/NativeWearSync";
 import { UserAccountInterface } from "../clients/accounts/userAccount";
 import AppPreferences from "../appPreferences/model/appPreferences";
 import { GigyaTokenFunctionResponse } from "../clients/carMakers/renaultClient";
@@ -90,7 +91,7 @@ const sendDataToAppleWatch = async (account: UserAccountInterface, appPreference
         }
     } else {
         try {
-            await NativeModules.WearSync?.sync(payload.message, payload.appPreferences, payload.cookieValue, payload.passwords);
+            await getNativeWearSync()?.sync(payload.message, payload.appPreferences, payload.cookieValue, payload.passwords);
         } catch (error) {
             console.log("Error sending data to the Wear OS watch", error);
         }

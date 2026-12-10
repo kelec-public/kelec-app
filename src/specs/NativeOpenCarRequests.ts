@@ -4,9 +4,7 @@ import { TurboModuleRegistry } from "react-native";
 /**
  * Voiture à ouvrir, demandée par Spotlight, une Quick Action (iOS), un raccourci (Android) ou un widget
  * (Turbo Module, spec du codegen : `codegenConfig` de package.json).
- * iOS : ios/Kelec/OpenCarRequestsModule.mm (logique dans OpenCarRequests.swift).
- * Android : android/.../bridge/OpenCarRequests.kt, encore en module « bridge » : pas de `onOpenCarRequested`,
- * il émet l'événement `openCarRequested` sur DeviceEventEmitter.
+ * iOS : ios/Kelec/OpenCarRequestsModule.mm (logique dans OpenCarRequests.swift). Android : android/.../bridge/OpenCarRequests.kt.
  */
 export interface Spec extends TurboModule {
     /** Le VIN de la dernière demande, null s'il n'y en a pas. Une demande n'est lue qu'une fois. */

@@ -5,8 +5,8 @@ jest.unmock('../../src/lib/model/localization/languageHandler');
 const mockGetLanguage = jest.fn();
 
 
-jest.mock('react-native', () => ({
-    NativeModules: {
+jest.mock('react-native', () => {
+    const NativeModules: Record<string, unknown> = {
         SettingsManager: {
             getConstants: jest.fn().mockReturnValue({
                 settings: {
@@ -17,12 +17,17 @@ jest.mock('react-native', () => ({
         NativeLanguage: {
             getLanguage: jest.fn().mockImplementation(() => mockGetLanguage()),
         }
-    },
-    Platform: {
-        OS: 'android',
-        select: jest.fn(),
-    },
-}));
+    };
+    return {
+        NativeModules,
+        // Turbo Module NativeLanguage (src/specs/NativeLanguage.ts)
+        TurboModuleRegistry: { get: (name: string) => NativeModules[name] },
+        Platform: {
+            OS: 'android',
+            select: jest.fn(),
+        },
+    };
+});
 
 
 test('should test languageHandler', async () => {

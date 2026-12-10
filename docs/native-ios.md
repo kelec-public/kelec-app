@@ -104,8 +104,7 @@ Les deux modules de l'app sont des Turbo Modules (nouvelle architecture) côté 
 - La logique reste en Swift (`RNSharedWidget.swift`, `OpenCarRequests.swift`), sans `import React`,
   appelée par le `.mm` via `Kelec-Swift.h`.
 - Le nom du module (`moduleName`, `modulesProvider`) ne change pas : `RNSharedWidget`, `OpenCarRequests`.
-- Android garde des modules « bridge » avec les mêmes noms et méthodes (pas encore migrés). `OpenCarRequests` y émet
-  `openCarRequested` sur `DeviceEventEmitter`, iOS l'événement `onOpenCarRequested` de la spec.
+- Android implémente les mêmes specs (voir [native-android.md](native-android.md#turbo-modules)).
 
 `RNSharedWidget` garde le même nom côté JS. Toutes ses méthodes renvoient une promesse :
 `setData`, `getData` (valeur `Data` ou `String`, `null` si absente), `setCryptedData`, `getCryptedData`,

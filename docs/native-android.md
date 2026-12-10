@@ -62,14 +62,14 @@ android/
 └── app/
     ├── KelecMainWIdget     Receiver du widget batterie (CarStatusWidget)
     ├── ApiKeys             Clés d'API du .env (BuildConfig) pour :carapi (Renault, RTE)
-    ├── bridge/             RNSharedWidget, NativeLanguage, WearSync (synchro de la montre), OpenCarRequests, KelecPackage
+    ├── bridge/             Turbo Modules RNSharedWidget, NativeLanguage, WearSync (synchro de la montre), OpenCarRequests, KelecPackage
     ├── shortcuts/          CarShortcuts : un raccourci par voiture, lien kelec://car/<vin> (docs/car-shortcuts.md)
     ├── widgets/            KelecWidgetReceiver (base des receivers + receivers Tempo, RefreshWidgetsAction),
     │                       CarStatusWidget (4x1, 2x2, 4x2), TempoWidget / Tempo2DaysWidget, WidgetComponents,
     │                       WidgetData (état lu sans réseau), WidgetRedraw (redessin qui relit le cache),
     │                       WidgetUpdater (cache, réseau, cache),
     │                       WidgetRefreshWorker (CoroutineWorker), WidgetConfigureActivity
-    └── modules/autofill/   Autofill du formulaire de connexion
+    └── modules/autofill/   Turbo Module de l'autofill du formulaire de connexion (AutofillModule, AutofillPackage)
 wear/                       App Wear OS (Compose for Wear OS) : écrans, synchro reçue, complications
 ```
 
@@ -216,7 +216,20 @@ Messages : début du rafraîchissement, préférences trouvées ou non, compte o
 ou repli sur la première, cookie chargé ou absent, jeton JWT et statut batterie (OK ou erreur avec la cause),
 kilométrage en échec, données chargées ou repli sur le cache.
 
-## Bridge RN (`RNSharedWidget`)
+## Turbo Modules
+
+Tous les modules natifs de l'app sont des Turbo Modules (nouvelle architecture) :
+
+- Specs TypeScript dans `src/specs/Native<Module>.ts`, déclarées par `codegenConfig` (`KelecSpec`) dans `package.json`.
+  Le plugin Gradle de RN génère au build les classes Java `com.kelec.specs.Native<Module>Spec` et le JNI de `KelecSpec`
+  (`app/build/generated/source/codegen`), lié par le CMake par défaut de RN.
+- Chaque module étend sa spec générée (`override` des méthodes, plus de `@ReactMethod` ni de `getName`).
+  `OpenCarRequests` émet l'évènement de la spec (`emitOnOpenCarRequested`).
+- `KelecPackage` et `AutofillPackage` sont des `BaseReactPackage` (`getModule` + `getReactModuleInfoProvider`, `isTurboModule = true`).
+- Les noms des modules ne changent pas : `RNSharedWidget`, `NativeLanguage`, `WearSync`, `OpenCarRequests`, `AutofillModule`.
+  `RNSharedWidget` et `OpenCarRequests` ont la même spec que sur iOS ; les trois autres n'existent que sur Android.
+
+### `RNSharedWidget`
 
 Même nom et mêmes méthodes que sur iOS, toutes en promesses :
 `setData`, `getData` (`null` si absente), `setCryptedData`, `getCryptedData` (`null` si absente ou illisible),
