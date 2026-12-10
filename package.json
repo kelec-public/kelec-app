@@ -25,7 +25,7 @@
     "react": "19.3.0",
     "react-native": "0.89.0",
     "react-native-bouncy-checkbox": "^4.1.2",
-    "react-native-config": "1.5.10",
+    "react-native-config": "1.7.2",
     "react-native-dialog": "^9.3.0",
     "react-native-fs": "^2.20.0",
     "react-native-linear-gradient": "^2.8.3",
