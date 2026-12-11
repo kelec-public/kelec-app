@@ -15,14 +15,16 @@ import DetailCard from "./DetailCard";
 type Props = {
     readonly charge: Charge;
     readonly isDC: boolean;
+    /** Corrigée à la main : étiquette « Corrigée ». */
+    readonly isEdited: boolean;
 };
 
 const RING_SIZE = 96;
 
 /** Petite étiquette : prise (AC / DC), session V2G. */
-function Tag({ label, colour, icon }: { readonly label: string; readonly colour: string; readonly icon?: string }): React.JSX.Element {
+function Tag({ label, colour, icon, testID }: { readonly label: string; readonly colour: string; readonly icon?: string; readonly testID?: string }): React.JSX.Element {
     return (
-        <View style={[styles.tag, { backgroundColor: colour + '26' }]}>
+        <View testID={testID} style={[styles.tag, { backgroundColor: colour + '26' }]}>
             {icon && <CommunityIcon name={icon} size={14} color={colour} />}
             <Text style={[subTitle3, { color: colour }]}>{label}</Text>
         </View>
@@ -30,7 +32,7 @@ function Tag({ label, colour, icon }: { readonly label: string; readonly colour:
 }
 
 /** Haut du détail d'une charge : anneau de niveau (avec le % ajouté), niveaux de début et de fin, jour et heures. */
-function ChargeDetailHero({ charge, isDC }: Props): React.JSX.Element {
+function ChargeDetailHero({ charge, isDC, isEdited }: Props): React.JSX.Element {
     const theme = useTheme();
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
@@ -58,8 +60,10 @@ function ChargeDetailHero({ charge, isDC }: Props): React.JSX.Element {
                             label={isDC ? 'DC' : 'AC'}
                             icon={isDC ? 'ev-plug-ccs2' : 'ev-plug-type2'}
                             colour={isDC ? theme.colors.chargeStart : accent}
+                            testID="chargeDetailCurrentType"
                         />
                         {charge.isV2G && <Tag label="V2G" colour={theme.colors.chargeV2G} />}
+                        {isEdited && <Tag testID="chargeDetailEditedTag" label={languageHandler.getTranslation("editedCharge")} icon="pencil" colour={colours.secondaryText} />}
                     </View>
                     <Text testID="chargeDetailLevels" style={[title1, { color: colours.text }]} numberOfLines={1} adjustsFontSizeToFit>
                         {`${startLevel}% → ${endLevel}%`}

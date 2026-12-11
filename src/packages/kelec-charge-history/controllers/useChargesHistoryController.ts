@@ -8,6 +8,7 @@ import { buildChargeMonths, countMonths, getMonthKeys, selectCharges } from "../
 import { exportCharges } from "../services/chargesExport";
 import { ChargesFiltersController } from "./ChargesFiltersContext";
 import { ChargeCosts } from "../models/ChargeCosts";
+import { useChargesHistory } from "./ChargesHistoryProvider";
 
 /** Nombre de mois affichés à l'ouverture et après un changement de tri. */
 const INITIAL_MONTHS = 2;
@@ -19,6 +20,7 @@ const INITIAL_MONTHS = 2;
 export function useChargesHistoryController(history: ChargesHistory, costs: ChargeCosts | null, dcThresholdKw: number) {
     const { appPreferences } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
+    const { edits } = useChargesHistory();
 
     const [sortDesc, setSortDesc] = useState(true);
     const [filters, setFilters] = useState<Filter[]>([]);
@@ -122,8 +124,8 @@ export function useChargesHistoryController(history: ChargesHistory, costs: Char
             sortDesc,
             dcThresholdKw,
         });
-        await exportCharges(toExport, costs);
-    }, [history, filters, sortDesc, appPreferences.mergeCharges, costs, dcThresholdKw]);
+        await exportCharges(toExport, costs, edits);
+    }, [history, filters, sortDesc, appPreferences.mergeCharges, costs, edits, dcThresholdKw]);
 
     /* --------------------------------- MODALES -------------------------------- */
 

@@ -17,6 +17,7 @@ kelec-charge-history/
 │   ├── ChargesYearSummary.ts  Bilan annuel : totaux par mois et de l'année, donnée tracée, échelle du graphique
 │   ├── ChargeCosts.ts         Coût d'une charge et format du montant (devise des tarifs)
 │   ├── ChargeCostOverrides.ts Prix saisis à la main, retrouvés par le début de la charge (à 5 s près)
+│   ├── ChargeEdits.ts         Corrections saisies à la main (sans le début), appliquées par-dessus l'historique
 │   ├── ChargePrice.ts         Source du prix d'une charge (tarif de la maison / prix payé) et unité de saisie (total / au kWh)
 │   └── Filter.ts              Types de filtres et liste des filtres disponibles
 ├── services/
@@ -25,6 +26,8 @@ kelec-charge-history/
 │   ├── mileageAtStart.ts      Kilométrage au début d'une charge (pur)
 │   ├── chargesYearSummary.ts  Années de l'historique, bilan d'une année, échelle « ronde » du graphique (pur)
 │   ├── chargePeriod.ts        Période d'une charge (« 08:00 - 11:22 (04/07/25) »), jour et heures du détail, au format de l'appareil (pur)
+│   ├── chargeEditDraft.ts     Brouillon du mode édition → correction (seuls les champs ≠ voiture), validation, miles (pur)
+│   ├── chargeEditsRepository.ts   Corrections (<vin>/chargeEdits)
 │   ├── manualPrice.ts         Prix payé : total à partir d'un montant ou d'un prix au kWh, conversion de la saisie (pur)
 │   ├── chargesRepository.ts   Persistance locale (BatchedList de kelec-storage)
 │   ├── knownChargeStarts.ts   Débuts de charge déjà vus, pour les doublons (à 5 s près)
@@ -41,6 +44,7 @@ kelec-charge-history/
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
 │   ├── OpenChargeContext.ts            Ouverture du détail d'une charge depuis sa carte
+│   ├── useChargeEditor.ts             Mode édition du détail : brouillon, enregistrement, retour aux données de la voiture
 │   ├── useChargeDetail.ts              Détail d'une charge : coût au tarif (et détail HP / HC), source du prix en brouillon, enregistrement
 │   ├── useChargesYearSummary.ts        Bilan : période (année, la plus récente par défaut, ou « depuis le début ») et donnée tracée
 │   ├── useScrollToMonth.ts             Défilement vers le mois d'une barre touchée (attend la pagination, mois pas encore rendus)
@@ -58,6 +62,8 @@ kelec-charge-history/
 │   │   ├── ChargePriceCard.tsx      Prix (de la source choisie, brouillon compris), puis la liste des sources de prix
 │   │   ├── PriceSourceOption.tsx    Une source (bouton radio) et son détail une fois choisie
 │   │   ├── TariffBreakdown.tsx      Coût au tarif par type de prix (fixe / HP / HC), pertes, ou lien vers les tarifs
+│   │   ├── ChargeEditView.tsx       Mode édition (crayon de l'en-tête) : fin, niveaux, énergie, kilométrage, V2G, AC / DC
+│   │   ├── EditRow.tsx, DateTimeField.tsx   Ligne du mode édition (pastille, retour à la valeur de la voiture), date et heure
 │   │   ├── ManualPriceEditor.tsx    Saisie du prix payé (total ou au kWh), conversion, écart avec le tarif
 │   │   └── DetailCard.tsx, DetailIcon.tsx   Carte et icône teintée du détail
 │   ├── ActiveFiltersRow.tsx     Bouton Filtres + pastilles des filtres actifs
@@ -109,6 +115,7 @@ Si le modèle n'est pas renseigné (`max_ac_power` à 0), le seuil reste à 26 k
 | `<vin>/chargesHistoryIndex<i>` | Lots de 50 charges (JSON) |
 | `<vin>/chargesHistorySaved` | Ancien format (toutes les charges dans une seule entrée) : relu si présent, supprimé à la première écriture |
 | `<vin>/chargeCostOverrides` | Prix saisis à la main : `[{ chargeStartDate, amount }]` |
+| `<vin>/chargeEdits` | Corrections saisies à la main : `[{ chargeStartDate, <champs corrigés> }]` |
 
 - Les noms des champs sérialisés de `Charge` (`chargeStartDate`, `V2GEnergyDischarged`…) **ne doivent pas changer** : ils servent au stockage et à l'export.
 - Lors d'un enregistrement, l'app dédoublonne sur l'**instant** de début, **à 5 secondes près** (`KnownChargeStarts`) : une date peut avoir ou non des millisecondes, et l'API Renault a déjà renvoyé une même charge avec une seconde d'écart d'un jour à l'autre. Elle trie ensuite par date croissante et calcule le kilométrage de départ quand l'historique kilométrique natif le permet.
@@ -154,6 +161,25 @@ Toucher une charge fusionnée affiche ses sous-charges, qui ont chacune leur dé
 - Sans aucun tarif, le coût n'est pas affiché dans l'historique ; les prix déjà saisis restent affichés.
 - Supprimer une voiture garde ses données locales, prix saisis compris (comme l'historique).
 
+### Corrections d'une charge
+
+Le crayon de l'en-tête du détail passe en mode édition. Seuls les champs qui **n'identifient pas** la charge sont modifiables.
+
+- **Identité d'une charge** : son instant de début, à 5 s près (`KnownChargeStarts`). C'est lui qui dédoublonne la synchro
+  (`saveNewCharges` : la charge de l'API remplace la charge stockée), l'import (`addMissingCharges` : la charge stockée l'emporte),
+  et qui retrouve les prix saisis et le détail (route). **Le début n'est donc pas modifiable** (affiché grisé).
+- **Champs corrigeables** (`CORRECTION_FIELDS`) : fin (la durée est recalculée), niveaux de début et de fin (0 à 100 %), énergie,
+  kilométrage au départ (saisi dans l'unité affichée, stocké en km ; il n'est plus « approximatif »), énergie rendue (session V2G),
+  et le **type de courant** : « Auto » (déduit de la puissance : `isDCByPower`) ou forcé AC / DC (`Charge.currentType`, lu par `isDCCharge`).
+- **Stockage à part** (`<vin>/chargeEdits`) : une correction enregistrée dans la charge serait effacée à la synchro suivante.
+  `ChargesHistoryProvider` expose `storedHistory` (données de la voiture) et `history` (corrections appliquées : copies, jamais enregistrées).
+  Tout l'affichage (cartes, mois, bilan, filtres, fusion, coût, export) utilise `history` ; l'import compare le fichier à `storedHistory`.
+- Seuls les champs **différents des données de la voiture** sont enregistrés : remettre une valeur (bouton ↺) retire sa correction.
+  « Revenir aux données de la voiture » retire toute la correction. Une pastille signale un champ corrigé ; « Corrigée » dans le détail,
+  ✎ sur la carte (charge fusionnée : si une sous-charge est corrigée).
+- **Charge fusionnée** : pas de correction à elle (on corrige ses sous-charges). Sa ligne d'export n'a pas de correction (`editedFields` vide).
+- **Import** : voir [charge-import.md](./charge-import.md) : les corrections sont reprises comme les prix saisis.
+
 ## Règles métier
 
 - **Seuil DC** : une charge est DC si sa puissance moyenne est **≥ 26 kW** (`Charge.DC_THRESHOLD_KW`, `charge.isDCCharge()`).
@@ -193,6 +219,8 @@ Toucher une charge fusionnée affiche ses sous-charges, qui ont chacune leur dé
 - **Export** : les charges affichées (filtrées, fusionnées si l'option est active), dans l'ordre du tri, avec les dates en heure locale.
   Une ligne fusionnée a `isAMergeCharge = true` et le nombre de sous-charges dans `subChargesCount` (dernières colonnes).
   Avec des tarifs, `cost` (arrondi au centime, vide pour une session V2G), `currency` et `isManualCost` sont ajoutés juste avant ces deux colonnes.
+  Les valeurs exportées sont les valeurs corrigées. `currentType` (AC / DC) n'est écrit que s'il a été choisi à la main ; avec des corrections,
+  `editedFields` liste les champs corrigés de la ligne (séparés par des virgules, vide pour une ligne fusionnée).
 
 ## Historique du refactor
 

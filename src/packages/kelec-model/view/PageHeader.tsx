@@ -10,6 +10,8 @@ const BUTTON_PADDING = 4;
 
 export type PageHeaderAction = {
     readonly icon: string;
+    /** Famille de l'icône : MaterialIcons par défaut, ou MaterialCommunityIcons (ex. `pencil-outline`, plus fin). */
+    readonly iconFamily?: 'material' | 'community';
     readonly onPress: () => void;
     readonly testID?: string;
     readonly disabled?: boolean;
@@ -52,6 +54,7 @@ const PageHeader = ({ title, subtitle, subtitleTestID, onBack, backTestID = "bac
                 <GlassButton
                     testID={action.testID}
                     icon={action.icon}
+                    iconFamily={action.iconFamily}
                     iconSize={ICON_SIZE}
                     onPress={action.onPress}
                     disabled={action.disabled}

@@ -101,7 +101,7 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
     const { appPreferences, languageHandler } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
     const openCharge = useContext(OpenChargeContext);
-    const { dcThresholdKw } = useChargesHistory();
+    const { dcThresholdKw, edits } = useChargesHistory();
     const isDC = charge.isDCCharge(dcThresholdKw);
 
     const getBackgroundColour = () => {
@@ -164,9 +164,13 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
             <View style={styles.row}>
                 <ChargeLevelRing startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
                 <View style={styles.details}>
-                    <Text testID={'chargePeriod'} style={[styles.lightText, { color: colours.text }]}>
-                        {formatChargePeriod(charge.getStartDate(), charge.getEndDate())}
-                    </Text>
+                    <View style={styles.inlineItem}>
+                        <Text testID={'chargePeriod'} style={[styles.lightText, { color: colours.text }]}>
+                            {formatChargePeriod(charge.getStartDate(), charge.getEndDate())}
+                        </Text>
+                        {/* corrigée à la main (pour une charge fusionnée : une de ses sous-charges) */}
+                        {edits.isEdited(charge) && <Icon testID={'editedChargeIcon'} name="edit-note" size={14} color={colours.text} />}
+                    </View>
 
                     <View style={styles.levelsRow}>
                         {/* prise Type 2 en AC, CCS2 en DC */}

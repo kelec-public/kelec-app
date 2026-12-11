@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { Platform, ScrollView, StyleSheet, useColorScheme, View } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import MainContext from "../../../../lib/Contexts/MainContext";
@@ -12,6 +12,7 @@ import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import ChargeDetailHero from "./ChargeDetailHero";
 import ChargeDetailStats from "./ChargeDetailStats";
 import ChargePriceCard from "./ChargePriceCard";
+import ChargeEditView from "./ChargeEditView";
 
 type Props = {
     readonly chargeStartDate: string;
@@ -29,14 +30,18 @@ const FOOTER_EDGES: Edge[] = Platform.OS === 'ios' ? ['bottom'] : [];
 /**
  * Détail d'une charge (route `CHARGE_DETAIL_ROUTE`) : niveaux et horaires, chiffres de la charge, puis son prix
  * et la source de ce prix (tarif de la maison ou prix payé). Le bouton d'enregistrement n'apparaît qu'après un changement.
+ * Le crayon de l'en-tête passe en mode édition (`ChargeEditView`) : correction des valeurs de la charge.
  */
 function ChargeDetailView({ chargeStartDate, onBack, onOpenTariffs }: Props): React.JSX.Element | null {
     const isDarkMode = useColorScheme() === 'dark';
     const { languageHandler } = useContext(MainContext);
-    const { dcThresholdKw } = useChargesHistory();
+    const { dcThresholdKw, edits } = useChargesHistory();
     const detail = useChargeDetail(chargeStartDate);
+    const [isEditing, setIsEditing] = useState(false);
     const { charge, currency } = detail;
     if (!charge || !currency) return null;
+
+    const stopEditing = () => setIsEditing(false);
 
     return (
         <SafeAreaView
@@ -45,22 +50,34 @@ function ChargeDetailView({ chargeStartDate, onBack, onOpenTariffs }: Props): Re
             edges={['top', 'left', 'right']}
             style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}
         >
-            <PageHeader title={languageHandler.getTranslation("chargeDetail")} onBack={onBack} backTestID="chargeDetailBackButton" />
+            <PageHeader
+                title={languageHandler.getTranslation(isEditing ? "editCharge" : "chargeDetail")}
+                // en édition, le retour annule l'édition (sans enregistrer) plutôt que de quitter le détail
+                onBack={isEditing ? stopEditing : onBack}
+                backTestID="chargeDetailBackButton"
+                action={isEditing
+                    ? { icon: "close", onPress: stopEditing, testID: "cancelChargeEditButton" }
+                    : { icon: "pencil-outline", iconFamily: "community", onPress: () => setIsEditing(true), testID: "editChargeButton" }}
+            />
             <View style={commonStyles.navSeparator} />
-            <ScrollView
-                contentInsetAdjustmentBehavior="automatic"
-                automaticallyAdjustKeyboardInsets
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.content}
-            >
-                <ChargeDetailHero charge={charge} isDC={charge.isDCCharge(dcThresholdKw)} />
-                <ChargeDetailStats charge={charge} />
-                <ChargePriceCard charge={charge} currency={currency} detail={detail} onOpenTariffs={onOpenTariffs} />
-            </ScrollView>
-            {detail.isDirty && (
-                <SafeAreaView edges={FOOTER_EDGES} style={styles.footer}>
-                    <Button testID="saveChargeCostButton" text={languageHandler.getTranslation("savePrice")} onPress={detail.save} />
-                </SafeAreaView>
+            {isEditing ? <ChargeEditView chargeStartDate={chargeStartDate} onDone={stopEditing} /> : (
+                <>
+                    <ScrollView
+                        contentInsetAdjustmentBehavior="automatic"
+                        automaticallyAdjustKeyboardInsets
+                        keyboardShouldPersistTaps="handled"
+                        contentContainerStyle={styles.content}
+                    >
+                        <ChargeDetailHero charge={charge} isDC={charge.isDCCharge(dcThresholdKw)} isEdited={edits.isEdited(charge)} />
+                        <ChargeDetailStats charge={charge} />
+                        <ChargePriceCard charge={charge} currency={currency} detail={detail} onOpenTariffs={onOpenTariffs} />
+                    </ScrollView>
+                    {detail.isDirty && (
+                        <SafeAreaView edges={FOOTER_EDGES} style={styles.footer}>
+                            <Button testID="saveChargeCostButton" text={languageHandler.getTranslation("savePrice")} onPress={detail.save} />
+                        </SafeAreaView>
+                    )}
+                </>
             )}
         </SafeAreaView>
     );

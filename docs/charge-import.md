@@ -67,6 +67,12 @@ colonnes suit celui des propriétés au moment de l'export. **Les colonnes sont 
     L'import est donc possible avec des prix à reprendre, même sans nouvelle charge.
   - Une charge qui a déjà un prix saisi garde le sien. Les lignes fusionnées sont ignorées (leur coût est la somme des sous-charges).
   - Le coût calculé avec le tarif (`isManualCost` faux) n'est pas repris : il se recalcule. Le montant est repris sans conversion de devise.
+- **Corrections saisies à la main** : une ligne avec `editedFields` redonne sa correction à la charge (`parseCorrection`,
+  `useChargesHistory().importChargeCorrections`, stockée dans `<vin>/chargeEdits`) : les champs listés, avec les valeurs de la ligne
+  (qui sont les valeurs corrigées) ; `currentType` vient de sa colonne. Un champ illisible n'est pas repris.
+  - Comme les prix saisis : reprises aussi pour une charge déjà dans l'historique, et l'import est possible avec des corrections seules.
+  - Une charge déjà corrigée garde sa correction. Les lignes fusionnées sont ignorées.
+  - `currentType` et `editedFields` ne sont jamais lus dans la charge importée elle-même : elle garde les données du fichier.
 
 ## Tests
 

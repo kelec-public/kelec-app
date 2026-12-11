@@ -156,3 +156,42 @@ test("reprend les prix saisis à la main, même pour des charges déjà dans l'h
         { chargeStartDate: '2023-11-21T20:39:16.000Z', amount: 7.9 },
     ]);
 });
+
+test("reprend les corrections saisies à la main, même pour des charges déjà dans l'historique", async () => {
+    // réinstallation : l'API renvoie la charge avec ses valeurs d'origine ; le fichier porte les valeurs corrigées
+    const rows = [
+        {
+            chargeStartDate: '2023-11-21T20:39:16Z', chargeEndDate: '2023-11-22T03:06:48Z', chargeDuration: 388,
+            chargeStartBatteryLevel: 39, chargeEndBatteryLevel: 85, chargeEnergyRecovered: 25, currentType: 'DC',
+            editedFields: 'chargeEndBatteryLevel,chargeEnergyRecovered,currentType',
+        },
+        // ligne fusionnée : ignorée (ses sous-charges ne sont pas dans le fichier)
+        {
+            chargeStartDate: '2023-12-22T17:50:43Z', chargeEndDate: '2023-12-22T18:45:30Z', chargeDuration: 55,
+            chargeStartBatteryLevel: 73, chargeEndBatteryLevel: 79, chargeEnergyRecovered: 50,
+            editedFields: 'chargeEnergyRecovered', isAMergeCharge: true, subChargesCount: 2,
+        },
+    ];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), "Charges");
+    jest.mocked(pick).mockResolvedValueOnce([{ uri: 'content://export.xlsx', name: 'export.xlsx' }] as any);
+    jest.mocked(keepLocalCopy).mockResolvedValueOnce([{ status: 'success', sourceUri: 'content://export.xlsx', localUri: 'file:///cache/export.xlsx' }]);
+    jest.mocked(readFile).mockResolvedValueOnce(XLSX.write(workbook, { type: 'base64', bookType: 'xlsx' }));
+
+    const user = await openImportView();
+    await user.press(screen.getByTestId('filePickerCard'));
+    await screen.findByTestId('importPreview');
+
+    expect(screen.getByTestId('noNewCharges')).toBeTruthy();
+    expect(screen.getByTestId('importPreviewCorrections')).toBeTruthy();
+    expect(screen.getByTestId('confirmImportButton')).not.toBeDisabled();
+
+    await user.press(screen.getByTestId('confirmImportButton'));
+    await screen.findByTestId('ChargesView');
+    expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeEdits') ?? 'null')).toEqual([
+        { chargeStartDate: '2023-11-21T20:39:16.000Z', chargeEndBatteryLevel: 85, chargeEnergyRecovered: 25, currentType: 'DC' },
+    ]);
+    // la charge stockée garde les valeurs de la voiture : la correction est à part
+    const stored = await ChargesRepository.getCharges('vin1');
+    expect(stored?.find(charge => charge.chargeStartDate === '2023-11-21T20:39:16Z')?.chargeEndBatteryLevel).toBe(81);
+});
