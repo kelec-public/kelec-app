@@ -1,6 +1,6 @@
 {
   "name": "Kelec",
-  "version": "2.7.4",
+  "version": "2.7.5",
   "private": true,
   "scripts": {
     "android": "react-native run-android",

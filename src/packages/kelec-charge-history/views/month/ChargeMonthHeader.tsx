@@ -1,5 +1,5 @@
-import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
-import { useContext, useEffect, useMemo, useRef } from "react";
+import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Text from "../../../../screen/Common/CustomText";
@@ -16,7 +16,8 @@ const MONTH_KEYS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juil
     "Septembre", "Octobre", "Novembre", "Décembre"];
 
 const STAT_ICON_SIZE = 12;
-const COUNT_LINE_HEIGHT = 14;
+const COUNT_ICON_SIZE = 14;
+const CONTENT_GAP = 12;
 /** Durée de la rotation du chevron, alignée sur l'animation d'ouverture du mois. */
 export const MONTH_TOGGLE_DURATION = 250;
 
@@ -54,35 +55,60 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
     }, [expanded, rotation]);
     const rotate = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] });
 
+    // Titre et totaux côte à côte s'ils tiennent, sinon (grande police) les totaux passent sous le titre.
+    // Largeurs mesurées : la place, le titre sur une ligne (copie invisible) et les totaux ; aucune ne dépend de la disposition.
+    const [widths, setWidths] = useState({ content: 0, title: 0, stats: 0 });
+    const measure = (key: keyof typeof widths) => (event: LayoutChangeEvent) => {
+        const width = event.nativeEvent.layout.width;
+        setWidths(current => current[key] === width ? current : { ...current, [key]: width });
+    };
+    const stacked = widths.content > 0 && widths.title > 0 && widths.stats > 0
+        && widths.title + CONTENT_GAP + widths.stats > widths.content;
+    const title = languageHandler.getTranslation(MONTH_KEYS[month.monthNumber]) + " " + month.year;
+    const titleStyle = [styles.title, { color: colours.text }];
+
     return (
         <Pressable testID="chargeIndexArrow" onPress={onToggle} style={styles.container}>
-            <View style={styles.titleColumn}>
-                <Text style={[styles.title, { color: colours.text }]} testID="chargeIndexTitle">
-                    {languageHandler.getTranslation(MONTH_KEYS[month.monthNumber]) + " " + month.year}
-                </Text>
-                {/* nombre de charges du mois ; l'éclair est centré sur la hauteur de ligne du texte */}
-                <View style={styles.countRow}>
-                    <Text style={[styles.count, { color: colours.text }]} testID="chargeIndexCount">{month.charges.length}</Text>
-                    <Icon name="bolt" size={COUNT_LINE_HEIGHT} color={theme.colors.chargeAdded} style={styles.countIcon} />
+            <View testID="chargeIndexContent" style={[styles.content, stacked && styles.contentStacked]} onLayout={measure('content')}>
+                {/* copie invisible du titre, sur une ligne : sa largeur sans être écrasé */}
+                <View
+                    testID="chargeIndexTitleMeasure"
+                    style={styles.titleMeasure}
+                    onLayout={measure('title')}
+                    pointerEvents="none"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                >
+                    <Text style={titleStyle} numberOfLines={1}>{title}</Text>
                 </View>
-            </View>
+                <View style={stacked ? styles.titleStacked : styles.titleColumn}>
+                    <Text style={titleStyle} testID="chargeIndexTitle">{title}</Text>
+                    {/* nombre de charges du mois ; l'éclair est centré sur le texte */}
+                    <View style={styles.countRow}>
+                        <Text style={[styles.count, { color: colours.text }]} testID="chargeIndexCount">{month.charges.length}</Text>
+                        <Icon name="bolt" size={COUNT_ICON_SIZE} color={theme.colors.chargeAdded} />
+                    </View>
+                </View>
 
-            <View style={styles.stat}>
-                <Icon name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />
-                <Text style={statTextStyle} testID="chargeIndexEnergyRecovered">{month.totalEnergyRecovered} kWh</Text>
-            </View>
-            <View style={styles.stat}>
-                <Icon name="schedule" size={STAT_ICON_SIZE} color={colours.text} />
-                <Text style={statTextStyle} testID="chargeIndexTimeCharged">
-                    {month.totalTimeCharged[0]}{'h '}{formatNumberWithLeadingZero(month.totalTimeCharged[1])}{'min'}
-                </Text>
-            </View>
-            {costs && totalCost !== null && (
-                <View style={styles.stat}>
-                    <Icon name="payments" size={STAT_ICON_SIZE} color={colours.text} />
-                    <Text style={statTextStyle} testID="chargeIndexCost">{' '}{costs.format(totalCost)}</Text>
+                <View testID="chargeIndexStats" style={[styles.stats, stacked && styles.statsStacked]} onLayout={measure('stats')}>
+                    <View style={styles.stat}>
+                        <Icon name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />
+                        <Text style={statTextStyle} testID="chargeIndexEnergyRecovered">{month.totalEnergyRecovered} kWh</Text>
+                    </View>
+                    <View style={styles.stat}>
+                        <Icon name="schedule" size={STAT_ICON_SIZE} color={colours.text} />
+                        <Text style={statTextStyle} testID="chargeIndexTimeCharged">
+                            {month.totalTimeCharged[0]}{'h '}{formatNumberWithLeadingZero(month.totalTimeCharged[1])}{'min'}
+                        </Text>
+                    </View>
+                    {costs && totalCost !== null && (
+                        <View style={styles.stat}>
+                            <Icon name="payments" size={STAT_ICON_SIZE} color={colours.text} />
+                            <Text style={statTextStyle} testID="chargeIndexCost">{' '}{costs.format(totalCost)}</Text>
+                        </View>
+                    )}
                 </View>
-            )}
+            </View>
 
             {/* chevron vers la droite : mois replié ; vers le bas : mois déplié */}
             <Animated.View style={{ transform: [{ rotate }] }}>
@@ -100,9 +126,40 @@ const styles = StyleSheet.create({
         paddingHorizontal: 17,
         paddingVertical: 11,
     },
+    content: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: CONTENT_GAP,
+    },
+    // grande police : totaux sous le titre
+    contentStacked: {
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        gap: 8,
+    },
+    titleMeasure: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        opacity: 0,
+    },
     titleColumn: {
         flex: 1,
         gap: 5,
+    },
+    titleStacked: {
+        alignSelf: 'stretch',
+        gap: 5,
+    },
+    // largeur de leur contenu (mesurée), à côté du titre ou dessous
+    stats: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+    },
+    statsStacked: {
+        flexWrap: 'wrap',
     },
     title: {
         fontSize: 14,
@@ -110,19 +167,15 @@ const styles = StyleSheet.create({
         fontWeight: fontWeightLight,
         textTransform: 'uppercase',
     },
+    // pas de hauteur fixe : le nombre grossit avec la police (une hauteur de ligne fixe le coupait)
     countRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 2,
-        height: COUNT_LINE_HEIGHT,
     },
     count: {
         fontSize: 12,
-        lineHeight: COUNT_LINE_HEIGHT,
         includeFontPadding: false,
-    },
-    countIcon: {
-        lineHeight: COUNT_LINE_HEIGHT,
     },
     stat: {
         alignItems: 'center',

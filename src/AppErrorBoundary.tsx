@@ -43,17 +43,20 @@ export class AppErrorBoundary extends React.Component<Props, State> {
             id: id,
         };
 
-        console.log('Sending error to server...', payload);
+        // seulement en production : en debug, les erreurs de développement n'ont rien à faire sur le serveur
+        if (__DEV__) {
+            console.log('Crash not sent (debug build)', payload);
+            return;
+        }
 
-  
-        /* fetch('https://api.kelec.app/api/v1/crashes', {
+        fetch('https://api.kelec.app/api/v1/crashes', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
         }).catch(err => {
             console.error('Failed to send error to backend:', err);
             Alert.alert('Error', 'An error occurred while trying to report the issue. Please try again later.');
-        }); */
+        });
     }
 
     resetError = () => {
