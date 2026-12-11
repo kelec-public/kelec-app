@@ -17,6 +17,7 @@ kelec-charge-history/
 │   ├── ChargesYearSummary.ts  Bilan annuel : totaux par mois et de l'année, donnée tracée, échelle du graphique
 │   ├── ChargeCosts.ts         Coût d'une charge et format du montant (devise des tarifs)
 │   ├── ChargeCostOverrides.ts Prix saisis à la main, retrouvés par le début de la charge (à 5 s près)
+│   ├── ChargeDetailLayout.ts  Cartes du détail (identifiants, tailles fixes), disposition (ordre, cartes masquées)
 │   ├── ChargeEdits.ts         Corrections saisies à la main (sans le début), appliquées par-dessus l'historique
 │   ├── ChargePrice.ts         Source du prix d'une charge (tarif de la maison / prix payé) et unité de saisie (total / au kWh)
 │   └── Filter.ts              Types de filtres et liste des filtres disponibles
@@ -26,6 +27,8 @@ kelec-charge-history/
 │   ├── mileageAtStart.ts      Kilométrage au début d'une charge (pur)
 │   ├── chargesYearSummary.ts  Années de l'historique, bilan d'une année, échelle « ronde » du graphique (pur)
 │   ├── chargePeriod.ts        Période d'une charge (« 08:00 - 11:22 (04/07/25) »), jour et heures du détail, au format de l'appareil (pur)
+│   ├── detailGrid.ts          Grille du détail : placement (packGrid), positions, place de dépôt, déplacer / masquer (pur)
+│   ├── chargeDetailLayoutRepository.ts   Disposition du détail (chargeDetailLayout, commune à toutes les voitures)
 │   ├── chargeEditDraft.ts     Brouillon du mode édition → correction (seuls les champs ≠ voiture), validation, miles (pur)
 │   ├── chargeEditsRepository.ts   Corrections (<vin>/chargeEdits)
 │   ├── manualPrice.ts         Prix payé : total à partir d'un montant ou d'un prix au kWh, conversion de la saisie (pur)
@@ -44,6 +47,7 @@ kelec-charge-history/
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
 │   ├── OpenChargeContext.ts            Ouverture du détail d'une charge depuis sa carte
+│   ├── useChargeDetailLayout.ts       Disposition du détail et mode « disposition » : déplacer, déposer, masquer, remettre
 │   ├── useChargeEditor.ts             Mode édition du détail : brouillon, enregistrement, retour aux données de la voiture
 │   ├── useChargeDetail.ts              Détail d'une charge : coût au tarif (et détail HP / HC), source du prix en brouillon, enregistrement
 │   ├── useChargesYearSummary.ts        Bilan : période (année, la plus récente par défaut, ou « depuis le début ») et donnée tracée
@@ -56,9 +60,12 @@ kelec-charge-history/
 │   ├── ChargesOptionsSheet.tsx  Feuille « … » : tri, tarifs, import (si proposé) et export
 │   ├── SetTariffBanner.tsx      Invitation à définir un tarif (tant qu'il n'y en a pas)
 │   ├── detail/                  Détail d'une charge (CHARGE_DETAIL_ROUTE, param chargeStartDate) :
-│   │   ├── ChargeDetailView.tsx     Écran : en-tête, carte des niveaux, chiffres, carte du prix ; « Enregistrer » fixé en bas après un changement
+│   │   ├── ChargeDetailView.tsx     Écran : en-tête (disposition + crayon collés), grille des cartes
+│   │   ├── AddCardSheet.tsx         Feuille « Ajouter une carte » : aperçu (vraie carte, inerte) de chaque carte masquée
+│   │   ├── ChargeDetailGrid.tsx     Grille façon widgets iOS : mesure des cartes, place de chacune, dépôt de la carte glissée
+│   │   ├── DetailGridCard.tsx       Une carte : place animée (Reanimated), glissement après appui long, tremblement, « – »
 │   │   ├── ChargeDetailHero.tsx     Anneau de niveau (% ajouté au centre), AC / DC / V2G, niveaux, jour et heures
-│   │   ├── ChargeDetailStats.tsx    Tuiles : durée, énergie, puissance moyenne, kilométrage au départ (V2G : chargée, rendue, bilan)
+│   │   ├── ChargeStatTiles.tsx      Tuiles (une carte chacune) : durée, énergie, puissance, kilométrage (V2G : chargée, rendue, bilan)
 │   │   ├── ChargePriceCard.tsx      Prix (de la source choisie, brouillon compris), puis la liste des sources de prix
 │   │   ├── PriceSourceOption.tsx    Une source (bouton radio) et son détail une fois choisie
 │   │   ├── TariffBreakdown.tsx      Coût au tarif par type de prix (fixe / HP / HC), pertes, ou lien vers les tarifs
@@ -115,6 +122,7 @@ Si le modèle n'est pas renseigné (`max_ac_power` à 0), le seuil reste à 26 k
 | `<vin>/chargesHistoryIndex<i>` | Lots de 50 charges (JSON) |
 | `<vin>/chargesHistorySaved` | Ancien format (toutes les charges dans une seule entrée) : relu si présent, supprimé à la première écriture |
 | `<vin>/chargeCostOverrides` | Prix saisis à la main : `[{ chargeStartDate, amount }]` |
+| `chargeDetailLayout` | Disposition du détail d'une charge (commune à toutes les voitures) : `{ order, hidden }` |
 | `<vin>/chargeEdits` | Corrections saisies à la main : `[{ chargeStartDate, <champs corrigés> }]` |
 
 - Les noms des champs sérialisés de `Charge` (`chargeStartDate`, `V2GEnergyDischarged`…) **ne doivent pas changer** : ils servent au stockage et à l'export.
@@ -160,6 +168,30 @@ Toucher une charge fusionnée affiche ses sous-charges, qui ont chacune leur dé
   comme les doublons. L'état est porté par `ChargesHistoryProvider` (partagé par l'historique et le détail).
 - Sans aucun tarif, le coût n'est pas affiché dans l'historique ; les prix déjà saisis restent affichés.
 - Supprimer une voiture garde ses données locales, prix saisis compris (comme l'historique).
+
+### Disposition du détail (cartes façon widgets iOS)
+
+Le détail est une grille de cartes à **taille fixe** : deux colonnes, une petite carte (une tuile de chiffre) en occupe une,
+une grande (niveaux, prix) toute la largeur (`DETAIL_CARD_SIZES`).
+
+- **Placement** (`packGrid`) : dans l'ordre, chaque carte prend la première place libre où elle tient. Une petite carte
+  comble donc le trou laissé à côté d'une autre petite carte avant une grande. La hauteur d'une ligne est celle de sa plus haute carte :
+  les cartes sont mesurées (`onLayout`, à leur largeur dans la grille), puis posées en absolu ; la grille reste invisible
+  tant qu'elles ne sont pas toutes mesurées. Tant que la largeur n'est pas connue (et dans Jest), elles sont l'une sous l'autre.
+- **Mode disposition** : bouton à gauche du crayon (les deux collés, `PageHeader` `actions`). Les cartes tremblent ;
+  leur contenu ne réagit plus. Un **appui long** (150 ms, un glissement plus rapide fait défiler) saisit une carte, qui suit le doigt
+  (`react-native-gesture-handler` + `react-native-reanimated`, sur le thread UI) ; les autres se décalent vers leur nouvelle place
+  (`dropIndex` : la place dont le centre est le plus proche de la carte). La page ne défile pas pendant le glissement.
+  La disposition est enregistrée au dépôt.
+- **Masquer** : « – » en haut à gauche de chaque carte, en mode disposition. **Remettre** : « + » de l'en-tête, feuille
+  « Ajouter une carte » (les cartes masquées que la charge peut afficher ; une carte remise retrouve sa place dans l'ordre),
+  avec « Disposition par défaut ». Le cadre « toutes les cartes sont masquées » ouvre directement cette feuille. Sans carte masquée, « + » n'a rien à proposer : il devient « Disposition par défaut »
+  (icône `restore`) si les cartes de cette charge ne sont plus dans l'ordre par défaut (`isDefaultLayout`), sinon il est grisé. Comme la galerie des widgets iOS, chaque carte y est montrée telle quelle, à sa taille de grille,
+  sans touche ni lecteur d'écran dedans (la touche entière porte son nom : en test, `includeHiddenElements` pour lire l'aperçu). Toutes les cartes masquées : un cadre invite à en remettre.
+- **Une seule disposition** pour toutes les charges et toutes les voitures (`chargeDetailLayout`, `AppStorage`) : `order` contient
+  toutes les cartes, masquées comprises. Une carte qu'une charge n'a pas (V2G, kilométrage inconnu) est sautée, sa place est gardée.
+  À la lecture, les identifiants inconnus sont retirés et les cartes ajoutées depuis à l'app mises à la fin (`normalizeLayout`).
+- Le retour (‹) termine le mode disposition ou édition avant de quitter le détail.
 
 ### Corrections d'une charge
 

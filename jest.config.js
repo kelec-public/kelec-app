@@ -18,6 +18,8 @@ module.exports = {
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   setupFiles: ['./jest.setup.js'],
+  // Reanimated 4 / worklets : versions JS (web) de leurs modules natifs
+  resolver: 'react-native-reanimated/jest/resolver',
   transformIgnorePatterns: [
     'node_modules/(?!(jest-)?@?react-native|@react-native-community|@react-navigation|react-native-config|color|color-string|color-convert|color-name|@zoontek)',
   ],

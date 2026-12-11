@@ -1,0 +1,190 @@
+import { useEffect, useRef } from "react";
+import { StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import Animated, {
+    cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
+} from "react-native-reanimated";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import { scheduleOnRN } from "react-native-worklets";
+import Icon from "react-native-vector-icons/MaterialIcons";
+import { NEUTRAL_300, NEUTRAL_400 } from "../../../kelec-model/lib/colours";
+import { DetailCardId } from "../../models/ChargeDetailLayout";
+import { GridRect } from "../../services/detailGrid";
+
+type Props = {
+    readonly id: DetailCardId;
+    /** Place dans la grille ; `null` tant que la largeur de la grille n'est pas connue (carte posée l'une sous l'autre). */
+    readonly rect: GridRect | null;
+    /** Rang dans la grille : décale le départ du tremblement d'une carte à l'autre. */
+    readonly index: number;
+    readonly isLarge: boolean;
+    readonly isArranging: boolean;
+    /** Toutes les cartes sont mesurées : les changements de place sont animés. */
+    readonly animate: boolean;
+    /** Libellé du bouton « masquer » (déjà traduit). */
+    readonly hideLabel: string;
+    readonly onMeasure: (id: DetailCardId, height: number, width: number) => void;
+    readonly onDragStart: () => void;
+    /** Centre de la carte glissée, dans la grille. */
+    readonly onDragMove: (id: DetailCardId, centerX: number, centerY: number) => void;
+    readonly onDrop: () => void;
+    readonly onHide: (id: DetailCardId) => void;
+    readonly children: React.ReactNode;
+};
+
+const SPRING = { damping: 18, stiffness: 220, mass: 0.6 };
+/** Appui long avant de saisir une carte : un glissement plus rapide fait défiler la page. */
+const LONG_PRESS_MS = 150;
+/** Tremblement du mode disposition, en degrés : moins fort pour une grande carte (elle bouge plus sur ses bords). */
+const JIGGLE_SMALL = 1.2;
+const JIGGLE_LARGE = 0.4;
+const JIGGLE_MS = 120;
+const REMOVE_SIZE = 24;
+
+/**
+ * Une carte de la grille du détail : placée et animée par Reanimated (translation vers sa place),
+ * glissée après un appui long en mode disposition (elle suit le doigt, les autres se décalent), et masquée par « – ».
+ */
+function DetailGridCard(props: Props): React.JSX.Element {
+    const { id, rect, index, isLarge, isArranging, animate, hideLabel, onMeasure, onDragStart, onDragMove, onDrop, onHide, children } = props;
+    const isDarkMode = useColorScheme() === 'dark';
+
+    const x = useSharedValue(rect?.x ?? 0);
+    const y = useSharedValue(rect?.y ?? 0);
+    // place visée (mise à jour à chaque rendu), lue au dépôt sur le thread UI
+    const targetX = useSharedValue(rect?.x ?? 0);
+    const targetY = useSharedValue(rect?.y ?? 0);
+    const halfWidth = useSharedValue((rect?.width ?? 0) / 2);
+    const halfHeight = useSharedValue((rect?.height ?? 0) / 2);
+    const dragging = useSharedValue(false);
+    const startX = useSharedValue(0);
+    const startY = useSharedValue(0);
+    const translationX = useSharedValue(0);
+    const translationY = useSharedValue(0);
+    const rotation = useSharedValue(0);
+    const wasAnimated = useRef(false);
+
+    useEffect(() => {
+        if (!rect) return;
+        targetX.value = rect.x;
+        targetY.value = rect.y;
+        halfWidth.value = rect.width / 2;
+        halfHeight.value = rect.height / 2;
+        if (dragging.value) return;
+        if (animate && wasAnimated.current) {
+            x.value = withSpring(rect.x, SPRING);
+            y.value = withSpring(rect.y, SPRING);
+        } else {
+            // première place : posée directement
+            x.value = rect.x;
+            y.value = rect.y;
+        }
+        wasAnimated.current = animate;
+    }, [rect, animate, x, y, targetX, targetY, halfWidth, halfHeight, dragging]);
+
+    useEffect(() => {
+        if (isArranging) {
+            const angle = isLarge ? JIGGLE_LARGE : JIGGLE_SMALL;
+            rotation.value = withDelay(
+                (index % 3) * 40,
+                withRepeat(withSequence(withTiming(-angle, { duration: JIGGLE_MS }), withTiming(angle, { duration: JIGGLE_MS })), -1, true),
+            );
+        } else {
+            cancelAnimation(rotation);
+            rotation.value = withTiming(0, { duration: JIGGLE_MS });
+        }
+    }, [isArranging, isLarge, index, rotation]);
+
+    const pan = usePanGesture({
+        enabled: isArranging && rect !== null,
+        activateAfterLongPress: LONG_PRESS_MS,
+        onActivate: () => {
+            'worklet';
+            startX.value = x.value;
+            startY.value = y.value;
+            translationX.value = 0;
+            translationY.value = 0;
+            dragging.value = true;
+            scheduleOnRN(onDragStart);
+        },
+        onUpdate: event => {
+            'worklet';
+            translationX.value = event.translationX;
+            translationY.value = event.translationY;
+            scheduleOnRN(
+                onDragMove,
+                id,
+                startX.value + event.translationX + halfWidth.value,
+                startY.value + event.translationY + halfHeight.value,
+            );
+        },
+        onDeactivate: () => {
+            'worklet';
+            // la carte part de là où le doigt l'a lâchée, vers sa nouvelle place
+            x.value = startX.value + translationX.value;
+            y.value = startY.value + translationY.value;
+            dragging.value = false;
+            x.value = withSpring(targetX.value, SPRING);
+            y.value = withSpring(targetY.value, SPRING);
+            scheduleOnRN(onDrop);
+        },
+    });
+
+    const animatedStyle = useAnimatedStyle(() => ({
+        transform: [
+            { translateX: dragging.value ? startX.value + translationX.value : x.value },
+            { translateY: dragging.value ? startY.value + translationY.value : y.value },
+            { rotate: `${dragging.value ? 0 : rotation.value}deg` },
+            { scale: withSpring(dragging.value ? 1.04 : 1, SPRING) },
+        ],
+        zIndex: dragging.value ? 10 : 1,
+        shadowOpacity: withTiming(dragging.value ? 0.25 : 0),
+    }));
+
+    return (
+        <GestureDetector gesture={pan}>
+            <Animated.View
+                testID={'detailCard' + id}
+                onLayout={event => onMeasure(id, event.nativeEvent.layout.height, event.nativeEvent.layout.width)}
+                style={rect ? [styles.placed, { width: rect.width }, animatedStyle] : undefined}
+            >
+                {/* en mode disposition, le contenu de la carte (champs, boutons) ne réagit plus */}
+                <View pointerEvents={isArranging ? 'none' : 'auto'}>{children}</View>
+                {isArranging && (
+                    <TouchableOpacity
+                        testID={'hideDetailCard' + id}
+                        accessibilityRole="button"
+                        accessibilityLabel={hideLabel}
+                        hitSlop={10}
+                        onPress={() => onHide(id)}
+                        style={[styles.remove, { backgroundColor: isDarkMode ? NEUTRAL_300 : NEUTRAL_400 }]}
+                    >
+                        <Icon name="remove" size={18} color="white" />
+                    </TouchableOpacity>
+                )}
+            </Animated.View>
+        </GestureDetector>
+    );
+}
+
+const styles = StyleSheet.create({
+    placed: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 8 },
+        shadowRadius: 16,
+    },
+    remove: {
+        position: 'absolute',
+        top: -REMOVE_SIZE / 3,
+        left: -REMOVE_SIZE / 3,
+        width: REMOVE_SIZE,
+        height: REMOVE_SIZE,
+        borderRadius: REMOVE_SIZE / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+});
+
+export default DetailGridCard;

@@ -1,18 +1,29 @@
-import { useContext, useState } from "react";
-import { Platform, ScrollView, StyleSheet, useColorScheme, View } from "react-native";
+import { useContext, useMemo, useState } from "react";
+import { Platform, ScrollView, StyleSheet, TouchableOpacity, useColorScheme, View } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import MainContext from "../../../../lib/Contexts/MainContext";
+import CarsViewContext from "../../../../lib/Contexts/CarsViewContext";
 import commonStyles from "../../../../lib/graphics/commonStyle";
-import { WHITE_COLOUR } from "../../../kelec-model/lib/colours";
-import PageHeader from "../../../kelec-model/view/PageHeader";
+import Text from "../../../../screen/Common/CustomText";
+import { PRIMARY_COLOUR, WHITE_COLOUR } from "../../../kelec-model/lib/colours";
+import PageHeader, { PageHeaderAction } from "../../../kelec-model/view/PageHeader";
 import Button from "../../../kelec-model/view/Button";
 import { spacerL, spacerM, spacerXXL } from "../../../kelec-model/view/Spacers";
-import { useChargeDetail } from "../../controllers/useChargeDetail";
+import { subTitle2 } from "../../../kelec-model/view/Titles";
+import { Currency } from "../../../kelec-charge-cost";
+import { ChargeDetailController, useChargeDetail } from "../../controllers/useChargeDetail";
+import { useChargeDetailLayout } from "../../controllers/useChargeDetailLayout";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
+import Charge from "../../models/Charge";
+import { DEFAULT_DETAIL_ORDER, DetailCardId } from "../../models/ChargeDetailLayout";
+import { useHistoryColours } from "../historyColours";
 import ChargeDetailHero from "./ChargeDetailHero";
-import ChargeDetailStats from "./ChargeDetailStats";
+import ChargeDetailGrid from "./ChargeDetailGrid";
+import { StatTile, useChargeStats } from "./ChargeStatTiles";
 import ChargePriceCard from "./ChargePriceCard";
 import ChargeEditView from "./ChargeEditView";
+import DetailIcon from "./DetailIcon";
+import AddCardSheet from "./AddCardSheet";
 
 type Props = {
     readonly chargeStartDate: string;
@@ -28,20 +39,99 @@ type Props = {
 const FOOTER_EDGES: Edge[] = Platform.OS === 'ios' ? ['bottom'] : [];
 
 /**
- * Détail d'une charge (route `CHARGE_DETAIL_ROUTE`) : niveaux et horaires, chiffres de la charge, puis son prix
- * et la source de ce prix (tarif de la maison ou prix payé). Le bouton d'enregistrement n'apparaît qu'après un changement.
- * Le crayon de l'en-tête passe en mode édition (`ChargeEditView`) : correction des valeurs de la charge.
+ * Détail d'une charge (route `CHARGE_DETAIL_ROUTE`) : une grille de cartes (niveaux, chiffres, prix) que l'on peut déplacer
+ * et masquer comme les widgets iOS (bouton « disposition » de l'en-tête), et le crayon qui passe en mode édition (`ChargeEditView`).
  */
 function ChargeDetailView({ chargeStartDate, onBack, onOpenTariffs }: Props): React.JSX.Element | null {
-    const isDarkMode = useColorScheme() === 'dark';
-    const { languageHandler } = useContext(MainContext);
-    const { dcThresholdKw, edits } = useChargesHistory();
     const detail = useChargeDetail(chargeStartDate);
-    const [isEditing, setIsEditing] = useState(false);
     const { charge, currency } = detail;
     if (!charge || !currency) return null;
+    return (
+        <ChargeDetailScreen
+            chargeStartDate={chargeStartDate}
+            charge={charge}
+            currency={currency}
+            detail={detail}
+            onBack={onBack}
+            onOpenTariffs={onOpenTariffs}
+        />
+    );
+}
 
-    const stopEditing = () => setIsEditing(false);
+type ScreenProps = Props & {
+    readonly charge: Charge;
+    readonly currency: Currency;
+    readonly detail: ChargeDetailController;
+};
+
+function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack, onOpenTariffs }: ScreenProps): React.JSX.Element {
+    const isDarkMode = useColorScheme() === 'dark';
+    const { languageHandler } = useContext(MainContext);
+    const t = (key: string) => languageHandler.getTranslation(key);
+    const { dcThresholdKw, edits } = useChargesHistory();
+
+    const stats = useChargeStats(charge);
+    const statsKey = Object.keys(stats).join(',');
+    // cartes que cette charge peut afficher (les tuiles V2G ou le kilométrage n'existent pas toujours)
+    const available = useMemo(
+        () => DEFAULT_DETAIL_ORDER.filter(id => id === 'levels' || id === 'price' || statsKey.split(',').includes(id)),
+        [statsKey],
+    );
+    const layout = useChargeDetailLayout(available);
+
+    const [isEditing, setIsEditing] = useState(false);
+    const [isAddSheetOpen, setIsAddSheetOpen] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
+    const { handleModalAnim } = useContext(CarsViewContext);
+
+    const openAddSheet = () => {
+        handleModalAnim(true);
+        setIsAddSheetOpen(true);
+    };
+    const closeAddSheet = () => {
+        handleModalAnim(false);
+        setIsAddSheetOpen(false);
+    };
+
+    const cardLabel = (id: DetailCardId): string => {
+        if (id === 'levels') return t("detailCardLevels");
+        if (id === 'price') return t("chargeCost");
+        return stats[id]?.label ?? id;
+    };
+
+    const renderCard = (id: DetailCardId): React.ReactNode => {
+        if (id === 'levels') return <ChargeDetailHero charge={charge} isDC={charge.isDCCharge(dcThresholdKw)} isEdited={edits.isEdited(charge)} />;
+        if (id === 'price') return <ChargePriceCard charge={charge} currency={currency} detail={detail} onOpenTariffs={onOpenTariffs} />;
+        const stat = stats[id];
+        return stat ? <StatTile stat={stat} /> : null;
+    };
+
+    // en-tête : édition (croix), disposition (ajouter une carte, terminer), sinon disposition + crayon collés
+    let headerActions: PageHeaderAction[];
+    if (isEditing) {
+        headerActions = [{ icon: "close", onPress: () => setIsEditing(false), testID: "cancelChargeEditButton" }];
+    } else if (layout.isArranging) {
+        // rien à remettre : « + » devient « disposition par défaut » si des cartes ont été déplacées, sinon il est grisé
+        const canReset = layout.hidden.length === 0 && !layout.isDefault;
+        headerActions = [
+            canReset
+                ? { icon: "restore", onPress: layout.reset, testID: "resetDetailLayoutHeaderButton" }
+                : { icon: "add", onPress: openAddSheet, testID: "addDetailCardButton", disabled: layout.hidden.length === 0 },
+            { icon: "check", onPress: layout.stopArranging, testID: "doneArrangingButton" },
+        ];
+    } else {
+        headerActions = [
+            { icon: "view-dashboard-edit-outline", iconFamily: "community", onPress: layout.startArranging, testID: "arrangeDetailButton" },
+            { icon: "pencil-outline", iconFamily: "community", onPress: () => setIsEditing(true), testID: "editChargeButton" },
+        ];
+    }
+
+    const back = () => {
+        // en édition ou en disposition, le retour termine ce mode plutôt que de quitter le détail
+        if (isEditing) setIsEditing(false);
+        else if (layout.isArranging) layout.stopArranging();
+        else onBack();
+    };
 
     return (
         <SafeAreaView
@@ -51,35 +141,77 @@ function ChargeDetailView({ chargeStartDate, onBack, onOpenTariffs }: Props): Re
             style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}
         >
             <PageHeader
-                title={languageHandler.getTranslation(isEditing ? "editCharge" : "chargeDetail")}
-                // en édition, le retour annule l'édition (sans enregistrer) plutôt que de quitter le détail
-                onBack={isEditing ? stopEditing : onBack}
+                title={t(isEditing ? "editCharge" : "chargeDetail")}
+                onBack={back}
                 backTestID="chargeDetailBackButton"
-                action={isEditing
-                    ? { icon: "close", onPress: stopEditing, testID: "cancelChargeEditButton" }
-                    : { icon: "pencil-outline", iconFamily: "community", onPress: () => setIsEditing(true), testID: "editChargeButton" }}
+                actions={headerActions}
             />
             <View style={commonStyles.navSeparator} />
-            {isEditing ? <ChargeEditView chargeStartDate={chargeStartDate} onDone={stopEditing} /> : (
+            {isEditing ? <ChargeEditView chargeStartDate={chargeStartDate} onDone={() => setIsEditing(false)} /> : (
                 <>
                     <ScrollView
                         contentInsetAdjustmentBehavior="automatic"
                         automaticallyAdjustKeyboardInsets
                         keyboardShouldPersistTaps="handled"
+                        scrollEnabled={!isDragging}
                         contentContainerStyle={styles.content}
                     >
-                        <ChargeDetailHero charge={charge} isDC={charge.isDCCharge(dcThresholdKw)} isEdited={edits.isEdited(charge)} />
-                        <ChargeDetailStats charge={charge} />
-                        <ChargePriceCard charge={charge} currency={currency} detail={detail} onOpenTariffs={onOpenTariffs} />
+                        <ChargeDetailGrid
+                            items={layout.visible.map(id => ({ id, node: renderCard(id) }))}
+                            isArranging={layout.isArranging}
+                            hideLabel={t("hideDetailCard")}
+                            onMove={layout.move}
+                            onDrop={layout.drop}
+                            onHide={layout.hide}
+                            onDraggingChange={setIsDragging}
+                        />
+                        {layout.visible.length === 0 && (
+                            <EmptyGrid
+                                // ouvre directement la feuille « Ajouter une carte » (en passant en mode disposition)
+                                onAdd={() => {
+                                    layout.startArranging();
+                                    openAddSheet();
+                                }}
+                                label={t("allDetailCardsHidden")}
+                            />
+                        )}
                     </ScrollView>
-                    {detail.isDirty && (
+                    {detail.isDirty && !layout.isArranging && (
                         <SafeAreaView edges={FOOTER_EDGES} style={styles.footer}>
-                            <Button testID="saveChargeCostButton" text={languageHandler.getTranslation("savePrice")} onPress={detail.save} />
+                            <Button testID="saveChargeCostButton" text={t("savePrice")} onPress={detail.save} />
                         </SafeAreaView>
                     )}
                 </>
             )}
+            <AddCardSheet
+                visible={isAddSheetOpen}
+                hidden={layout.hidden}
+                labelOf={cardLabel}
+                renderCard={renderCard}
+                title={t("addDetailCard")}
+                resetLabel={t("resetDetailLayout")}
+                onShow={id => {
+                    layout.show(id);
+                    if (layout.hidden.length <= 1) closeAddSheet();
+                }}
+                onReset={() => {
+                    layout.reset();
+                    closeAddSheet();
+                }}
+                onClose={closeAddSheet}
+            />
         </SafeAreaView>
+    );
+}
+
+/** Toutes les cartes sont masquées : invitation à en remettre. */
+function EmptyGrid({ label, onAdd }: { readonly label: string; readonly onAdd: () => void }): React.JSX.Element {
+    const colours = useHistoryColours();
+    return (
+        <TouchableOpacity testID="emptyDetailGrid" onPress={onAdd} style={[styles.empty, { borderColor: colours.border }]}>
+            <DetailIcon icon="add" colour={PRIMARY_COLOUR} />
+            <Text style={[subTitle2, styles.emptyText, { color: colours.secondaryText }]}>{label}</Text>
+        </TouchableOpacity>
     );
 }
 
@@ -92,6 +224,17 @@ const styles = StyleSheet.create({
     footer: {
         paddingHorizontal: spacerL,
         paddingVertical: spacerM,
+    },
+    empty: {
+        alignItems: 'center',
+        gap: spacerM,
+        padding: spacerL,
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        borderRadius: 7,
+    },
+    emptyText: {
+        textAlign: 'center',
     },
 });
 

@@ -146,3 +146,77 @@ test("une valeur remise à celle de la voiture n'est pas enregistrée comme corr
     expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeEdits') ?? 'null')).toEqual([]);
     expect(screen.queryByTestId('chargeDetailEditedTag')).toBeNull();
 });
+
+test('le mode disposition masque une carte, la remet, et garde la disposition pour toutes les charges', async () => {
+    const user = userEvent.setup();
+    await openHistory(user);
+    await user.press(screen.getAllByTestId('ChargeCard')[0]);
+    await screen.findByTestId('chargeDetailView');
+    expect(screen.getByTestId('detailCardpower')).toBeTruthy();
+
+    await user.press(screen.getByTestId('arrangeDetailButton'));
+    // rien à remettre tant qu'aucune carte n'est masquée
+    expect(screen.getByTestId('addDetailCardButton')).toBeDisabled();
+    await user.press(screen.getByTestId('hideDetailCardpower'));
+    await user.press(screen.getByTestId('hideDetailCardprice'));
+    expect(screen.queryByTestId('detailCardpower')).toBeNull();
+    expect(screen.queryByTestId('chargePriceCard')).toBeNull();
+    expect(JSON.parse(await AsyncStorage.getItem('chargeDetailLayout') ?? 'null').hidden).toEqual(['power', 'price']);
+
+    // remettre le prix depuis la feuille « + »
+    await user.press(screen.getByTestId('addDetailCardButton'));
+    // la feuille montre un aperçu de la vraie carte (caché au lecteur d'écran : la touche porte le nom de la carte)
+    const pricePreview = await screen.findByTestId('showDetailCardprice');
+    const hiddenToo = { includeHiddenElements: true };
+    expect(within(pricePreview).getByTestId('chargePriceCard', hiddenToo)).toBeTruthy();
+    expect(within(screen.getByTestId('showDetailCardpower')).getByTestId('chargeDetailPower', hiddenToo)).toBeTruthy();
+    await user.press(pricePreview);
+    expect(screen.getByTestId('chargePriceCard')).toBeTruthy();
+    await user.press(screen.getByTestId('doneArrangingButton'));
+    expect(screen.queryByTestId('hideDetailCardlevels')).toBeNull();
+
+    // une autre charge a la même disposition
+    await user.press(screen.getByTestId('chargeDetailBackButton'));
+    await waitFor(() => expect(screen.queryByTestId('chargeDetailView')).toBeNull());
+    await user.press(screen.getAllByTestId('ChargeCard')[1]);
+    await screen.findByTestId('chargeDetailView');
+    expect(screen.queryByTestId('detailCardpower')).toBeNull();
+    expect(screen.getByTestId('chargePriceCard')).toBeTruthy();
+
+    // disposition par défaut
+    await user.press(screen.getByTestId('arrangeDetailButton'));
+    await user.press(screen.getByTestId('addDetailCardButton'));
+    await user.press(await screen.findByTestId('resetDetailLayoutButton'));
+    expect(screen.getByTestId('detailCardpower')).toBeTruthy();
+    expect(JSON.parse(await AsyncStorage.getItem('chargeDetailLayout') ?? 'null').hidden).toEqual([]);
+});
+
+test('sans carte masquée, « + » devient « disposition par défaut » quand des cartes ont été déplacées', async () => {
+    const moved = ['price', 'levels', 'duration', 'energy', 'power', 'v2gCharged', 'v2gDischarged', 'v2gBalance', 'mileage'];
+    await AsyncStorage.setItem('chargeDetailLayout', JSON.stringify({ order: moved, hidden: [] }));
+    const user = userEvent.setup();
+    await openHistory(user);
+    await user.press(screen.getAllByTestId('ChargeCard')[0]);
+    await screen.findByTestId('chargeDetailView');
+
+    await user.press(screen.getByTestId('arrangeDetailButton'));
+    expect(screen.queryByTestId('addDetailCardButton')).toBeNull();
+    await user.press(screen.getByTestId('resetDetailLayoutHeaderButton'));
+
+    expect(JSON.parse(await AsyncStorage.getItem('chargeDetailLayout') ?? 'null').order[0]).toBe('levels');
+    expect(screen.queryByTestId('resetDetailLayoutHeaderButton')).toBeNull();
+    expect(screen.getByTestId('addDetailCardButton')).toBeDisabled();
+});
+
+test('toutes les cartes masquées : toucher le cadre ouvre directement la feuille « Ajouter une carte »', async () => {
+    const all = ['levels', 'duration', 'energy', 'power', 'v2gCharged', 'v2gDischarged', 'v2gBalance', 'mileage', 'price'];
+    await AsyncStorage.setItem('chargeDetailLayout', JSON.stringify({ order: all, hidden: all }));
+    const user = userEvent.setup();
+    await openHistory(user);
+    await user.press(screen.getAllByTestId('ChargeCard')[0]);
+    await user.press(await screen.findByTestId('emptyDetailGrid'));
+
+    await user.press(await screen.findByTestId('showDetailCardlevels'));
+    expect(screen.getByTestId('detailCardlevels')).toBeTruthy();
+    expect(screen.getByTestId('doneArrangingButton')).toBeTruthy();
+});
