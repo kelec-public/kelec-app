@@ -7,7 +7,11 @@ export const STAT_SEPARATOR_SPACE = 1 + 2 * 4;
  * Tant que tout n'est pas mesuré (ex. en test), on considère qu'elles tiennent.
  */
 export function statsFitOnOneLine(widths: readonly (number | undefined)[], rowWidth: number): boolean {
-    if (rowWidth <= 0 || widths.some(width => width === undefined)) return true;
-    const needed = widths.reduce<number>((total, width) => total + (width ?? 0), 0) + (widths.length - 1) * STAT_SEPARATOR_SPACE;
+    if (rowWidth <= 0) return true;
+    let needed = (widths.length - 1) * STAT_SEPARATOR_SPACE;
+    for (const width of widths) {
+        if (width === undefined) return true;
+        needed += width;
+    }
     return needed <= rowWidth;
 }

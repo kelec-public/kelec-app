@@ -33,14 +33,15 @@ type StatProps = {
     readonly inGrid: boolean;
     /** Largeur du contenu de la stat (icône et valeur), qui ne dépend pas de la grille. */
     readonly onMeasure: (width: number) => void;
+    readonly testID: string;
     readonly children: React.ReactNode;
 };
 
 /** Une colonne de la ligne des stats : icône au-dessus, valeur en dessous. */
-function Stat({ icon, inGrid, onMeasure, children }: StatProps): React.JSX.Element {
+function Stat({ icon, inGrid, onMeasure, testID, children }: StatProps): React.JSX.Element {
     return (
         <View style={[styles.stat, inGrid && styles.statInGrid]}>
-            <View style={styles.stat} onLayout={(event: LayoutChangeEvent) => onMeasure(event.nativeEvent.layout.width)}>
+            <View testID={testID} style={styles.stat} onLayout={(event: LayoutChangeEvent) => onMeasure(event.nativeEvent.layout.width)}>
                 <View style={styles.statIcon}>{icon}</View>
                 {children}
             </View>
@@ -51,7 +52,7 @@ function Stat({ icon, inGrid, onMeasure, children }: StatProps): React.JSX.Eleme
 function StatSeparator({ hidden }: { readonly hidden: boolean }): React.JSX.Element | null {
     const colours = useHistoryColours();
     if (hidden) return null;
-    return <View style={[styles.statSeparator, { backgroundColor: colours.text }]} />;
+    return <View testID="statSeparator" style={[styles.statSeparator, { backgroundColor: colours.text }]} />;
 }
 
 /**
@@ -165,7 +166,7 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
         : ['length', 'energy', 'levelDelta', 'power'];
     const statsLayout = useStatsFitOnOneLine(statKeys);
     const inGrid = !statsLayout.fits;
-    const statProps = (key: string) => ({ inGrid, onMeasure: statsLayout.measure(key) });
+    const statProps = (key: string) => ({ inGrid, onMeasure: statsLayout.measure(key), testID: 'chargeStat' + key });
 
     return (
         // toute la carte ouvre le détail de la charge (les boutons qu'elle contient gardent leur action)
@@ -218,7 +219,7 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                         <Text testID={'endPercentage'} style={[styles.levelText, { color: colours.text }]}>{endLevel}%</Text>
                     </View>
 
-                    <View style={[styles.stats, inGrid && styles.statsGrid]} onLayout={statsLayout.onRowLayout}>
+                    <View testID="chargeStats" style={[styles.stats, inGrid && styles.statsGrid]} onLayout={statsLayout.onRowLayout}>
                         <Stat {...statProps('length')} icon={<Icon name="schedule" size={STAT_ICON_SIZE} color={colours.text} />}>
                             <Text testID={'chargeLengthText'} style={statTextStyle}>{charge.getChargeLength()}</Text>
                         </Stat>

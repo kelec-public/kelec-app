@@ -69,9 +69,10 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
 
     return (
         <Pressable testID="chargeIndexArrow" onPress={onToggle} style={styles.container}>
-            <View style={[styles.content, stacked && styles.contentStacked]} onLayout={measure('content')}>
+            <View testID="chargeIndexContent" style={[styles.content, stacked && styles.contentStacked]} onLayout={measure('content')}>
                 {/* copie invisible du titre, sur une ligne : sa largeur sans être écrasé */}
                 <View
+                    testID="chargeIndexTitleMeasure"
                     style={styles.titleMeasure}
                     onLayout={measure('title')}
                     pointerEvents="none"
@@ -89,7 +90,7 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
                     </View>
                 </View>
 
-                <View style={[styles.stats, stacked && styles.statsStacked]} onLayout={measure('stats')}>
+                <View testID="chargeIndexStats" style={[styles.stats, stacked && styles.statsStacked]} onLayout={measure('stats')}>
                     <View style={styles.stat}>
                         <Icon name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />
                         <Text style={statTextStyle} testID="chargeIndexEnergyRecovered">{month.totalEnergyRecovered} kWh</Text>
