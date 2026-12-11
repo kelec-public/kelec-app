@@ -45,6 +45,13 @@ Bouton icône, avec texte éventuel. Utilisé par :
 - `disabled` : opacité 0,4 dans les deux rendus (+ et − aux bornes de température).
 - Les `testID` restent sur le bouton (et `iconTestID` sur l'icône) : les tests existants n'ont pas changé.
 
+### `GlassButtonGroup`
+
+Plusieurs boutons icône collés dans **une seule capsule** de verre (comme les groupes de boutons des barres d'iOS 26) ;
+ailleurs, les icônes côte à côte. Utilisé par `PageHeader` quand `actions` contient plus d'un bouton
+(détail d'une charge : disposition + crayon, puis + et ✓ en mode disposition). Le côté gauche de l'en-tête prend alors
+la même largeur, pour que le titre reste centré.
+
 ## Règles
 
 - **Pas de bordure sur le verre.** La lib pose le verre dans le cadre intérieur à la bordure, alors que les enfants sont placés

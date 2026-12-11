@@ -7,12 +7,19 @@ import { createChargesSource } from "../services/createChargesSource";
 import ChargeCostOverrides from "../models/ChargeCostOverrides";
 import { ChargeCostOverridesRepository } from "../services/chargeCostOverridesRepository";
 import { CarTypeRepository } from "../../kelec-garage";
+import ChargeEdits, { ChargeCorrection } from "../models/ChargeEdits";
+import { ChargeEditsRepository } from "../services/chargeEditsRepository";
 
 type ChargesHistoryController = {
     /** VIN de la voiture (ses tarifs de l'électricité, ses prix saisis). */
     vin: string;
-    /** Indisponible (`hasError`) tant que rien n'a été chargé, ou si le constructeur n'est pas supporté. */
+    /**
+     * Historique affiché : les charges stockées, avec leurs corrections saisies à la main.
+     * Indisponible (`hasError`) tant que rien n'a été chargé, ou si le constructeur n'est pas supporté.
+     */
     history: ChargesHistory;
+    /** Historique tel que stocké (données de la voiture, sans les corrections). */
+    storedHistory: ChargesHistory;
     /** Synchronise avec l'API. À appeler seulement après un fetch batterie réussi. */
     sync: () => Promise<void>;
     /** Ajoute des charges importées à l'historique ; null si la source ne permet pas d'importer. */
@@ -23,6 +30,12 @@ type ChargesHistoryController = {
     setCostOverride: (charge: Charge, amount: number | null) => Promise<void>;
     /** Ajoute des prix saisis (import) ; une charge qui a déjà un prix saisi garde le sien. */
     importCostOverrides: (costs: ManualCost[]) => Promise<void>;
+    /** Corrections des charges saisies à la main (stockées localement, quel que soit le constructeur). */
+    edits: ChargeEdits;
+    /** Enregistre la correction d'une charge, ou la retire (`null` : retour aux données de la voiture). */
+    setChargeCorrection: (charge: Charge, correction: ChargeCorrection | null) => Promise<void>;
+    /** Ajoute des corrections (import) ; une charge déjà corrigée garde sa correction. */
+    importChargeCorrections: (corrections: ImportedCorrection[]) => Promise<void>;
     /** Seuil DC (kW) de la voiture, d'après son chargeur embarqué (voir `Charge.dcThresholdKw`). */
     dcThresholdKw: number;
     /** Relit le modèle de la voiture (il a pu être modifié depuis le montage). */
@@ -35,14 +48,24 @@ export type ManualCost = {
     amount: number;
 };
 
+/** Correction d'une charge (import). */
+export type ImportedCorrection = {
+    charge: Charge;
+    correction: ChargeCorrection;
+};
+
 const ChargesHistoryContext = createContext<ChargesHistoryController>({
     vin: '',
     history: ChargesHistory.unavailable(),
+    storedHistory: ChargesHistory.unavailable(),
     sync: async () => { },
     importCharges: null,
     costOverrides: new ChargeCostOverrides(),
     setCostOverride: async () => { },
     importCostOverrides: async () => { },
+    edits: new ChargeEdits(),
+    setChargeCorrection: async () => { },
+    importChargeCorrections: async () => { },
     dcThresholdKw: Charge.DC_THRESHOLD_KW,
     reloadDcThreshold: async () => { },
 });
@@ -58,7 +81,7 @@ type Props = {
 /**
  * Historique de charge d'une voiture, partagé par la page voiture et l'écran d'historique.
  * Charge le cache au montage ; le réseau est déclenché de l'extérieur via `sync`.
- * Porte aussi les prix saisis à la main, partagés par l'historique et la page de modification du prix.
+ * Porte aussi les prix saisis et les corrections des charges, partagés par l'historique et l'écran de détail.
  */
 export function ChargesHistoryProvider({ carModel, account, children }: Props): React.JSX.Element {
     const source = useMemo(
@@ -66,7 +89,7 @@ export function ChargesHistoryProvider({ carModel, account, children }: Props): 
         [carModel, account],
     );
 
-    const [history, setHistory] = useState<ChargesHistory>(ChargesHistory.unavailable);
+    const [storedHistory, setStoredHistory] = useState<ChargesHistory>(ChargesHistory.unavailable);
 
     const isMounted = useRef(true);
     // Le cache ne doit pas écraser des données réseau arrivées avant lui.
@@ -81,7 +104,7 @@ export function ChargesHistoryProvider({ carModel, account, children }: Props): 
 
     const commit = useCallback((charges: Charge[] | null) => {
         if (charges !== null && isMounted.current) {
-            setHistory(new ChargesHistory(charges));
+            setStoredHistory(new ChargesHistory(charges));
         }
     }, []);
 
@@ -133,6 +156,37 @@ export function ChargesHistoryProvider({ carModel, account, children }: Props): 
         if (isMounted.current) setCostOverrides(next);
     }, [vin]);
 
+    const [edits, setEdits] = useState(() => new ChargeEdits());
+
+    useEffect(() => {
+        ChargeEditsRepository.get(vin).then(loaded => {
+            if (isMounted.current) setEdits(loaded);
+        });
+    }, [vin]);
+
+    const setChargeCorrection = useCallback(async (charge: Charge, correction: ChargeCorrection | null) => {
+        // relu avant l'écriture : le stockage fait foi
+        const stored = await ChargeEditsRepository.get(vin);
+        const next = correction === null ? stored.without(charge) : stored.with(charge, correction);
+        await ChargeEditsRepository.save(vin, next);
+        if (isMounted.current) setEdits(next);
+    }, [vin]);
+
+    const importChargeCorrections = useCallback(async (corrections: ImportedCorrection[]) => {
+        let next = await ChargeEditsRepository.get(vin);
+        for (const { charge, correction } of corrections) {
+            if (next.get(charge) === null) next = next.with(charge, correction);
+        }
+        await ChargeEditsRepository.save(vin, next);
+        if (isMounted.current) setEdits(next);
+    }, [vin]);
+
+    // historique affiché : corrections appliquées (une charge corrigée est une copie, jamais enregistrée)
+    const history = useMemo(
+        () => storedHistory.hasError ? storedHistory : new ChargesHistory(edits.applyTo(storedHistory.getCharges())),
+        [storedHistory, edits],
+    );
+
     // seuil AC / DC : dépend de la puissance AC maximale du modèle de la voiture
     const [dcThresholdKw, setDcThresholdKw] = useState(Charge.DC_THRESHOLD_KW);
 
@@ -146,8 +200,14 @@ export function ChargesHistoryProvider({ carModel, account, children }: Props): 
     }, [reloadDcThreshold]);
 
     const value = useMemo(
-        () => ({ vin, history, sync, importCharges, costOverrides, setCostOverride, importCostOverrides, dcThresholdKw, reloadDcThreshold }),
-        [vin, history, sync, importCharges, costOverrides, setCostOverride, importCostOverrides, dcThresholdKw, reloadDcThreshold],
+        () => ({
+            vin, history, storedHistory, sync, importCharges, costOverrides, setCostOverride, importCostOverrides,
+            edits, setChargeCorrection, importChargeCorrections, dcThresholdKw, reloadDcThreshold,
+        }),
+        [
+            vin, history, storedHistory, sync, importCharges, costOverrides, setCostOverride, importCostOverrides,
+            edits, setChargeCorrection, importChargeCorrections, dcThresholdKw, reloadDcThreshold,
+        ],
     );
 
     return (

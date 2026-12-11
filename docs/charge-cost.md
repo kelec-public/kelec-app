@@ -13,7 +13,7 @@ kelec-charge-cost/
 │   ├── Tariff.ts              Tariff (prix fixe | heures pleines / creuses), TariffSettings (devise + tarifs), dates et heures locales
 │   └── tariffDraft.ts         Tarif en cours de saisie (prix en texte) → Tariff, ou clé de l'erreur
 ├── services/
-│   ├── chargeCost.ts          computeCost(début, fin, kWh, tarifs, pertes en %) (pur)
+│   ├── chargeCost.ts          computeCost(début, fin, kWh, tarifs, pertes en %), et son détail par type de prix : computeCostBreakdown (pur)
 │   ├── tariffList.ts          Ajout / modification par id, suppression, fin et état (terminé, en cours, à venir) d'un tarif (pur)
 │   ├── tariffRepository.ts    Lecture / écriture (tarifs par VIN, devise globale), migration de l'ancien tarif commun, abonnement aux enregistrements
 │   ├── offPeakSummary.ts      Plages sur la journée (frise), heures pleines (le reste de la journée), total par jour / semaine, jours aux mêmes plages, noms des jours, économie en %
@@ -35,7 +35,7 @@ kelec-charge-cost/
 │   ├── ChoicePills.tsx           Choix sur une ligne qui défile (devise, type de tarif)
 │   └── tariffLabels.ts           Libellé de la période
 ├── routes.ts                  TARIFF_LIST_ROUTE, TARIFF_EDITOR_ROUTE, TariffListRouteParams, TariffEditorRouteParams
-└── index.ts                   les deux pages et leurs routes, computeCost, useTariffSettings, TariffRepository, formatPrice
+└── index.ts                   les deux pages et leurs routes, computeCost, computeCostBreakdown, useTariffSettings, TariffRepository, formatPrice, currencySymbol
 ```
 
 `computeCost` reçoit des valeurs simples (dates, kWh) et pas une `Charge` : `kelec-charge-history` pourra importer ce package

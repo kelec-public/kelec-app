@@ -2,25 +2,28 @@ import { Charge, KnownChargeStarts } from "../../kelec-charge-history";
 import { ImportPreview, ImportSummary } from "../models/ImportPreview";
 import { SpreadsheetRow } from "../models/SpreadsheetRow";
 import { createDateParser, DateOrder } from "./dateFormat";
-import { DATE_COLUMNS, parseChargeRow, parseManualCost } from "./rowParser";
+import { DATE_COLUMNS, parseChargeRow, parseCorrection, parseManualCost } from "./rowParser";
 
 /**
  * Lit les lignes du fichier et les compare à l'historique : seules les charges dont le début
  * n'y est pas encore (ni plus haut dans le fichier, à quelques secondes près) seront ajoutées.
- * Les prix saisis à la main sont repris pour toutes les charges lues qui n'en ont pas encore (`hasManualCost`).
+ * Les prix saisis à la main sont repris pour toutes les charges lues qui n'en ont pas encore (`hasManualCost`),
+ * de même que les corrections (`hasCorrection`).
  */
 export const buildImportPreview = (
     rows: SpreadsheetRow[],
     existing: Charge[],
     fallbackDateOrder?: DateOrder,
     hasManualCost: (charge: Charge) => boolean = () => false,
+    hasCorrection: (charge: Charge) => boolean = () => false,
 ): ImportPreview => {
     const dateSamples = rows.flatMap(({ cells }) => DATE_COLUMNS.map(column => cells[column]));
     const parseDate = createDateParser(dateSamples, fallbackDateOrder);
 
     const knownStarts = new KnownChargeStarts(existing);
-    const preview: ImportPreview = { newCharges: [], alreadyKnownCount: 0, rejectedLines: [], manualCosts: [] };
+    const preview: ImportPreview = { newCharges: [], alreadyKnownCount: 0, rejectedLines: [], manualCosts: [], corrections: [] };
     const manualCostStarts = new KnownChargeStarts();
+    const correctionStarts = new KnownChargeStarts();
 
     for (const row of rows) {
         const charge = parseChargeRow(row, parseDate);
@@ -33,6 +36,12 @@ export const buildImportPreview = (
         if (manualCost !== null && !hasManualCost(charge) && !manualCostStarts.has(charge)) {
             manualCostStarts.add(charge);
             preview.manualCosts.push({ charge, amount: manualCost });
+        }
+
+        const correction = parseCorrection(row, parseDate);
+        if (correction !== null && !hasCorrection(charge) && !correctionStarts.has(charge)) {
+            correctionStarts.add(charge);
+            preview.corrections.push({ charge, correction });
         }
 
         if (knownStarts.has(charge)) {

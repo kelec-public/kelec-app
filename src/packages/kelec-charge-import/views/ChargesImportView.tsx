@@ -69,6 +69,8 @@ function ChargesImportView({ onClose }: Props): React.JSX.Element {
                                     ? fill("importRejectedLines", preview.rejectedLines.length) : undefined,
                                 manualCosts: preview.manualCosts.length > 0
                                     ? fill("importManualCosts", preview.manualCosts.length) : undefined,
+                                corrections: preview.corrections.length > 0
+                                    ? fill("importChargeCorrections", preview.corrections.length) : undefined,
                             }}
                         />
                     </>

@@ -1,5 +1,5 @@
 import { useColorScheme } from "react-native";
-import { NEUTRAL_100, NEUTRAL_200, NEUTRAL_300, NEUTRAL_400, NEUTRAL_450, NEUTRAL_50, NEUTRAL_ZERO, RED_COLOUR } from "../../kelec-model/lib/colours";
+import { NEUTRAL_100, NEUTRAL_200, NEUTRAL_300, NEUTRAL_400, NEUTRAL_450, NEUTRAL_50, NEUTRAL_500, NEUTRAL_ZERO, RED_COLOUR } from "../../kelec-model/lib/colours";
 
 /** Couleurs de l'historique (Figma : neutral-450 pour les textes, neutral-200 pour les bordures, neutral-100 pour les séparateurs). */
 export const useHistoryColours = () => {
@@ -18,6 +18,8 @@ export const useHistoryColours = () => {
         segmentSelected: isDarkMode ? NEUTRAL_300 : NEUTRAL_50,
         /** Lignes horizontales du graphique du bilan annuel. */
         grid: isDarkMode ? NEUTRAL_400 : NEUTRAL_50,
+        /** Fond des blocs à l'intérieur d'une carte (détail d'une charge). */
+        surface: isDarkMode ? NEUTRAL_500 : NEUTRAL_50,
         /** Numéro du jour courant dans le calendrier. */
         today: RED_COLOUR,
     };

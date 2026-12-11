@@ -1,4 +1,4 @@
-import { Charge, ManualCost } from "../../kelec-charge-history";
+import { Charge, ImportedCorrection, ManualCost } from "../../kelec-charge-history";
 
 /** Résultat de la lecture d'un fichier, avant enregistrement. */
 export type ImportPreview = {
@@ -13,6 +13,8 @@ export type ImportPreview = {
      * déjà dans l'historique (ex. réinstallation : l'API renvoie les charges, mais pas les prix saisis).
      */
     manualCosts: ManualCost[];
+    /** Corrections saisies à la main dans le fichier, pour des charges qui n'en ont pas encore (comme les prix saisis). */
+    corrections: ImportedCorrection[];
 };
 
 /** Un total avant et après l'import. */

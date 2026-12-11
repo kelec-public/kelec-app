@@ -1,11 +1,12 @@
-import { Charge } from "../../kelec-charge-history";
+import { Charge, ChargeCorrection, CORRECTION_FIELDS, CorrectionField } from "../../kelec-charge-history";
 import { SpreadsheetRow } from "../models/SpreadsheetRow";
 import { DateParser } from "./dateFormat";
 
 /**
  * Colonnes lues dans le fichier : les noms des champs de `Charge`, écrits tels quels par l'export.
  * Les colonnes inconnues sont ignorées, notamment `isAMergeCharge`, `subCharges` (anciens exports,
- * cellule inutilisable), `subChargesCount` et `currency`. `cost` n'est lu que pour un prix saisi à la main (`isManualCost`).
+ * cellule inutilisable), `subChargesCount` et `currency`. `cost` n'est lu que pour un prix saisi à la main (`isManualCost`),
+ * `editedFields` et `currentType` seulement pour une correction (`parseCorrection`) : jamais dans la charge elle-même.
  */
 export const DATE_COLUMNS = ['chargeStartDate', 'chargeEndDate'] as const;
 
@@ -78,3 +79,33 @@ export const parseManualCost = ({ cells }: SpreadsheetRow): number | null => {
     const cost = readNumber(cells.cost);
     return cost !== undefined && cost >= 0 ? cost : null;
 };
+
+/**
+ * Correction saisie à la main de la ligne : les champs listés dans `editedFields`, avec les valeurs de la ligne
+ * (qui sont les valeurs corrigées), ou null. Un champ illisible n'est pas repris ; une ligne fusionnée est ignorée
+ * (ses sous-charges, qui portent les corrections, ne sont pas dans le fichier).
+ */
+export const parseCorrection = ({ cells }: SpreadsheetRow, parseDate: DateParser): ChargeCorrection | null => {
+    if (readBoolean(cells.isAMergeCharge) === true) return null;
+    const listed = readString(cells.editedFields)?.split(',').map(field => field.trim()) ?? [];
+    const correction: Record<string, ChargeCorrection[CorrectionField]> = {};
+    for (const field of CORRECTION_FIELDS.filter(name => listed.includes(name))) {
+        const value = readCorrectionField(field, cells, parseDate);
+        if (value !== undefined) correction[field] = value;
+    }
+    return Object.keys(correction).length > 0 ? correction : null;
+};
+
+/** Valeur corrigée d'un champ, lue dans la ligne ; `undefined` si elle est illisible. */
+function readCorrectionField(field: CorrectionField, cells: SpreadsheetRow['cells'], parseDate: DateParser): ChargeCorrection[CorrectionField] {
+    if (field === 'chargeEndDate') {
+        const end = parseDate(cells.chargeEndDate);
+        return end === null ? undefined : toApiDate(end);
+    }
+    if (field === 'currentType') {
+        const type = readString(cells.currentType)?.toUpperCase();
+        return type === 'AC' || type === 'DC' ? type : undefined;
+    }
+    const value = readNumber(cells[field]);
+    return value !== undefined && value >= 0 ? value : undefined;
+}

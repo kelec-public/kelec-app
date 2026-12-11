@@ -16,7 +16,11 @@ export type ChargeJSON = {
     inaccurateMileage?: boolean;
     V2GEnergyDischarged?: number;
     isV2G?: boolean;
+    /** Type de courant choisi à la main (correction, jamais stocké avec la charge) ; absent : déduit de la puissance. */
+    currentType?: ChargeCurrentType;
 };
+
+export type ChargeCurrentType = 'AC' | 'DC';
 
 class Charge {
     /** Seuil DC (kW) quand la puissance du chargeur embarqué (AC) de la voiture n'est pas connue. */
@@ -51,6 +55,7 @@ class Charge {
         public inaccurateMileage?: boolean, // kilométrage approximatif à cause de l'heure de début
         public V2GEnergyDischarged?: number, // énergie renvoyée au réseau
         public isV2G: boolean = false,
+        public currentType?: ChargeCurrentType, // correction à la main (voir `ChargeEdits`)
     ) { }
 
     /* ------------------------------ CONSTRUCTION ------------------------------ */
@@ -70,6 +75,7 @@ class Charge {
             json.inaccurateMileage,
             json.V2GEnergyDischarged,
             json.isV2G ?? false,
+            json.currentType,
         );
     }
 
@@ -151,8 +157,17 @@ class Charge {
         return this.getEnergyRecovered() / (this.getDurationInMinutes() / 60);
     }
 
-    /** `dcThresholdKw` : voir `Charge.dcThresholdKw` (dépend du chargeur embarqué de la voiture). */
+    /**
+     * Charge DC : choisi à la main (`currentType`), sinon déduit de la puissance moyenne.
+     * `dcThresholdKw` : voir `Charge.dcThresholdKw` (dépend du chargeur embarqué de la voiture).
+     */
     isDCCharge(dcThresholdKw: number = Charge.DC_THRESHOLD_KW): boolean {
+        if (this.currentType) return this.currentType === 'DC';
+        return this.isDCByPower(dcThresholdKw);
+    }
+
+    /** Type de courant déduit de la puissance moyenne seule (sans le choix fait à la main). */
+    isDCByPower(dcThresholdKw: number = Charge.DC_THRESHOLD_KW): boolean {
         return this.getAverageChargeSpeed() >= dcThresholdKw;
     }
 

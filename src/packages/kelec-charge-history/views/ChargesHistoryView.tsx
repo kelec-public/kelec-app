@@ -15,6 +15,7 @@ import PageHeader from "../../kelec-model/view/PageHeader";
 import { useTariffSettings } from "../../kelec-charge-cost";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
 import { useChargeCosts } from "../controllers/useChargeCosts";
+import OpenChargeContext from "../controllers/OpenChargeContext";
 import SetTariffBanner from "./SetTariffBanner";
 import ChargesYearSummaryCard from "./summary/ChargesYearSummaryCard";
 import { useChargesYearSummary } from "../controllers/useChargesYearSummary";
@@ -31,11 +32,11 @@ type Props = {
     readonly onImport?: () => void;
     /** Ouvre les tarifs de l'électricité de la voiture (fournis par l'écran parent) ; absent : pas d'accès aux tarifs. */
     readonly onOpenTariffs?: () => void;
-    /** Ouvre la modification du prix d'une charge (début de la charge) ; absent : prix non modifiables. */
-    readonly onEditChargeCost?: (chargeStartDate: string) => void;
+    /** Ouvre le détail d'une charge (début de la charge) ; absent : pas de détail. */
+    readonly onOpenCharge?: (chargeStartDate: string) => void;
 }
 
-function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeCost }: Props): React.JSX.Element {
+function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge }: Props): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
     const { languageHandler } = useContext(MainContext);
     const { vin, history, importCharges, costOverrides, dcThresholdKw, reloadDcThreshold } = useChargesHistory();
@@ -47,11 +48,11 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
 
     // tarifs de cette voiture, relus au retour des pages des tarifs
     const [tariffSettings] = useTariffSettings(vin);
-    const editCost = useMemo(
-        () => onEditChargeCost && ((charge: Charge) => onEditChargeCost(charge.getStartDate().toISOString())),
-        [onEditChargeCost],
+    const openCharge = useMemo(
+        () => onOpenCharge ? (charge: Charge) => onOpenCharge(charge.getStartDate().toISOString()) : null,
+        [onOpenCharge],
     );
-    const costs = useChargeCosts(tariffSettings, costOverrides, editCost);
+    const costs = useChargeCosts(tariffSettings, costOverrides);
 
     const controller = useChargesHistoryController(history, costs, dcThresholdKw);
     const yearSummary = useChargesYearSummary(controller.selectedCharges);
@@ -87,6 +88,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
         >
             <ChargesFiltersContext.Provider value={controller.filtersController}>
                 <ChargeCostsContext.Provider value={costs}>
+                  <OpenChargeContext.Provider value={openCharge}>
                     <ChargesOptionsSheet
                         visible={controller.isOptionsOpen}
                         onClose={controller.closeOptions}
@@ -143,6 +145,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onEditChargeC
                         onEndReachedThreshold={0.5}
                         ListFooterComponent={controller.hasMoreMonths ? <ActivityIndicator size="large" color="#0000ff" /> : undefined}
                     />
+                  </OpenChargeContext.Provider>
                 </ChargeCostsContext.Provider>
             </ChargesFiltersContext.Provider>
         </SafeAreaView>

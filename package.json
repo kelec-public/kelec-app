@@ -28,9 +28,11 @@
     "react-native-config": "1.7.2",
     "react-native-dialog": "^9.3.0",
     "react-native-fs": "^2.20.0",
+    "react-native-gesture-handler": "^3.5.1",
     "react-native-linear-gradient": "^2.8.3",
     "react-native-maps": "^1.29.8",
     "react-native-pager-view": "^8.0.2",
+    "react-native-reanimated": "^4.8.1",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.30.0",
     "react-native-share": "^11.0.3",
@@ -38,6 +40,7 @@
     "react-native-uuid": "^2.0.3",
     "react-native-vector-icons": "^10.3.0",
     "react-native-watch-connectivity": "^1.1.0",
+    "react-native-worklets": "^0.14.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {

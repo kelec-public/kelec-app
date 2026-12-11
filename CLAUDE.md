@@ -45,5 +45,9 @@ Le VIN suffit donc à identifier une voiture et son compte.
 - **Mots de passe** : ils ne vont que dans le stockage chiffré (`PasswordVault`, kelec-garage). Le JSON du compte
   (AsyncStorage et widgets) est toujours enregistré sans mot de passe, via `AccountRepository.save`.
 - **Stockage chiffré dans les tests** : `jest.setup.js` le simule dans AsyncStorage (`get/setNativeCryptedData`).
+- **Gestes et animations** (`react-native-gesture-handler` 3, `react-native-reanimated` 4 + `react-native-worklets`) : la racine de l'app est
+  un `GestureHandlerRootView` (`App.tsx`), le plugin `react-native-worklets/plugin` est le dernier de `babel.config.js`.
+  En Jest, les deux libs sont simulées (`jest.setup.js`, `resolver` de Reanimated dans `jest.config.js`) : un glissement ne se teste pas,
+  la logique va dans des services purs (ex. `detailGrid.ts`).
 - **Traductions** : ne pas modifier `src/lib/model/localization/localizations.json`. Utiliser
   `languageHandler.getTranslation("clé")` et signaler les nouvelles clés : les textes sont ajoutés à la main.

@@ -13,28 +13,72 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * `chargingLoss` (en %) : l'énergie payée au réseau est celle reçue par la batterie, plus les pertes.
  */
 export function computeCost(start: Date, end: Date, energyKwh: number, tariffs: Tariff[], chargingLoss = 0): number | null {
-    if (tariffs.length === 0) return null;
-    const cost = costOfEnergy(start, end, energyKwh, tariffs);
-    return cost * (1 + chargingLoss / 100);
+    const parts = computeCostBreakdown(start, end, energyKwh, tariffs, chargingLoss);
+    return parts?.reduce((total, part) => total + part.cost, 0) ?? null;
 }
 
-function costOfEnergy(start: Date, end: Date, energyKwh: number, tariffs: Tariff[]): number {
+/** Part d'une charge payée à un même type de prix (tous tarifs confondus). */
+export type CostPart = {
+    kind: 'flat' | 'peak' | 'offPeak';
+    /** Énergie reçue par la batterie pendant cette part (sans les pertes). */
+    kwh: number;
+    /** Coût de cette part, pertes comprises. */
+    cost: number;
+};
+
+const PART_ORDER: CostPart['kind'][] = ['flat', 'peak', 'offPeak'];
+
+/**
+ * Détail du coût d'une charge : tarif fixe, heures pleines et heures creuses (même répartition que `computeCost`),
+ * ou `null` s'il n'y a aucun tarif. Les parts sans énergie ne sont pas renvoyées.
+ */
+export function computeCostBreakdown(start: Date, end: Date, energyKwh: number, tariffs: Tariff[], chargingLoss = 0): CostPart[] | null {
+    if (tariffs.length === 0) return null;
+    const parts = energyParts(start, end, energyKwh, tariffs);
+    return PART_ORDER.flatMap(kind => {
+        const part = parts.get(kind);
+        return part ? [{ kind, kwh: part.kwh, cost: part.cost * (1 + chargingLoss / 100) }] : [];
+    });
+}
+
+type PartTotals = Map<CostPart['kind'], { kwh: number; cost: number }>;
+
+function addPart(parts: PartTotals, kind: CostPart['kind'], kwh: number, cost: number): void {
+    if (kwh === 0) return;
+    const part = parts.get(kind) ?? { kwh: 0, cost: 0 };
+    part.kwh += kwh;
+    part.cost += cost;
+    parts.set(kind, part);
+}
+
+function energyParts(start: Date, end: Date, energyKwh: number, tariffs: Tariff[]): PartTotals {
     const charge = { start: start.getTime(), end: end.getTime() };
     const duration = charge.end - charge.start;
+    const parts: PartTotals = new Map();
 
-    let cost = 0;
     for (const { tariff, period } of tariffPeriods(sortTariffs(tariffs))) {
         if (duration <= 0) {
             // charge sans durée : tout au prix du début
-            if (contains(period, charge.start)) return energyKwh * priceAt(tariff, charge.start);
+            if (contains(period, charge.start)) {
+                const { kind, price } = priceAt(tariff, charge.start);
+                addPart(parts, kind, energyKwh, energyKwh * price);
+                return parts;
+            }
             continue;
         }
         const part = intersect(charge, period);
         if (!part) continue;
         const kwhPerMs = energyKwh / duration;
-        cost += kwhPerMs * partCost(tariff, part);
+        const length = part.end - part.start;
+        if (tariff.kind === 'flat') {
+            addPart(parts, 'flat', kwhPerMs * length, kwhPerMs * tariff.pricePerKwh * length);
+            continue;
+        }
+        const offPeak = offPeakDuration(tariff.offPeakSlots, part);
+        addPart(parts, 'offPeak', kwhPerMs * offPeak, kwhPerMs * tariff.offPeakPrice * offPeak);
+        addPart(parts, 'peak', kwhPerMs * (length - offPeak), kwhPerMs * tariff.peakPrice * (length - offPeak));
     }
-    return cost;
+    return parts;
 }
 
 /** Période de chaque tarif : de sa date de début jusqu'au début du suivant. */
@@ -51,19 +95,10 @@ function tariffPeriods(sorted: Tariff[]): { tariff: Tariff; period: Interval }[]
     });
 }
 
-/** Somme « prix × durée » sur l'intervalle (en ms). */
-function partCost(tariff: Tariff, part: Interval): number {
-    const length = part.end - part.start;
-    if (tariff.kind === 'flat') return tariff.pricePerKwh * length;
-
-    const offPeak = offPeakDuration(tariff.offPeakSlots, part);
-    return tariff.offPeakPrice * offPeak + tariff.peakPrice * (length - offPeak);
-}
-
-function priceAt(tariff: Tariff, instant: number): number {
-    if (tariff.kind === 'flat') return tariff.pricePerKwh;
+function priceAt(tariff: Tariff, instant: number): { kind: CostPart['kind']; price: number } {
+    if (tariff.kind === 'flat') return { kind: 'flat', price: tariff.pricePerKwh };
     const isOffPeak = offPeakDuration(tariff.offPeakSlots, { start: instant, end: instant + 1 }) > 0;
-    return isOffPeak ? tariff.offPeakPrice : tariff.peakPrice;
+    return isOffPeak ? { kind: 'offPeak', price: tariff.offPeakPrice } : { kind: 'peak', price: tariff.peakPrice };
 }
 
 /** Temps passé en heures creuses dans l'intervalle. Les plages qui se chevauchent ne sont comptées qu'une fois. */

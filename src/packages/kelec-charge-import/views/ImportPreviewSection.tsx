@@ -16,6 +16,7 @@ type Labels = {
     alreadyKnown?: string;
     rejected?: string;
     manualCosts?: string;
+    corrections?: string;
 };
 
 type Props = {
@@ -76,6 +77,7 @@ function ImportPreviewSection({ summary, labels }: Props): React.JSX.Element {
             {!!labels.alreadyKnown && <Text style={styles.note} testID="importPreviewAlreadyKnown">{labels.alreadyKnown}</Text>}
             {!!labels.rejected && <Text style={styles.note} testID="importPreviewRejected">{labels.rejected}</Text>}
             {!!labels.manualCosts && <Text style={styles.note} testID="importPreviewManualCosts">{labels.manualCosts}</Text>}
+            {!!labels.corrections && <Text style={styles.note} testID="importPreviewCorrections">{labels.corrections}</Text>}
         </View>
     );
 }
