@@ -27,6 +27,7 @@ kelec-charge-history/
 │   ├── mileageAtStart.ts      Kilométrage au début d'une charge (pur)
 │   ├── chargesYearSummary.ts  Années de l'historique, bilan d'une année, échelle « ronde » du graphique (pur)
 │   ├── chargePeriod.ts        Période d'une charge (« 08:00 - 11:22 (04/07/25) »), jour et heures du détail, au format de l'appareil (pur)
+│   ├── statsRow.ts            Les stats d'une carte tiennent-elles sur une ligne ? (sinon, grande police : grille de deux colonnes)
 │   ├── detailGrid.ts          Grille du détail : placement (packGrid), positions, place de dépôt, déplacer / masquer (pur)
 │   ├── chargeDetailLayoutRepository.ts   Disposition du détail (chargeDetailLayout, commune à toutes les voitures)
 │   ├── chargeEditDraft.ts     Brouillon du mode édition → correction (seuls les champs ≠ voiture), validation, miles (pur)

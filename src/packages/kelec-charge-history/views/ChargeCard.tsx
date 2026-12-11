@@ -1,4 +1,4 @@
-import { Alert, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Alert, LayoutChangeEvent, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
 import { useContext, useState } from "react";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import CommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -14,6 +14,7 @@ import ChargeCostsContext from "../controllers/ChargeCostsContext";
 import OpenChargeContext from "../controllers/OpenChargeContext";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
 import { formatChargePeriod } from "../services/chargePeriod";
+import { statsFitOnOneLine } from "../services/statsRow";
 import ChargeLevelRing from "./ChargeLevelRing";
 import BatteryPlusIcon from "./BatteryPlusIcon";
 import { useHistoryColours } from "./historyColours";
@@ -26,19 +27,48 @@ type ChargeCardProps = {
 
 const STAT_ICON_SIZE = 12;
 
+type StatProps = {
+    readonly icon: React.ReactNode;
+    /** Les stats ne tiennent pas sur une ligne : elles passent en grille de deux colonnes, sans séparateurs. */
+    readonly inGrid: boolean;
+    /** Largeur du contenu de la stat (icône et valeur), qui ne dépend pas de la grille. */
+    readonly onMeasure: (width: number) => void;
+    readonly children: React.ReactNode;
+};
+
 /** Une colonne de la ligne des stats : icône au-dessus, valeur en dessous. */
-function Stat({ icon, children }: { readonly icon: React.ReactNode; readonly children: React.ReactNode }): React.JSX.Element {
+function Stat({ icon, inGrid, onMeasure, children }: StatProps): React.JSX.Element {
     return (
-        <View style={styles.stat}>
-            <View style={styles.statIcon}>{icon}</View>
-            {children}
+        <View style={[styles.stat, inGrid && styles.statInGrid]}>
+            <View style={styles.stat} onLayout={(event: LayoutChangeEvent) => onMeasure(event.nativeEvent.layout.width)}>
+                <View style={styles.statIcon}>{icon}</View>
+                {children}
+            </View>
         </View>
     );
 }
 
-function StatSeparator(): React.JSX.Element {
+function StatSeparator({ hidden }: { readonly hidden: boolean }): React.JSX.Element | null {
     const colours = useHistoryColours();
+    if (hidden) return null;
     return <View style={[styles.statSeparator, { backgroundColor: colours.text }]} />;
+}
+
+/**
+ * Les stats tiennent-elles sur une ligne ? Avec une grande police, elles passent à la ligne : un séparateur resterait alors
+ * en bout de ligne, et la grille de deux colonnes est plus lisible.
+ * Les largeurs mesurées sont celles du contenu des stats, qui ne changent pas avec la grille (pas d'aller-retour).
+ */
+function useStatsFitOnOneLine(keys: readonly string[]) {
+    const [rowWidth, setRowWidth] = useState(0);
+    const [widths, setWidths] = useState<Record<string, number>>({});
+    const measure = (key: string) => (width: number) =>
+        setWidths(current => current[key] === width ? current : { ...current, [key]: width });
+    return {
+        fits: statsFitOnOneLine(keys.map(key => widths[key]), rowWidth),
+        measure,
+        onRowLayout: (event: LayoutChangeEvent) => setRowWidth(event.nativeEvent.layout.width),
+    };
 }
 
 /**
@@ -67,7 +97,7 @@ function ChargeInfoRow({ charge }: { readonly charge: Charge }): React.JSX.Eleme
                     {costs.isManual(charge) && <Icon testID={'manualCostIcon'} name="edit" size={STAT_ICON_SIZE} color={colours.text} />}
                 </View>
             )}
-            {showCost && mileage !== undefined && <StatSeparator />}
+            {showCost && mileage !== undefined && <StatSeparator hidden={false} />}
             {mileage !== undefined && (
                 <View style={[styles.inlineItem, styles.infoItem]}>
                     <Icon name="speed" size={STAT_ICON_SIZE} color={colours.text} />
@@ -130,6 +160,12 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
     const endLevel = charge.getEndPercentage();
     const levelDelta = endLevel - startLevel;
     const statTextStyle = [styles.statText, { color: colours.text }];
+    const statKeys = charge.isV2G
+        ? ['length', 'levelDelta', 'v2gCharged', 'v2gDischarged', 'v2gBalance']
+        : ['length', 'energy', 'levelDelta', 'power'];
+    const statsLayout = useStatsFitOnOneLine(statKeys);
+    const inGrid = !statsLayout.fits;
+    const statProps = (key: string) => ({ inGrid, onMeasure: statsLayout.measure(key) });
 
     return (
         // toute la carte ouvre le détail de la charge (les boutons qu'elle contient gardent leur action)
@@ -182,40 +218,41 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                         <Text testID={'endPercentage'} style={[styles.levelText, { color: colours.text }]}>{endLevel}%</Text>
                     </View>
 
-                    <View style={styles.stats}>
-                        <Stat icon={<Icon name="schedule" size={STAT_ICON_SIZE} color={colours.text} />}>
+                    <View style={[styles.stats, inGrid && styles.statsGrid]} onLayout={statsLayout.onRowLayout}>
+                        <Stat {...statProps('length')} icon={<Icon name="schedule" size={STAT_ICON_SIZE} color={colours.text} />}>
                             <Text testID={'chargeLengthText'} style={statTextStyle}>{charge.getChargeLength()}</Text>
                         </Stat>
-                        <StatSeparator />
+                        <StatSeparator hidden={inGrid} />
                         {!charge.isV2G && (
                             <>
-                                <Stat icon={<Icon testID={'batteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                <Stat {...statProps('energy')} icon={<Icon testID={'batteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />}>
                                     <Text testID={'kwhChargedText'} style={statTextStyle}>{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
                                 </Stat>
-                                <StatSeparator />
+                                <StatSeparator hidden={inGrid} />
                             </>
                         )}
-                        <Stat icon={<BatteryPlusIcon color={colours.text} />}>
+                        <Stat {...statProps('levelDelta')} icon={<BatteryPlusIcon color={colours.text} />}>
                             <Text testID={'batteryPercentageCharged'} style={statTextStyle}>{levelDelta >= 0 ? '+' : ''}{levelDelta}%</Text>
                         </Stat>
-                        <StatSeparator />
+                        <StatSeparator hidden={inGrid} />
                         {charge.isV2G ? (
                             <>
-                                <Stat icon={<Icon testID={'V2GbatteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                <Stat {...statProps('v2gCharged')} icon={<Icon testID={'V2GbatteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />}>
                                     <Text testID={'V2GTotalkWhChargedText'} style={statTextStyle}>+{charge.getV2GEnergyCharged().toFixed(2)} kWh</Text>
                                 </Stat>
-                                <StatSeparator />
-                                <Stat icon={<Icon testID={'v2gChargedIcon'} name="house" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                <StatSeparator hidden={inGrid} />
+                                <Stat {...statProps('v2gDischarged')} icon={<Icon testID={'v2gChargedIcon'} name="house" size={STAT_ICON_SIZE} color={colours.text} />}>
                                     <Text testID={'V2GDischargedkWhText'} style={statTextStyle}>-{charge.getV2GEnergyDischarged().toFixed(2)} kWh</Text>
                                 </Stat>
-                                <StatSeparator />
-                                <Stat icon={<Icon name="electric-car" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                <StatSeparator hidden={inGrid} />
+                                <Stat {...statProps('v2gBalance')} icon={<Icon name="electric-car" size={STAT_ICON_SIZE} color={colours.text} />}>
                                     <Text testID={'V2GEnergyRecoveredText'} style={statTextStyle}>{charge.getV2GEnergyCharged() >= 0 ? '+' : ''}{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
                                 </Stat>
                             </>
                         ) : (
                             // pas de puissance moyenne pour une session V2G
-                            <Stat icon={<Text style={[styles.diameter, { color: colours.text }]}>ø</Text>}>
+                            // icône plutôt qu'un « ø » écrit : elle ne grossit pas avec la police (le texte débordait de la place de l'icône)
+                            <Stat {...statProps('power')} icon={<CommunityIcon name="diameter-variant" size={STAT_ICON_SIZE + 2} color={colours.text} />}>
                                 <Text testID={'averagePowerText'} style={statTextStyle}>{charge.getAverageChargeSpeed().toFixed(2)} kW</Text>
                             </Stat>
                         )}
@@ -282,9 +319,16 @@ const styles = StyleSheet.create({
         flexWrap: 'wrap',
         rowGap: 6,
     },
+    // grande police : deux colonnes, sans séparateurs
+    statsGrid: {
+        justifyContent: 'flex-start',
+    },
     stat: {
         alignItems: 'center',
         gap: 2,
+    },
+    statInGrid: {
+        minWidth: '50%',
     },
     statIcon: {
         height: 16,
@@ -296,10 +340,6 @@ const styles = StyleSheet.create({
     statSeparator: {
         width: 1,
         height: 18,
-    },
-    diameter: {
-        fontSize: 16,
-        lineHeight: 18,
     },
     infoRow: {
         flexDirection: 'row',
