@@ -51,18 +51,16 @@ function parse(text: string): number | undefined | null {
     return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-/**
- * Correction à enregistrer : seuls les champs dont la valeur diffère des données de la voiture (`stored`) y sont.
- * Revenir à la valeur de la voiture retire donc la correction de ce champ. Un champ vidé garde la valeur de la voiture.
- */
-export function correctionFromDraft(stored: Charge, draft: ChargeEditDraft, inMiles: boolean): ChargeCorrection | DraftError {
-    const correction: ChargeCorrection = {};
+/** Fin corrigée (si elle a changé) ; elle doit rester après le début. */
+function correctEnd(stored: Charge, draft: ChargeEditDraft, correction: ChargeCorrection): DraftError | undefined {
+    if (draft.endDate.getTime() === stored.getEndDate().getTime()) return undefined;
+    if (draft.endDate.getTime() <= stored.getStartDate().getTime()) return 'endBeforeStart';
+    correction.chargeEndDate = draft.endDate.toISOString().replace(/\.\d{3}Z$/, 'Z');
+    return undefined;
+}
 
-    if (draft.endDate.getTime() !== stored.getEndDate().getTime()) {
-        if (draft.endDate.getTime() <= stored.getStartDate().getTime()) return 'endBeforeStart';
-        correction.chargeEndDate = draft.endDate.toISOString().replace(/\.\d{3}Z$/, 'Z');
-    }
-
+/** Niveaux, énergie et V2G corrigés (ceux qui ont changé) ; un niveau ne dépasse pas 100 %. */
+function correctNumbers(stored: Charge, draft: ChargeEditDraft, correction: ChargeCorrection): DraftError | undefined {
     const numbers: [NumberField, string, number | undefined][] = [
         ['chargeStartBatteryLevel', draft.startLevel, stored.chargeStartBatteryLevel],
         ['chargeEndBatteryLevel', draft.endLevel, stored.chargeEndBatteryLevel],
@@ -77,7 +75,11 @@ export function correctionFromDraft(stored: Charge, draft: ChargeEditDraft, inMi
         if (isLevel && value > 100) return 'invalidValues';
         correction[field] = value;
     }
+    return undefined;
+}
 
+/** Kilométrage corrigé (s'il diffère de celui affiché), enregistré en km. */
+function correctMileage(stored: Charge, draft: ChargeEditDraft, inMiles: boolean, correction: ChargeCorrection): DraftError | undefined {
     const mileage = parse(draft.mileage);
     if (mileage === null) return 'invalidValues';
     const storedMileage = stored.getMileageAtStart();
@@ -85,7 +87,19 @@ export function correctionFromDraft(stored: Charge, draft: ChargeEditDraft, inMi
     if (mileage !== undefined && mileage !== storedDisplayed) {
         correction.mileageAtStart = inMiles ? Math.round(mileage / KM_TO_MILES) : mileage;
     }
+    return undefined;
+}
 
+/**
+ * Correction à enregistrer : seuls les champs dont la valeur diffère des données de la voiture (`stored`) y sont.
+ * Revenir à la valeur de la voiture retire donc la correction de ce champ. Un champ vidé garde la valeur de la voiture.
+ */
+export function correctionFromDraft(stored: Charge, draft: ChargeEditDraft, inMiles: boolean): ChargeCorrection | DraftError {
+    const correction: ChargeCorrection = {};
+    const error = correctEnd(stored, draft, correction)
+        ?? correctNumbers(stored, draft, correction)
+        ?? correctMileage(stored, draft, inMiles, correction);
+    if (error) return error;
     if (draft.currentType !== 'auto') correction.currentType = draft.currentType;
     return correction;
 }

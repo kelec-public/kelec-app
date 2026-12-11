@@ -1,4 +1,4 @@
-import { Charge, ChargeCorrection, CORRECTION_FIELDS } from "../../kelec-charge-history";
+import { Charge, ChargeCorrection, CORRECTION_FIELDS, CorrectionField } from "../../kelec-charge-history";
 import { SpreadsheetRow } from "../models/SpreadsheetRow";
 import { DateParser } from "./dateFormat";
 
@@ -88,19 +88,24 @@ export const parseManualCost = ({ cells }: SpreadsheetRow): number | null => {
 export const parseCorrection = ({ cells }: SpreadsheetRow, parseDate: DateParser): ChargeCorrection | null => {
     if (readBoolean(cells.isAMergeCharge) === true) return null;
     const listed = readString(cells.editedFields)?.split(',').map(field => field.trim()) ?? [];
-    const correction: ChargeCorrection = {};
-    for (const field of CORRECTION_FIELDS) {
-        if (!listed.includes(field)) continue;
-        if (field === 'chargeEndDate') {
-            const end = parseDate(cells.chargeEndDate);
-            if (end !== null) correction.chargeEndDate = toApiDate(end);
-        } else if (field === 'currentType') {
-            const type = readString(cells.currentType)?.toUpperCase();
-            if (type === 'AC' || type === 'DC') correction.currentType = type;
-        } else {
-            const value = readNumber(cells[field]);
-            if (value !== undefined && value >= 0) correction[field] = value;
-        }
+    const correction: Record<string, ChargeCorrection[CorrectionField]> = {};
+    for (const field of CORRECTION_FIELDS.filter(name => listed.includes(name))) {
+        const value = readCorrectionField(field, cells, parseDate);
+        if (value !== undefined) correction[field] = value;
     }
     return Object.keys(correction).length > 0 ? correction : null;
 };
+
+/** Valeur corrigée d'un champ, lue dans la ligne ; `undefined` si elle est illisible. */
+function readCorrectionField(field: CorrectionField, cells: SpreadsheetRow['cells'], parseDate: DateParser): ChargeCorrection[CorrectionField] {
+    if (field === 'chargeEndDate') {
+        const end = parseDate(cells.chargeEndDate);
+        return end === null ? undefined : toApiDate(end);
+    }
+    if (field === 'currentType') {
+        const type = readString(cells.currentType)?.toUpperCase();
+        return type === 'AC' || type === 'DC' ? type : undefined;
+    }
+    const value = readNumber(cells[field]);
+    return value !== undefined && value >= 0 ? value : undefined;
+}

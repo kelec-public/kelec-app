@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 export function computeCost(start: Date, end: Date, energyKwh: number, tariffs: Tariff[], chargingLoss = 0): number | null {
     const parts = computeCostBreakdown(start, end, energyKwh, tariffs, chargingLoss);
-    return parts && parts.reduce((total, part) => total + part.cost, 0);
+    return parts?.reduce((total, part) => total + part.cost, 0) ?? null;
 }
 
 /** Part d'une charge payée à un même type de prix (tous tarifs confondus). */

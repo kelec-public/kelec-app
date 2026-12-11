@@ -2,6 +2,6 @@
 export { default as Charge } from "./models/Charge";
 export { useChargesHistory } from "./controllers/ChargesHistoryProvider";
 export type { ManualCost, ImportedCorrection } from "./controllers/ChargesHistoryProvider";
-export type { ChargeCorrection } from "./models/ChargeEdits";
+export type { ChargeCorrection, CorrectionField } from "./models/ChargeEdits";
 export { CORRECTION_FIELDS } from "./models/ChargeEdits";
 export { default as KnownChargeStarts } from "./services/knownChargeStarts";

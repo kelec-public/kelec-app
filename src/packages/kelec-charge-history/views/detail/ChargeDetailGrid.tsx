@@ -55,7 +55,7 @@ function ChargeDetailGrid({ items, isArranging, hideLabel, onMove, onDrop, onHid
     const onMeasure = useCallback((id: DetailCardId, height: number, measuredWidth: number) => {
         setMeasures(current => {
             const previous = current[id];
-            if (previous && previous.height === height && previous.width === measuredWidth) return current;
+            if (previous?.height === height && previous.width === measuredWidth) return current;
             return { ...current, [id]: { height, width: measuredWidth } };
         });
     }, []);
