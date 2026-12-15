@@ -1,3 +1,4 @@
+import { surfaces } from "../../kelec-model/view/surfaces";
 import { useContext } from "react";
 import { StyleSheet, useColorScheme, View } from "react-native";
 import MainContext from "../../../lib/Contexts/MainContext";
@@ -6,7 +7,7 @@ import KelecCard from "../../kelec-model/view/Card";
 import { NEUTRAL_100, NEUTRAL_300, NEUTRAL_450, PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
 import { fontFamilyBold, fontWeightBold } from "../../kelec-model/lib/fonts";
 import { spacerL, spacerM } from "../../kelec-model/view/Spacers";
-import { subTitle, subTitle3 } from "../../kelec-model/view/Titles";
+import { subTitle3 } from "../../kelec-model/view/Titles";
 import { CommonStyles } from "../../kelec-model/view/Styles";
 import { formatChargingLimitUpdate } from "../models/carTypeForm";
 
@@ -24,8 +25,8 @@ const LockedChargeLimit = ({ chargingLimit, lastUpdate }: Props) => {
 
     return (
         <View style={styles.section}>
-            <Text style={subTitle}>{t("chargingLimitSetInTheCar")}</Text>
-            <KelecCard>
+            <Text style={surfaces.sectionTitle}>{t("chargingLimitSetInTheCar")}</Text>
+            <KelecCard variant="surface">
                 <View testID="chargingLimitLocked" style={[CommonStyles.container, styles.content]}>
                     <View style={styles.row}>
                         <Text testID="chargingLimitLockedValue" style={styles.value}>
@@ -84,7 +85,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 6,
         paddingHorizontal: spacerM,
-        borderRadius: 999,
+        ...surfaces.pill,
         backgroundColor: 'rgba(99, 210, 163, 0.15)',
     },
     pillText: {

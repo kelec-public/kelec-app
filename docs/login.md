@@ -38,7 +38,7 @@ Les autres étapes sont dans leurs propres packages, réutilisés par la page vo
 - **TFA** : [`kelec-tfa`](./tfa.md), route `TFA_ROUTE` ;
 - **modèle de la voiture** (dernière étape) : [`kelec-car-type`](./car-type.md), route `CAR_TYPE_ROUTE`, avec `onConfirmed={flow.confirm}`.
 
-La mise en page commune des étapes est `StepLayout` (kelec-model).
+La mise en page commune des étapes utilise `StepLayout` avec `variant="surface"` et les composants du [design system](./design-system.md). Les vues TFA et modèle partagent ce rendu avec la page voiture.
 
 ## Connexion
 

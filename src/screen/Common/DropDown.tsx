@@ -1,12 +1,12 @@
 import React, { ComponentRef, useRef, useState, useEffect } from "react";
-import { Image, Dimensions, ScrollView, StyleSheet, TouchableWithoutFeedback, useColorScheme, View, Modal, TouchableOpacity, Animated } from "react-native";
+import { Image, Dimensions, ScrollView, StyleSheet, TouchableWithoutFeedback, View, Modal, TouchableOpacity, Animated } from "react-native";
 import Text from "./CustomText";
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { getBlackColour, getCarMakerLogo, getGrayBackgroundColour } from "../../lib/graphics/utils";
+import { getCarMakerLogo } from "../../lib/graphics/utils";
 import { CarMaker } from "../../lib/clients/accounts/account";
 import { BatteryApi, BrandApi, ModelApi } from "../../lib/clients/kelec-api/kelecApiHandler";
 import KelecCard from "../../packages/kelec-model/view/Card";
-import { NEUTRAL_200 } from "../../packages/kelec-model/lib/colours";
+import { surfaces, useSurfaceColours } from "../../packages/kelec-model/view/surfaces";
 import { spacerS, spacerXL, spacerXXL } from "../../packages/kelec-model/view/Spacers";
 import { CommonStyles } from "../../packages/kelec-model/view/Styles";
 import { textBody } from "../../packages/kelec-model/view/Titles";
@@ -41,7 +41,8 @@ const CustomDropDown = ({ backgroundColor, testID, placeholder, onChange, data, 
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const scaleAnim = useRef(new Animated.Value(0.95)).current;
 
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
+    const { isDarkMode } = colours;
 
     const [selectedItem, setSelectedItem] = useState<DropDownData | null>(null);
 
@@ -63,10 +64,10 @@ const CustomDropDown = ({ backgroundColor, testID, placeholder, onChange, data, 
             fadeAnim.setValue(0);
             scaleAnim.setValue(0.95);
         }
-    }, [isFocus]);
+    }, [isFocus, fadeAnim, scaleAnim]);
 
     const generateChoiceList = (): React.JSX.Element => {
-        const choices = data.map((item: DropDownData) => {
+        const choices = data.map((item: DropDownData, index) => {
             return (
                 <TouchableOpacity
                     testID={item.testID}
@@ -76,21 +77,18 @@ const CustomDropDown = ({ backgroundColor, testID, placeholder, onChange, data, 
                         setIsFocus(false);
                     }}
                     key={item.value}
-                    style={[styles.choiceItem, {
-                        borderBottomWidth: data.indexOf(item) === data.length - 1 ? 0 : 0.5,
-                        borderBottomColor: NEUTRAL_200,
-                    }]}
+                    style={[styles.choiceItem, index < data.length - 1 && [styles.divider, { borderBottomColor: colours.separator }]]}
                 >
                     {dropDownType === DropDownType.BRAND && (
                         <Image style={styles.logo} source={getCarMakerLogo(item.value as CarMaker, isDarkMode)} />
                     )}
                     {dropDownType === DropDownType.MODEL && item.additionalProp === 'ELEC' && (
-                        <Icon name="ev-plug-ccs2" size={spacerXL} color={getBlackColour(isDarkMode)} />
+                        <Icon name="ev-plug-ccs2" size={spacerXL} color={colours.text} />
                     )}
                     {dropDownType === DropDownType.MODEL && item.additionalProp === 'PHEV' && (
                         <View style={styles.iconContainer}>
-                            <Icon name="ev-plug-type2" size={20} color={getBlackColour(isDarkMode)} />
-                            <Icon name="gas-station" size={20} color={getBlackColour(isDarkMode)} />
+                            <Icon name="ev-plug-type2" size={20} color={colours.text} />
+                            <Icon name="gas-station" size={20} color={colours.text} />
                         </View>
                     )}
                     <Text style={styles.choiceText}>{item.label}</Text>
@@ -98,7 +96,7 @@ const CustomDropDown = ({ backgroundColor, testID, placeholder, onChange, data, 
             )
         });
         return (
-            <View style={[styles.choiceWrapper, { backgroundColor: backgroundColor ?? getGrayBackgroundColour(isDarkMode) }]}>
+            <View style={[styles.choiceWrapper, { backgroundColor: backgroundColor ?? colours.card }]}>
                 <ScrollView>
                     {choices}
                 </ScrollView>
@@ -109,17 +107,11 @@ const CustomDropDown = ({ backgroundColor, testID, placeholder, onChange, data, 
     return (
         <>
             <KelecCard
+                variant="surface"
                 isSelected={isFocus}
             >
                 <View
-                    style={
-                        [
-                            CommonStyles.container,
-                            {
-                                zIndex: isFocus ? 1001 : 0,
-                            },
-                        ]
-                    }
+                    style={[CommonStyles.container, isFocus && styles.focused]}
                     ref={dropdownRef}
                 >
                     <TouchableWithoutFeedback
@@ -128,43 +120,24 @@ const CustomDropDown = ({ backgroundColor, testID, placeholder, onChange, data, 
                         }}
                         testID={testID}
                     >
-                        <View
-                            style={{
-                                flexDirection: 'row',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                            }}
-                        >
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                }}
-                            >
+                        <View style={styles.row}>
+                            <View style={styles.value}>
                                 {value && dropDownType === DropDownType.BRAND && (
                                     <Image style={styles.selectedLogo} source={getCarMakerLogo(value.value as CarMaker, isDarkMode)} />
                                 )}
                                 {dropDownType === DropDownType.MODEL && selectedItem?.additionalProp === 'ELEC' && value && (
                                     <View style={styles.iconSmallContainer}>
-                                        <Icon name="ev-plug-ccs2" size={spacerXL} color={getBlackColour(isDarkMode)} />
+                                        <Icon name="ev-plug-ccs2" size={spacerXL} color={colours.text} />
                                     </View>
                                 )}
                                 {dropDownType === DropDownType.MODEL && selectedItem?.additionalProp === 'PHEV' && value && (
                                     <View style={styles.iconSmallContainer}>
-                                        <Icon name="ev-plug-type2" size={spacerXL} color={getBlackColour(isDarkMode)} />
-                                        <Icon name="gas-station" size={spacerXL} color={getBlackColour(isDarkMode)} />
+                                        <Icon name="ev-plug-type2" size={spacerXL} color={colours.text} />
+                                        <Icon name="gas-station" size={spacerXL} color={colours.text} />
                                     </View>
                                 )}
                                 <Text
-                                    style={
-                                        [
-                                            textBody,
-                                            {
-                                                opacity: value ? 1 : 0.6,
-                                            }
-
-                                        ]
-                                    }
+                                    style={[textBody, styles.label, { color: value ? colours.text : colours.secondaryText }]}
                                     testID={testID + '-label'}
                                 >
                                     {value ? value.label : placeholder}
@@ -173,7 +146,7 @@ const CustomDropDown = ({ backgroundColor, testID, placeholder, onChange, data, 
                             <Icon
                                 name={isFocus ? "chevron-up" : "chevron-down"}
                                 size={spacerXL}
-                                color={getBlackColour(isDarkMode)}
+                                color={colours.text}
                             />
                         </View>
                     </TouchableWithoutFeedback>
@@ -198,7 +171,7 @@ const CustomDropDown = ({ backgroundColor, testID, placeholder, onChange, data, 
                             style={[
                                 styles.modalContent,
                                 {
-                                    backgroundColor: backgroundColor ?? getGrayBackgroundColour(isDarkMode),
+                                    backgroundColor: backgroundColor ?? colours.card,
                                     opacity: fadeAnim,
                                     transform: [{ scale: scaleAnim }]
                                 }
@@ -215,6 +188,11 @@ const CustomDropDown = ({ backgroundColor, testID, placeholder, onChange, data, 
 
 const styles = StyleSheet.create({
 
+    focused: { zIndex: 1001 },
+    row: { flexDirection: 'row', alignItems: 'center' },
+    value: { flexDirection: 'row', flex: 1, alignItems: 'center' },
+    label: { flexShrink: 1 },
+    divider: { borderBottomWidth: StyleSheet.hairlineWidth },
     selectedLogo: {
         width: 20,
         height: 20,
@@ -237,10 +215,9 @@ const styles = StyleSheet.create({
     },
     choiceWrapper: {
         maxHeight: Dimensions.get('window').height * 0.8,
-        backgroundColor: 'white',
         width: '100%',
         flexShrink: 1,
-        borderRadius: 10,
+        ...surfaces.inset,
         overflow: 'hidden',
     },
     choiceItem: {
@@ -267,7 +244,7 @@ const styles = StyleSheet.create({
     },
     modalContent: {
         width: '90%',
-        borderRadius: spacerS,
+        ...surfaces.card,
         padding: spacerS,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },

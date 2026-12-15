@@ -4,7 +4,7 @@ import MainContext from "../../../lib/Contexts/MainContext";
 import Text from "../../../screen/Common/CustomText";
 import { DropDownType } from "../../../screen/Common/DropDown";
 import { PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
-import { spacerM } from "../../kelec-model/view/Spacers";
+import { cardSpacing } from "../../kelec-model/view/surfaces";
 import { subTitle } from "../../kelec-model/view/Titles";
 import StepLayout from "../../kelec-model/view/StepLayout";
 import SwitchCard from "../../kelec-model/view/SwitchCard";
@@ -36,6 +36,7 @@ const CarTypeScreen = ({ navigation, route, onConfirmed }: Props) => {
 
     return (
         <StepLayout
+            variant="surface"
             testID="carModelChoiceStep"
             title={t(titleKey)}
             subtitle={subTitleKey ? t(subTitleKey) : undefined}
@@ -49,7 +50,7 @@ const CarTypeScreen = ({ navigation, route, onConfirmed }: Props) => {
                 }
             }}
         >
-            <View style={{ gap: spacerM }}>
+            <View style={{ gap: cardSpacing.gap }}>
                 <Image source={{ uri: imageUrl }} style={styles.mainCarImage} />
 
                 <AsyncDropDown

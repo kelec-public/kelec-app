@@ -1,3 +1,4 @@
+import { cardSpacing, surfaces, useSurfaceColours } from "../../../../kelec-model/view/surfaces";
 import { View, Image, useColorScheme, ActivityIndicator, StyleSheet } from "react-native";
 import CarModel from "../../../../../lib/clients/cars/carModel";
 import Text from "../../../../../screen/Common/CustomText";
@@ -27,11 +28,12 @@ const CarSelector = (props: Props) => {
     return (
         <View
             style={{
-                gap: spacerM
+                gap: cardSpacing.gap
             }}
         >
             {vehicles.map((vehicle, index) => (
                 <KelecCard
+                    variant="surface"
                     isSelected={selectedVehicle?.car.getVin() === vehicle.car.getVin()}
                     key={vehicle.car.getVin()}
                     onPress={() => setSelectedVehicle(vehicles[index])}
@@ -55,7 +57,8 @@ type CarRowProps = {
 }
 
 const CarRow = (props: CarRowProps) => {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
+    const { isDarkMode } = colours;
     const { carModel, pairing } = props;
     const registration = carModel.getRegistrationNumber();
 
@@ -63,11 +66,7 @@ const CarRow = (props: CarRowProps) => {
         <View
             style={styles.carRowContainer}
         >
-            <View
-                style={{
-                    width: 100,
-                }}
-            >
+            <View style={styles.imageSlot}>
                 <ImageRow imageUrl={carModel.getImageUrl()} carVin={carModel.getVin()} />
             </View>
 
@@ -99,7 +98,7 @@ const CarRow = (props: CarRowProps) => {
                 {/* car vin */}
                 <Text
                     testID={'vinText'}
-                    style={subTitle2}
+                    style={[subTitle2, { color: colours.secondaryText }]}
                 >{carModel.getVin()}</Text>
             </View>
         </View>
@@ -139,20 +138,16 @@ const ImageRow = (props: ImageProps) => {
     const [imageData, setImageData] = useState<string | null>(null);
     const [viewState, setViewState] = useState<ViewState>(ViewState.LOADING);
 
+    // Affichage seul. La confirmation enregistre l’image de la voiture choisie.
     useEffect(() => {
-        loadImage();
-    }, [carVin]);
-
-    // affichage seulement : l'image n'est enregistrée que pour la voiture ajoutée (useAddCarFlow.confirm)
-    const loadImage = async () => {
-        const imageData = await fetchVehicleImage(imageUrl);
-        if (imageData == null) {
-            setViewState(ViewState.ERROR);
-            return;
-        }
-        setImageData(imageData);
-        setViewState(ViewState.LOADED);
-    };
+        let active = true;
+        fetchVehicleImage(imageUrl).then(data => {
+            if (!active) return;
+            setImageData(data);
+            setViewState(data == null ? ViewState.ERROR : ViewState.LOADED);
+        });
+        return () => { active = false; };
+    }, [carVin, imageUrl]);
 
     switch (viewState) {
         case ViewState.LOADING: {
@@ -180,7 +175,9 @@ const ImageRow = (props: ImageProps) => {
 
 
 const styles = StyleSheet.create({
+    imageSlot: { width: '34%', maxWidth: 100, aspectRatio: 1, justifyContent: 'center' },
     carRowContainer: {
+        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacerL
@@ -201,7 +198,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         alignSelf: 'flex-start',
         gap: spacerS,
-        borderRadius: 999,
+        ...surfaces.pill,
         paddingVertical: 3,
         paddingHorizontal: spacerM,
         marginVertical: spacerS,
@@ -220,7 +217,7 @@ const styles = StyleSheet.create({
         flex: 1,
         width: '100%',
         height: '100%',
-        borderRadius: 10,
+        ...surfaces.inset,
         resizeMode: 'contain'
     }
 });

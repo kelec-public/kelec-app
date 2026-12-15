@@ -3,6 +3,8 @@ import Text from "../../../screen/Common/CustomText";
 import { ComponentRef, useContext, useRef, useState } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { fontFamilyBold, fontWeightBold } from "../../kelec-model/lib/fonts";
+import { PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
+import { cardSpacing, surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { TFA_CODE_LENGTH } from "../controllers/useTfaFlow";
 
 type Props = {
@@ -11,6 +13,7 @@ type Props = {
 }
 
 const TfaCodeView = ({ email, onChangeCode }: Props) => {
+    const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
 
     const [userInputCode, setUserInputCode] = useState<string>('');
@@ -38,11 +41,11 @@ const TfaCodeView = ({ email, onChangeCode }: Props) => {
                     key={i}
                     style={[
                         styles.inputBox,
-                        isFilled && styles.filledInputBox,
+                        { backgroundColor: isFilled ? colours.card : colours.surface, borderColor: isFilled ? colours.border : colours.surface },
                         isActive && styles.activeInputBox
                     ]}
                 >
-                    <Text style={[styles.inputText, !isFilled && styles.placeholderText]}>
+                    <Text style={[styles.inputText, { color: isFilled ? colours.text : colours.secondaryText }]}>
                         {userInputCode[i] ?? "·"}
                     </Text>
                 </View>
@@ -50,7 +53,7 @@ const TfaCodeView = ({ email, onChangeCode }: Props) => {
         });
 
     return (
-        <Pressable style={styles.container} onPress={() => inputRef.current?.focus()}>
+        <Pressable style={[styles.container, { backgroundColor: colours.card }]} onPress={() => inputRef.current?.focus()}>
 
             {/* input réel masqué */}
             <TextInput
@@ -65,8 +68,8 @@ const TfaCodeView = ({ email, onChangeCode }: Props) => {
                 caretHidden
                 testID="tfaCodeInput"
             />
-            <Text style={styles.mainTitle}>{languageHandler.getTranslation("aCodeHasBeenSentToYourEmail")}</Text>
-            <Text>{email}</Text>
+            <Text style={[styles.mainTitle, { color: colours.text }]}>{languageHandler.getTranslation("aCodeHasBeenSentToYourEmail")}</Text>
+            <Text style={{ color: colours.secondaryText }}>{email}</Text>
             <View style={styles.inputBoxes}>{renderInputBoxes()}</View>
         </Pressable>
     )
@@ -74,38 +77,34 @@ const TfaCodeView = ({ email, onChangeCode }: Props) => {
 
 const styles = StyleSheet.create({
     container: {
+        ...surfaces.card,
+        padding: cardSpacing.inset,
         alignItems: 'center',
         justifyContent: 'center',
         gap: 10
     },
     mainTitle: {
-        fontSize: 24,
+        fontSize: 20,
+        textAlign: 'center',
         fontWeight: fontWeightBold,
         fontFamily: fontFamilyBold
     },
     inputBox: {
-        width: 46,
-        height: 56,
+        ...surfaces.inset,
+        flex: 1,
+        maxWidth: 52,
+        minHeight: 54,
         borderWidth: 1.5,
-        borderColor: "#D3D1C7",
-        borderRadius: 8,
         alignItems: "center",
         justifyContent: "center",
     },
-    filledInputBox: {
-        borderColor: "#888780",
-    },
     activeInputBox: {
-        borderColor: "#378ADD",
+        borderColor: PRIMARY_COLOUR,
     },
     inputText: {
         fontSize: 22,
         fontWeight: fontWeightBold,
         fontFamily: fontFamilyBold,
-    },
-    placeholderText: {
-        color: "#D3D1C7",
-        fontWeight: "400",
     },
     hiddenInput: {
         position: "absolute",
@@ -115,7 +114,9 @@ const styles = StyleSheet.create({
     },
     inputBoxes: {
         flexDirection: "row",
-        gap: 10,
+        width: '100%',
+        justifyContent: 'center',
+        gap: 6,
     },
 
 });

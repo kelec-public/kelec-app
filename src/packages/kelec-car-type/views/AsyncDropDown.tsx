@@ -1,10 +1,11 @@
-import { ActivityIndicator, useColorScheme, View } from "react-native";
+import { surfaces } from "../../kelec-model/view/surfaces";
+import { ActivityIndicator, StyleSheet, useColorScheme, View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
 import CustomDropDown, { DropDownData, DropDownType } from "../../../screen/Common/DropDown";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useEffectEvent, useState } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { spacerM } from "../../kelec-model/view/Spacers";
-import { subTitle } from "../../kelec-model/view/Titles";
+
 import { BLACK_COLOUR } from "../../kelec-model/lib/colours";
 
 type DropDownViewProps = {
@@ -36,21 +37,21 @@ const AsyncDropDown = (props: DropDownViewProps) => {
 
     const [dropDownData, setDropDownData] = useState<DropDownData[]>([]);
 
-    useEffect(() => {
-        loadData();
-    }, [listener]);
-
-    const loadData = async () => {
+    const loadData = useEffectEvent(async () => {
         try {
             const data: DropDownData[] = await loadOptions();
             setDropDownData(data);
             setViewState(ViewState.LOADED);
-        } catch (error) {
-            console.error(`Unable to load ${title} options:`, error);
+        } catch (cause) {
+            console.error(`Unable to load ${title} options:`, cause);
             setViewState(ViewState.ERROR);
         }
-    };
+    });
 
+    // Seule la sélection parente déclenche un nouveau chargement.
+    useEffect(() => {
+        loadData();
+    }, [listener]);
 
     const getActualDropDown = () => {
         switch (viewState) {
@@ -82,14 +83,7 @@ const AsyncDropDown = (props: DropDownViewProps) => {
             }}
         >
             <Text
-                style={
-                    [
-                        subTitle,
-                        {
-                            color: error && value === null ? 'red' : BLACK_COLOUR(isDarkMode),
-                        }
-                    ]
-                }
+                style={[surfaces.sectionTitle, { color: BLACK_COLOUR(isDarkMode) }, error && value === null && styles.error]}
                 testID={title + "Text"}
             >
                 {languageHandler.getTranslation(title)}
@@ -99,5 +93,7 @@ const AsyncDropDown = (props: DropDownViewProps) => {
     )
 };
 
+
+const styles = StyleSheet.create({ error: { color: 'red' } });
 
 export default AsyncDropDown;
