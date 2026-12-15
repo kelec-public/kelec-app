@@ -1,3 +1,5 @@
+import type { ChargeProfile } from "./ChargeProfile";
+
 /**
  * Devises proposées pour les prix de l'électricité : l'euro, puis les autres devises de l'Union européenne,
  * de l'Espace économique européen, du Royaume-Uni et de la Suisse.
@@ -66,10 +68,14 @@ export type PeakOffPeakTariff = TariffBase & {
 export type Tariff = FlatTariff | PeakOffPeakTariff;
 export type TariffKind = Tariff['kind'];
 
-/** Tarifs de l'électricité à la maison d'une voiture. Un tarif s'arrête quand le suivant commence. */
+/**
+ * Tarifs de l'électricité d'une voiture, par profil de recharge (domicile, extérieur…).
+ * Dans un profil, un tarif s'arrête quand le suivant commence.
+ */
 export type TariffSettings = {
     currency: Currency;
-    tariffs: Tariff[];
+    /** Au moins un profil. Le premier est le profil par défaut. */
+    profiles: ChargeProfile[];
     /**
      * Pertes à la recharge, en % de l'énergie reçue par la batterie (ex. 10 : 10 % de plus est payé au réseau).
      * Absent : aucune perte.

@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FlatTariff, OffPeakSlot, Tariff } from "../../../src/packages/kelec-charge-cost/models/Tariff";
 import { draftFromTariff, newDraft, parseChargingLoss, parsePrice, tariffFromDraft } from "../../../src/packages/kelec-charge-cost/models/tariffDraft";
 import { canDeleteTariff, deleteTariff, tariffEnd, tariffStatus, upsertTariff, withPeriod } from "../../../src/packages/kelec-charge-cost/services/tariffList";
+import { defaultProfiles, findProfile, hasAnyTariff, nameToStore, profileName, profileTariffs } from "../../../src/packages/kelec-charge-cost/models/ChargeProfile";
 import { TariffRepository } from "../../../src/packages/kelec-charge-cost/services/tariffRepository";
 import { currencySymbol, formatKwhPrice, formatPrice, formatPricePerKwh } from "../../../src/packages/kelec-charge-cost/services/priceFormat";
 import { dayCoverages, daySchedules, formatDays, formatDuration, isSameEveryDay, offPeakMinutesPerDay, offPeakMinutesPerWeek, offPeakRanges, offPeakSaving, peakSlots } from "../../../src/packages/kelec-charge-cost/services/offPeakSummary";
@@ -132,50 +133,50 @@ describe("TariffRepository", () => {
     const stored = async (key: string) => JSON.parse(await AsyncStorage.getItem(key) ?? 'null');
 
     test("nothing stored: no tariff, in euros", async () => {
-        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'EUR', tariffs: [] });
+        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'EUR', profiles: defaultProfiles([]) });
     });
 
     test("listeners get each saved version, with its car, until they unsubscribe", async () => {
         const listener = jest.fn();
         const unsubscribe = TariffRepository.subscribe(listener);
-        await TariffRepository.save('vin1', { currency: 'EUR', tariffs: [flat('second', '2027-02-01'), flat('first', null)] });
+        await TariffRepository.save('vin1', { currency: 'EUR', profiles: defaultProfiles([flat('second', '2027-02-01'), flat('first', null)]) });
         expect(listener).toHaveBeenCalledWith({
             vin: 'vin1',
-            settings: { currency: 'EUR', tariffs: [flat('first', null), flat('second', '2027-02-01')] },
+            settings: { currency: 'EUR', profiles: defaultProfiles([flat('first', null), flat('second', '2027-02-01')]) },
         });
         unsubscribe();
-        await TariffRepository.save('vin1', { currency: 'EUR', tariffs: [] });
+        await TariffRepository.save('vin1', { currency: 'EUR', profiles: defaultProfiles([]) });
         expect(listener).toHaveBeenCalledTimes(1);
     });
 
     test("tariffs are saved per car, sorted; the currency is shared by all cars", async () => {
         await AsyncStorage.setItem('electricityTariffsPerVehicle', 'true');
-        await TariffRepository.save('vin1', { currency: 'NOK', tariffs: [flat('second', '2027-02-01'), flat('first', null)] });
+        await TariffRepository.save('vin1', { currency: 'NOK', profiles: defaultProfiles([flat('second', '2027-02-01'), flat('first', null)]) });
         expect(await stored('vin1/electricityTariffs')).toEqual([flat('first', null), flat('second', '2027-02-01')]);
         expect(await stored('electricityTariffs')).toEqual({ currency: 'NOK' });
 
-        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'NOK', tariffs: [flat('first', null), flat('second', '2027-02-01')] });
+        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'NOK', profiles: defaultProfiles([flat('first', null), flat('second', '2027-02-01')]) });
         // une autre voiture : pas de tarif, mais la même devise
-        expect(await TariffRepository.get('vin2')).toEqual({ currency: 'NOK', tariffs: [] });
+        expect(await TariffRepository.get('vin2')).toEqual({ currency: 'NOK', profiles: defaultProfiles([]) });
 
-        await TariffRepository.save('vin2', { currency: 'SEK', tariffs: [flat('other', null, 0.3)] });
-        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'SEK', tariffs: [flat('first', null), flat('second', '2027-02-01')] });
+        await TariffRepository.save('vin2', { currency: 'SEK', profiles: defaultProfiles([flat('other', null, 0.3)]) });
+        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'SEK', profiles: defaultProfiles([flat('first', null), flat('second', '2027-02-01')]) });
     });
 
     test("charging losses are saved per car, and removed when set back to 0", async () => {
         await AsyncStorage.setItem('electricityTariffsPerVehicle', 'true');
-        await TariffRepository.save('vin1', { currency: 'EUR', tariffs: [flat('first', null)], chargingLoss: 12.5 });
+        await TariffRepository.save('vin1', { currency: 'EUR', profiles: defaultProfiles([flat('first', null)]), chargingLoss: 12.5 });
         expect(await AsyncStorage.getItem('vin1/chargingLoss')).toBe('12.5');
-        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'EUR', tariffs: [flat('first', null)], chargingLoss: 12.5 });
+        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'EUR', profiles: defaultProfiles([flat('first', null)]), chargingLoss: 12.5 });
         // une autre voiture : pas de pertes
-        expect(await TariffRepository.get('vin2')).toEqual({ currency: 'EUR', tariffs: [] });
+        expect(await TariffRepository.get('vin2')).toEqual({ currency: 'EUR', profiles: defaultProfiles([]) });
         // les autres enregistrements gardent les pertes qu'on leur donne
         await TariffRepository.save('vin1', { ...await TariffRepository.get('vin1'), currency: 'GBP' });
         expect(await TariffRepository.get('vin1')).toMatchObject({ currency: 'GBP', chargingLoss: 12.5 });
 
-        await TariffRepository.save('vin1', { currency: 'EUR', tariffs: [flat('first', null)], chargingLoss: 0 });
+        await TariffRepository.save('vin1', { currency: 'EUR', profiles: defaultProfiles([flat('first', null)]), chargingLoss: 0 });
         expect(await AsyncStorage.getItem('vin1/chargingLoss')).toBeNull();
-        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'EUR', tariffs: [flat('first', null)] });
+        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'EUR', profiles: defaultProfiles([flat('first', null)]) });
     });
 
     test("the former shared tariff is copied once to the cars already there", async () => {
@@ -184,7 +185,7 @@ describe("TariffRepository", () => {
         await AsyncStorage.setItem('vin2/electricityTariffs', JSON.stringify([flat('own', null, 0.3)]));
 
         // avant la migration : l'ancien tarif commun s'applique
-        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'CHF', tariffs: [flat('first', null), flat('second', '2027-02-01')] });
+        expect(await TariffRepository.get('vin1')).toEqual({ currency: 'CHF', profiles: defaultProfiles([flat('first', null), flat('second', '2027-02-01')]) });
 
         await TariffRepository.migrateToVehicles(['vin1', 'vin2']);
         expect(await stored('vin1/electricityTariffs')).toEqual([flat('first', null), flat('second', '2027-02-01')]);
@@ -195,14 +196,68 @@ describe("TariffRepository", () => {
 
         // une voiture ajoutée ensuite démarre sans tarif, même si on relance la migration
         await TariffRepository.migrateToVehicles(['vin1', 'vin2', 'vin3']);
-        expect(await TariffRepository.get('vin3')).toEqual({ currency: 'CHF', tariffs: [] });
+        expect(await TariffRepository.get('vin3')).toEqual({ currency: 'CHF', profiles: defaultProfiles([]) });
         expect(await AsyncStorage.getItem('vin3/electricityTariffs')).toBeNull();
+    });
+
+    test("each profile keeps its own tariffs; the home tariffs stay without profile id", async () => {
+        await AsyncStorage.setItem('electricityTariffsPerVehicle', 'true');
+        await AsyncStorage.setItem('vin1/electricityTariffs', JSON.stringify([flat('home1', null)]));
+        // tarifs enregistrés avant les profils : ceux du domicile
+        const before = await TariffRepository.get('vin1');
+        expect(before.profiles).toEqual(defaultProfiles([flat('home1', null)]));
+
+        const work = { id: 'work', name: 'Travail', icon: 'work', tariffs: [flat('work2', '2027-01-01'), flat('work1', null, 0.1)] };
+        await TariffRepository.save('vin1', { ...before, profiles: [...before.profiles, work] });
+        expect(await stored('vin1/electricityTariffs')).toEqual([
+            flat('home1', null),
+            { ...flat('work1', null, 0.1), profileId: 'work' },
+            { ...flat('work2', '2027-01-01'), profileId: 'work' },
+        ]);
+        expect(await stored('vin1/chargeProfiles')).toEqual([
+            { id: 'home', icon: 'house' },
+            { id: 'outside', icon: 'ev-station', variablePrice: true },
+            { id: 'work', name: 'Travail', icon: 'work' },
+        ]);
+        expect((await TariffRepository.get('vin1')).profiles[2]).toEqual({ ...work, tariffs: [flat('work1', null, 0.1), flat('work2', '2027-01-01')] });
+
+        // profil supprimé : ses tarifs aussi
+        const after = await TariffRepository.get('vin1');
+        await TariffRepository.save('vin1', { ...after, profiles: after.profiles.filter(profile => profile.id !== 'work') });
+        expect(await stored('vin1/electricityTariffs')).toEqual([flat('home1', null)]);
     });
 
     test("nothing to copy: the migration is still marked done", async () => {
         await TariffRepository.migrateToVehicles(['vin1']);
         expect(await AsyncStorage.getItem('electricityTariffsPerVehicle')).toBe('true');
         expect(await AsyncStorage.getItem('vin1/electricityTariffs')).toBeNull();
+    });
+});
+
+describe("charge profiles", () => {
+    const profiles = defaultProfiles([flat('home1', null)]);
+    const t = (key: string) => ({ chargeProfileHome: 'Domicile', chargeProfileOutside: 'Extérieur' } as Record<string, string>)[key] ?? key;
+
+    test("an unknown or missing profile is the default one", () => {
+        expect(findProfile(profiles, 'outside')?.id).toBe('outside');
+        expect(findProfile(profiles, null)?.id).toBe('home');
+        expect(findProfile(profiles, 'deleted')?.id).toBe('home');
+        expect(findProfile([], null)).toBeUndefined();
+    });
+
+    test("a variable-price profile has no tariff", () => {
+        expect(profileTariffs(profiles[0])).toEqual([flat('home1', null)]);
+        expect(profileTariffs({ ...profiles[0], variablePrice: true })).toEqual([]);
+        expect(hasAnyTariff(profiles)).toBe(true);
+        expect(hasAnyTariff(defaultProfiles([]))).toBe(false);
+    });
+
+    test("the starting profiles keep their translated name until renamed", () => {
+        expect(profileName(profiles[0], t)).toBe('Domicile');
+        expect(profileName({ id: 'home', name: 'Maison' }, t)).toBe('Maison');
+        expect(nameToStore('home', ' Domicile ', t)).toBeUndefined();
+        expect(nameToStore('home', 'Maison', t)).toBe('Maison');
+        expect(nameToStore('work', ' Travail ', t)).toBe('Travail');
     });
 });
 
