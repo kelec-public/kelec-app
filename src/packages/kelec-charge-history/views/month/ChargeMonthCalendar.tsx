@@ -51,7 +51,7 @@ function ChargeMonthCalendar({ month, days, selectedDay, onPressDay }: Props): R
                     accessibilityState={{ selected, disabled: !day.hasCharge }}
                     disabled={!day.hasCharge}
                     onPress={() => onPressDay(day.day)}
-                    style={[styles.day, selected && { borderColor: theme.colors.chargeAdded, backgroundColor: colours.segment }]}
+                    style={[styles.day, selected && { borderColor: theme.colors.chargeAdded, backgroundColor: colours.surface }]}
                 >
                     <Text style={[
                         styles.dayNumber,

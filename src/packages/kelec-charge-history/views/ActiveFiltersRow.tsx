@@ -1,3 +1,4 @@
+import { cardSpacing, surfaces } from "../../kelec-model/view/surfaces";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useContext } from "react";
 import { useTheme } from '@react-navigation/native';
@@ -62,7 +63,7 @@ const styles = StyleSheet.create({
     row: {
         flexDirection: 'row',
         paddingVertical: 10,
-        paddingHorizontal: 16,
+        paddingHorizontal: cardSpacing.inset,
         gap: 8,
     },
     chip: {
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         padding: 10,
-        borderRadius: 24,
+        ...surfaces.pill,
     },
     filtersChip: {
         minWidth: 100,

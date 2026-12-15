@@ -1,6 +1,6 @@
-import { StyleSheet, useColorScheme, View } from "react-native";
-import { WHITE_COLOUR } from "../../../kelec-model/lib/colours";
-import { spacerL, spacerM } from "../../../kelec-model/view/Spacers";
+import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
+import { StyleSheet, View } from "react-native";
+import { spacerM } from "../../../kelec-model/view/Spacers";
 import { useHistoryColours } from "../historyColours";
 
 type Props = {
@@ -9,12 +9,11 @@ type Props = {
     readonly style?: object;
 };
 
-/** Carte du détail d'une charge : même fond et même bordure que les cartes de l'historique. */
+/** Carte du détail d'une charge : même fond et mêmes arrondis que les cartes de l'historique. */
 function DetailCard({ children, testID, style }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
     const colours = useHistoryColours();
     return (
-        <View testID={testID} style={[styles.card, { backgroundColor: WHITE_COLOUR(isDarkMode), borderColor: colours.border }, style]}>
+        <View testID={testID} style={[styles.card, { backgroundColor: colours.card }, style]}>
             {children}
         </View>
     );
@@ -22,9 +21,8 @@ function DetailCard({ children, testID, style }: Props): React.JSX.Element {
 
 const styles = StyleSheet.create({
     card: {
-        borderWidth: 1,
-        borderRadius: 7,
-        padding: spacerL,
+        ...surfaces.card,
+        padding: cardSpacing.inset,
         gap: spacerM,
     },
 });

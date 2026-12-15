@@ -1,3 +1,4 @@
+import { surfaces } from "../../../kelec-model/view/surfaces";
 import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from '@react-navigation/native';
@@ -5,7 +6,6 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import Text from "../../../../screen/Common/CustomText";
 import { formatNumberWithLeadingZero } from "../../../../lib/graphics/utils";
 import MainContext from "../../../../lib/Contexts/MainContext";
-import { fontFamilyBold, fontWeightBold } from "../../../kelec-model/lib/fonts";
 import { ChargeMonth } from "../../models/ChargeMonth";
 import { sumCosts } from "../../services/chargeCost";
 import ChargeCostsContext from "../../controllers/ChargeCostsContext";
@@ -65,7 +65,7 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
     const stacked = widths.content > 0 && widths.title > 0 && widths.stats > 0
         && widths.title + CONTENT_GAP + widths.stats > widths.content;
     const title = languageHandler.getTranslation(MONTH_KEYS[month.monthNumber]) + " " + month.year;
-    const titleStyle = [styles.title, { color: colours.text }];
+    const titleStyle = [surfaces.sectionTitle, { color: colours.text }];
 
     return (
         <Pressable testID="chargeIndexArrow" onPress={onToggle} style={styles.container}>
@@ -160,11 +160,6 @@ const styles = StyleSheet.create({
     },
     statsStacked: {
         flexWrap: 'wrap',
-    },
-    title: {
-        fontSize: 16,
-        fontFamily: fontFamilyBold,
-        fontWeight: fontWeightBold,
     },
     // pas de hauteur fixe : le nombre grossit avec la police (une hauteur de ligne fixe le coupait)
     countRow: {

@@ -1,12 +1,11 @@
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { ComponentRef, useContext, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, Modal, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Animated, Easing, Image, Modal, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTheme } from "@react-navigation/native";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Text from "../../../screen/Common/CustomText";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { CAR_MAKER_DISPLAY, MoveDirection } from "../../../lib/clients/accounts/account";
-import { getBlackColour } from "../../../lib/graphics/utils";
 import { Fonts } from "../../../../theme/typography";
 import Button from "../../kelec-model/view/Button";
 import { GarageCar } from "../controllers/useProfileController";
@@ -15,7 +14,6 @@ import { useRowPositions } from "../controllers/useRowPositions";
 import { Flight, measureInWindow, useCarFlight } from "../controllers/useCarFlight";
 import { useCarImages } from "../controllers/useCarImages";
 import { Rect } from "../services/flight";
-import { borderColour } from "./profileStyles";
 
 const ROW_HEIGHT = 66;
 const ROW_GAP = 10;
@@ -100,8 +98,7 @@ function ReorderCarsModal(props: Props): React.JSX.Element {
 }
 
 function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChange, waitForImagesShown, onClose, onConfirm, onHidden }: ContentProps): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
-    const theme = useTheme();
+    const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
     const { top, bottom, left, right } = useSafeAreaInsets();
     const controller = useReorderController(cars, visible);
@@ -209,8 +206,8 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
 
     const rowImagesHidden = flight.isFlying || !opened.current;
 
-    const surface = { backgroundColor: theme.colors.primaryContainer, borderColor: borderColour(isDarkMode) };
-    const iconColour = getBlackColour(isDarkMode);
+    const surface = { backgroundColor: colours.card, borderColor: colours.separator };
+    const iconColour = colours.text;
 
     return (
         <View testID="reorderCarsModal" style={styles.fill} pointerEvents={visible ? 'auto' : 'none'}>
@@ -247,9 +244,9 @@ function ReorderCarsContent({ cars, visible, measureImageSlots, onImagesAwayChan
                                     style={[
                                         styles.row,
                                         surface,
+                                        // la voiture déplacée passe au-dessus de celle qu'elle croise
+                                        isLastMoved && styles.raised,
                                         {
-                                            // la voiture déplacée passe au-dessus de celle qu'elle croise
-                                            zIndex: isLastMoved ? 1 : 0,
                                             transform: [
                                                 { translateY: positionOf(vin) },
                                                 { scale: isLastMoved ? lift : 1 },
@@ -319,16 +316,16 @@ type MoveButtonProps = {
 }
 
 function MoveButton({ testID, icon, disabled, onPress }: MoveButtonProps): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     return (
         <TouchableOpacity
             testID={testID}
             onPress={onPress}
             disabled={disabled}
             hitSlop={4}
-            style={[styles.moveButton, { borderColor: borderColour(isDarkMode), opacity: disabled ? 0.3 : 1 }]}
+            style={[styles.moveButton, { backgroundColor: colours.surface }, disabled && styles.disabled]}
         >
-            <Icon name={icon} size={22} color={getBlackColour(isDarkMode)} />
+            <Icon name={icon} size={22} color={colours.text} />
         </TouchableOpacity>
     );
 }
@@ -352,7 +349,7 @@ const styles = StyleSheet.create({
         resizeMode: 'contain',
     },
     header: {
-        borderBottomWidth: 2,
+        borderBottomWidth: StyleSheet.hairlineWidth,
     },
     headerContent: {
         flexDirection: 'row',
@@ -379,8 +376,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 6,
         paddingRight: 12,
-        borderWidth: 1,
-        borderRadius: 2,
+        ...surfaces.card,
     },
     image: {
         width: IMAGE_WIDTH,
@@ -399,16 +395,17 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.regular,
         fontSize: 16,
     },
+    raised: { zIndex: 1 },
+    disabled: { opacity: 0.3 },
     moveButton: {
         width: 28,
         height: 28,
-        borderWidth: 1,
-        borderRadius: 5,
+        ...surfaces.pill,
         alignItems: 'center',
         justifyContent: 'center',
     },
     footer: {
-        borderTopWidth: 2,
+        borderTopWidth: StyleSheet.hairlineWidth,
         paddingTop: 12,
         paddingHorizontal: 20,
     },

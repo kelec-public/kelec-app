@@ -1,27 +1,25 @@
 import { StyleSheet } from "react-native";
 import { Fonts } from "../../../../theme/typography";
-import { NEUTRAL_100, NEUTRAL_200, NEUTRAL_400 } from "../../kelec-model/lib/colours";
+import { cardSpacing, surfaces } from "../../kelec-model/view/surfaces";
 
-/** Bordure fine des cartes (comme la page Compte). */
-export const borderColour = (isDarkMode: boolean): string => isDarkMode ? NEUTRAL_400 : NEUTRAL_200;
-
-/** Séparateur entre deux lignes d'une carte. */
-export const separatorColour = (isDarkMode: boolean): string => isDarkMode ? NEUTRAL_400 : NEUTRAL_100;
-
-/** Styles partagés par la carte d'intro, les sections et les lignes. */
 export const settingsStyles = StyleSheet.create({
-    card: {
-        borderWidth: 1,
-        borderRadius: 2,
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 14,
+        paddingHorizontal: cardSpacing.inset,
     },
-    sectionTitle: {
-        fontFamily: Fonts.light,
-        fontSize: 16,
-        textTransform: 'uppercase',
+    icon: {
+        ...surfaces.pill,
+        width: 36,
+        height: 36,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     title: {
-        fontFamily: Fonts.light,
-        fontSize: 14,
+        fontFamily: Fonts.regular,
+        fontSize: 15,
     },
     description: {
         fontFamily: Fonts.regular,

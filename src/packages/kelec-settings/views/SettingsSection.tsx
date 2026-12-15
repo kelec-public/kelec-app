@@ -1,9 +1,9 @@
-import { StyleSheet, View, useColorScheme } from "react-native";
-import { useTheme } from "@react-navigation/native";
+import { cardSpacing, surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
+import { StyleSheet, View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
 import { SettingSection } from "../controllers/settingsTypes";
 import SettingRow from "./SettingRow";
-import { borderColour, separatorColour, settingsStyles } from "./settingsStyles";
+import { settingsStyles } from "./settingsStyles";
 
 type Props = {
     readonly section: SettingSection;
@@ -11,16 +11,15 @@ type Props = {
 
 /** Une section : son titre (s'il y en a un) au-dessus d'une carte qui regroupe ses lignes. */
 function SettingsSection({ section }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
-    const theme = useTheme();
+    const colours = useSurfaceColours();
     const items = section.items.filter(item => item.visible !== false);
 
     return (
         <View style={styles.section}>
             {section.showTitle && (
-                <Text style={[settingsStyles.sectionTitle, { color: theme.colors.text }]}>{section.title}</Text>
+                <Text style={[surfaces.sectionTitle, { color: colours.text }]}>{section.title}</Text>
             )}
-            <View style={[settingsStyles.card, { backgroundColor: theme.colors.primaryContainer, borderColor: borderColour(isDarkMode) }]}>
+            <View style={[surfaces.card, { backgroundColor: colours.card }]}>
                 {items.map((item, index) => (
                     <View key={item.title}>
                         <SettingRow
@@ -33,7 +32,7 @@ function SettingsSection({ section }: Props): React.JSX.Element {
                             switchValue={item.switchValue}
                             shouldUseMaterialIcon={item.useMaterialCommunityIcon}
                         />
-                        {index < items.length - 1 && <View style={[styles.separator, { backgroundColor: separatorColour(isDarkMode) }]} />}
+                        {index < items.length - 1 && <View style={[styles.separator, { backgroundColor: colours.separator }]} />}
                     </View>
                 ))}
             </View>
@@ -46,8 +45,9 @@ const styles = StyleSheet.create({
         gap: 10,
     },
     separator: {
-        height: 1,
-        marginHorizontal: 16,
+        ...surfaces.divider,
+        marginLeft: cardSpacing.inset + settingsStyles.icon.width + settingsStyles.row.gap,
+        marginRight: cardSpacing.inset,
     },
 });
 

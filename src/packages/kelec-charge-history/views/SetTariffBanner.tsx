@@ -1,6 +1,7 @@
+import { surfaces } from "../../kelec-model/view/surfaces";
 import { useContext } from "react";
 import { StyleSheet, TouchableOpacity, useColorScheme } from "react-native";
-import { historyCard, useHistoryColours } from "./historyColours";
+import { useHistoryColours } from "./historyColours";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import MainContext from "../../../lib/Contexts/MainContext";
 import { getBlackColour } from "../../../lib/graphics/utils";
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 10,
         padding: 15,
-        ...historyCard,
+        ...surfaces.listCard,
     },
     text: {
         flex: 1,

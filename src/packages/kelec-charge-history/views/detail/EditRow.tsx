@@ -1,3 +1,4 @@
+import { surfaces } from "../../../kelec-model/view/surfaces";
 import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import Text from "../../../../screen/Common/CustomText";
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        borderRadius: spacerM,
+        ...surfaces.inset,
         paddingHorizontal: spacerM,
         minWidth: 110,
     },

@@ -1,3 +1,4 @@
+import { surfaces } from "../../../kelec-model/view/surfaces";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Text from "../../../../screen/Common/CustomText";
 import { PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
@@ -54,7 +55,7 @@ function PriceSourceOption({ icon, iconColour, label, caption, price, priceTestI
 const styles = StyleSheet.create({
     option: {
         borderWidth: 1,
-        borderRadius: spacerM,
+        ...surfaces.inset,
     },
     row: {
         flexDirection: 'row',

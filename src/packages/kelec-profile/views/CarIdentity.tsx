@@ -1,3 +1,4 @@
+import { useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { Image, StyleSheet, View, useColorScheme } from "react-native";
 import Text from "../../../screen/Common/CustomText";
 import { CAR_MAKER_DISPLAY } from "../../../lib/clients/accounts/account";
@@ -5,7 +6,6 @@ import CarModel from "../../../lib/clients/cars/carModel";
 import { getCarMakerLogo } from "../../kelec-model/lib/logos";
 import { formatLicencePlate } from "../../kelec-licence-plate";
 import { Fonts } from "../../../../theme/typography";
-import { SECONDARY_TEXT_COLOUR } from "./profileStyles";
 
 type Props = {
     readonly carModel: CarModel;
@@ -14,6 +14,7 @@ type Props = {
 /** Logo et constructeur, nom de la voiture, puis plaque (ou VIN sans plaque). */
 function CarIdentity({ carModel }: Props): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     const registration = carModel.getRegistrationNumber();
 
     return (
@@ -23,7 +24,7 @@ function CarIdentity({ carModel }: Props): React.JSX.Element {
                 <Text style={styles.makerText}>{CAR_MAKER_DISPLAY[carModel.getCarmaker()]}</Text>
             </View>
             <Text testID="profileCarRowModel" style={styles.model} numberOfLines={2}>{carModel.getModel()}</Text>
-            <Text testID="vinOrRegistrationCarRow" style={styles.registration} numberOfLines={1}>
+            <Text testID="vinOrRegistrationCarRow" style={[styles.registration, { color: colours.secondaryText }]} numberOfLines={1}>
                 {registration ? formatLicencePlate(registration, carModel.getRegistrationCountry()) : carModel.getVin()}
             </Text>
         </View>
@@ -51,8 +52,7 @@ const styles = StyleSheet.create({
     },
     registration: {
         fontFamily: Fonts.light,
-        fontSize: 10,
-        color: SECONDARY_TEXT_COLOUR,
+        fontSize: 11,
     },
 });
 

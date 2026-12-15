@@ -1,14 +1,15 @@
+import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
 import { useContext, useMemo, useState } from "react";
-import { Platform, ScrollView, StyleSheet, TouchableOpacity, useColorScheme, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import CarsViewContext from "../../../../lib/Contexts/CarsViewContext";
 import commonStyles from "../../../../lib/graphics/commonStyle";
 import Text from "../../../../screen/Common/CustomText";
-import { PRIMARY_COLOUR, WHITE_COLOUR } from "../../../kelec-model/lib/colours";
+import { PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
 import PageHeader, { PageHeaderAction } from "../../../kelec-model/view/PageHeader";
 import Button from "../../../kelec-model/view/Button";
-import { spacerL, spacerM, spacerXXL } from "../../../kelec-model/view/Spacers";
+import { spacerM, spacerXXL } from "../../../kelec-model/view/Spacers";
 import { subTitle2 } from "../../../kelec-model/view/Titles";
 import { Currency } from "../../../kelec-charge-cost";
 import { ChargeDetailController, useChargeDetail } from "../../controllers/useChargeDetail";
@@ -65,7 +66,7 @@ type ScreenProps = Props & {
 };
 
 function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack, onOpenTariffs }: ScreenProps): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
     const { dcThresholdKw, edits } = useChargesHistory();
@@ -138,7 +139,7 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
             testID="chargeDetailView"
             // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
             edges={['top', 'left', 'right']}
-            style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}
+            style={[commonStyles.flex, { backgroundColor: colours.background }]}
         >
             <PageHeader
                 title={t(isEditing ? "editCharge" : "chargeDetail")}
@@ -146,7 +147,6 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
                 backTestID="chargeDetailBackButton"
                 actions={headerActions}
             />
-            <View style={commonStyles.navSeparator} />
             {isEditing ? <ChargeEditView chargeStartDate={chargeStartDate} onDone={() => setIsEditing(false)} /> : (
                 <>
                     <ScrollView
@@ -217,21 +217,21 @@ function EmptyGrid({ label, onAdd }: { readonly label: string; readonly onAdd: (
 
 const styles = StyleSheet.create({
     content: {
-        padding: spacerL,
+        padding: cardSpacing.inset,
         paddingBottom: spacerXXL,
-        gap: spacerM,
+        gap: cardSpacing.gap,
     },
     footer: {
-        paddingHorizontal: spacerL,
+        paddingHorizontal: cardSpacing.inset,
         paddingVertical: spacerM,
     },
     empty: {
         alignItems: 'center',
         gap: spacerM,
-        padding: spacerL,
+        padding: cardSpacing.inset,
         borderWidth: 1,
         borderStyle: 'dashed',
-        borderRadius: 7,
+        ...surfaces.card,
     },
     emptyText: {
         textAlign: 'center',

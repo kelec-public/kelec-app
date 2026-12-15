@@ -1,13 +1,12 @@
+import { cardSpacing, surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { useCallback, useContext, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
 import Color from 'color';
 import commonStyles from '../../../lib/graphics/commonStyle';
 import MainContext from '../../../lib/Contexts/MainContext';
 import Text from '../../../screen/Common/CustomText';
-import { Fonts } from '../../../../theme/typography';
 import { useProfileController } from '../controllers/useProfileController';
 import ProfileHeader from './ProfileHeader';
 import FeaturedCarCard from './FeaturedCarCard';
@@ -24,7 +23,7 @@ const FADE_HEIGHT = 50;
 
 /** Onglet « Compte » : la première voiture en grand, les autres dans « Mes véhicules », et la barre d'actions en bas. */
 function ProfileView(): React.JSX.Element {
-    const theme = useTheme();
+    const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
     const controller = useProfileController();
     const { cars } = controller;
@@ -46,12 +45,11 @@ function ProfileView(): React.JSX.Element {
     return (
         <View
             testID='profileView'
-            style={[commonStyles.flex, { backgroundColor: theme.colors.background }]}
+            style={[commonStyles.flex, { backgroundColor: colours.background }]}
         >
             {/* gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté */}
             <SafeAreaView style={[commonStyles.flex]} edges={['top', 'left', 'right']}>
                 <ProfileHeader />
-                <View style={commonStyles.navSeparator} />
                 <ScrollView
                     style={commonStyles.flex}
                     contentContainerStyle={[styles.content, { paddingBottom: barHeight + 2 * BAR_MARGIN }]}
@@ -70,7 +68,7 @@ function ProfileView(): React.JSX.Element {
                     )}
                     {others.length > 0 && (
                         <>
-                            <Text testID="profileMyVehiclesTitle" style={styles.sectionTitle}>{languageHandler.getTranslation("myVehicles")}</Text>
+                            <Text testID="profileMyVehiclesTitle" style={[styles.sectionTitle, { color: colours.text }]}>{languageHandler.getTranslation("myVehicles")}</Text>
                             <View style={styles.grid}>
                                 {others.map((car, index) => {
                                     const vin = car.carModel.getVin();
@@ -93,7 +91,7 @@ function ProfileView(): React.JSX.Element {
                 {/* fondu derrière les boutons : en défilant, les cartes s'effacent au lieu de passer sèchement dessous */}
                 <LinearGradient
                     pointerEvents="none"
-                    colors={[Color(theme.colors.background).alpha(0).toString(), theme.colors.background]}
+                    colors={[Color(colours.background).alpha(0).toString(), colours.background]}
                     locations={[0, FADE_HEIGHT / (FADE_HEIGHT + barHeight / 2)]}
                     style={[styles.fade, { height: barBottom + barHeight + FADE_HEIGHT }]}
                 />
@@ -123,14 +121,12 @@ function ProfileView(): React.JSX.Element {
 
 const styles = StyleSheet.create({
     content: {
-        paddingTop: 15,
-        paddingHorizontal: 20,
+        paddingTop: cardSpacing.gap,
+        paddingHorizontal: cardSpacing.inset,
     },
     sectionTitle: {
-        fontFamily: Fonts.light,
-        fontSize: 16,
-        textTransform: 'uppercase',
-        marginTop: 25,
+        ...surfaces.sectionTitle,
+        marginTop: 20,
         marginBottom: 10,
     },
     grid: {
@@ -147,8 +143,8 @@ const styles = StyleSheet.create({
     },
     bar: {
         position: 'absolute',
-        left: 20,
-        right: 20,
+        left: cardSpacing.inset,
+        right: cardSpacing.inset,
     },
 });
 

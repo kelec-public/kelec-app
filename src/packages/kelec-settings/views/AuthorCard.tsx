@@ -1,6 +1,6 @@
+import { cardSpacing, surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { useContext } from "react";
-import { StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
-import { useTheme } from "@react-navigation/native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import MaterialIcon from "react-native-vector-icons/MaterialCommunityIcons";
 import Text from "../../../screen/Common/CustomText";
 import MainContext from "../../../lib/Contexts/MainContext";
@@ -8,22 +8,21 @@ import { Fonts } from "../../../../theme/typography";
 import Button from "../../kelec-model/view/Button";
 import { PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
 import { ExternalLinks, openExternalLink } from "../services/externalLinks";
-import { borderColour, settingsStyles } from "./settingsStyles";
+import { settingsStyles } from "./settingsStyles";
 
 /** Carte du haut : crédits de l'application et bouton « Offrez-moi un café ». */
 function AuthorCard(): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
-    const theme = useTheme();
+    const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
 
     return (
-        <View style={[settingsStyles.card, styles.card, { backgroundColor: theme.colors.primaryContainer, borderColor: borderColour(isDarkMode) }]}>
+        <View style={[surfaces.card, styles.card, { backgroundColor: colours.card }]}>
             <View style={styles.credits}>
-                <Text style={[settingsStyles.description, { color: theme.colors.text }]}>
+                <Text style={[settingsStyles.description, { color: colours.text }]}>
                     {languageHandler.getTranslation('developedWith')} <MaterialIcon name="heart" size={14} color="red" />
                 </Text>
                 <View style={styles.author}>
-                    <Text style={[settingsStyles.description, { color: theme.colors.text }]}>{languageHandler.getTranslation('by')}</Text>
+                    <Text style={[settingsStyles.description, { color: colours.text }]}>{languageHandler.getTranslation('by')}</Text>
                     <TouchableOpacity
                         testID='linkedinButton'
                         onPress={() => openExternalLink(ExternalLinks.AUTHOR_LINKEDIN)}>
@@ -44,7 +43,7 @@ function AuthorCard(): React.JSX.Element {
 
 const styles = StyleSheet.create({
     card: {
-        padding: 20,
+        padding: cardSpacing.inset,
         gap: 15,
     },
     credits: {

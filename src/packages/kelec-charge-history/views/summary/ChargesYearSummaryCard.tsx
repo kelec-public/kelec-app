@@ -1,3 +1,4 @@
+import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
 import { Pressable, StyleSheet, View, useColorScheme } from "react-native";
 import { useContext, useState } from "react";
 import { useTheme } from '@react-navigation/native';
@@ -10,7 +11,7 @@ import { NEUTRAL_500, NEUTRAL_ZERO } from "../../../kelec-model/lib/colours";
 import { fontFamilyBold, fontWeightBold } from "../../../kelec-model/lib/fonts";
 import { ALL_YEARS, CHARGES_SUMMARY_METRICS, ChargesSummaryMetric, ChargesSummaryPeriod } from "../../models/ChargesYearSummary";
 import { useChargesYearSummary } from "../../controllers/useChargesYearSummary";
-import { historyCard, useHistoryColours } from "../historyColours";
+import { useHistoryColours } from "../historyColours";
 import ChargesYearChart from "./ChargesYearChart";
 import SummaryChoiceSheet from "./SummaryChoiceSheet";
 import SummaryTotalRow, { useSummaryTotalStyles } from "./SummaryTotalRow";
@@ -77,7 +78,7 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
                 <Pressable
                     testID="summaryYearButton"
                     onPress={() => showSheet('year')}
-                    style={[styles.yearBox, { backgroundColor: colours.segment }]}
+                    style={[styles.yearBox, { backgroundColor: colours.surface }]}
                 >
                     <Text style={[styles.yearText, { color: valueColour }]} testID="summaryYear">{periodLabel(period)}</Text>
                     <Icon name="arrow-forward-ios" size={14} color={valueColour} style={styles.chevronDown} />
@@ -132,11 +133,11 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
 
 const styles = StyleSheet.create({
     container: {
-        ...historyCard,
-        paddingHorizontal: 16,
+        ...surfaces.listCard,
+        paddingHorizontal: cardSpacing.inset,
         paddingTop: 18,
         paddingBottom: 6,
-        gap: 14,
+        gap: cardSpacing.gap,
     },
     header: {
         flexDirection: 'row',
@@ -175,14 +176,14 @@ const styles = StyleSheet.create({
         maxWidth: '50%',
         gap: 8,
         paddingHorizontal: 12,
-        borderRadius: 18,
+        ...surfaces.pill,
     },
     yearText: {
         flexShrink: 1,
         fontSize: 14,
     },
     totalSeparator: {
-        height: StyleSheet.hairlineWidth,
+        ...surfaces.divider,
         marginLeft: 42,
     },
 });

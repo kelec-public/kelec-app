@@ -1,3 +1,4 @@
+import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
 import { LayoutAnimation, StyleSheet, View } from "react-native";
 import { useCallback, useContext, useMemo, memo, useState } from "react";
 import Text from "../../../../screen/Common/CustomText";
@@ -8,7 +9,7 @@ import { ChargeMonth } from "../../models/ChargeMonth";
 import { getChargesOfDay, getMonthDays } from "../../services/chargeMonths";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import { useChargesMonthView } from "../../controllers/useChargesMonthView";
-import { historyCard, useHistoryColours } from "../historyColours";
+import { useHistoryColours } from "../historyColours";
 import ChargeCard from "../ChargeCard";
 import ChargeMonthHeader, { MONTH_TOGGLE_DURATION } from "./ChargeMonthHeader";
 import ChargeMonthViewToggle from "./ChargeMonthViewToggle";
@@ -86,15 +87,15 @@ function ChargeMonthSection({ month, expanded, onToggle }: Props): React.JSX.Ele
 
 const styles = StyleSheet.create({
     card: {
-        ...historyCard,
+        ...surfaces.listCard,
         overflow: 'hidden',
     },
     separator: {
-        height: StyleSheet.hairlineWidth,
+        ...surfaces.divider,
     },
     content: {
-        paddingHorizontal: 16,
-        gap: 14,
+        paddingHorizontal: cardSpacing.inset,
+        gap: cardSpacing.gap,
     },
     listTitle: {
         fontSize: 14,
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
         marginTop: 6,
     },
     chargeSeparator: {
-        marginHorizontal: 16,
+        marginHorizontal: cardSpacing.inset,
     },
 });
 

@@ -1,3 +1,4 @@
+import { surfaces } from "../../../kelec-model/view/surfaces";
 import { useContext } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import MainContext from "../../../../lib/Contexts/MainContext";
@@ -51,7 +52,7 @@ function ManualPriceEditor({ amount, onChangeAmount, unit, onChangeUnit, total, 
         <View style={styles.container}>
             {/* une charge sans énergie ne peut pas avoir de prix au kWh */}
             {energyKwh > 0 && (
-                <View style={[styles.segments, { backgroundColor: colours.surface }]}>
+                <View style={[surfaces.segments, { backgroundColor: colours.surface }]}>
                     {UNITS.map(option => {
                         const selected = option.unit === unit;
                         return (
@@ -61,7 +62,7 @@ function ManualPriceEditor({ amount, onChangeAmount, unit, onChangeUnit, total, 
                                 accessibilityRole="button"
                                 accessibilityState={{ selected }}
                                 onPress={() => onChangeUnit(option.unit)}
-                                style={[styles.segment, selected && [styles.segmentSelected, { backgroundColor: colours.segmentSelected }]]}
+                                style={[surfaces.segment, selected && [surfaces.selected, { backgroundColor: colours.selected }]]}
                             >
                                 <Text style={[subTitle3, { color: colours.text }, !selected && styles.segmentLabelIdle]}>{t(option.labelKey)}</Text>
                             </Pressable>
@@ -100,25 +101,6 @@ const styles = StyleSheet.create({
     container: {
         gap: spacerS * 2,
     },
-    segments: {
-        flexDirection: 'row',
-        borderRadius: spacerS,
-        padding: 2,
-    },
-    segment: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: 30,
-        borderRadius: spacerS,
-    },
-    segmentSelected: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.2,
-        shadowRadius: 3,
-        elevation: 2,
-    },
     difference: {
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -131,7 +113,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacerS,
-        borderRadius: spacerM,
+        ...surfaces.inset,
         paddingHorizontal: spacerM,
     },
     input: {

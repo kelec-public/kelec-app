@@ -1,11 +1,10 @@
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { Ref } from "react";
-import { StyleSheet, View, useColorScheme } from "react-native";
-import { useTheme } from "@react-navigation/native";
+import { StyleSheet, View } from "react-native";
 import CarModel from "../../../lib/clients/cars/carModel";
 import CarIdentity from "./CarIdentity";
 import CarActions from "./CarActions";
 import CarImage, { CarImageHandle } from "./CarImage";
-import { borderColour } from "./profileStyles";
 
 type Props = {
     readonly carModel: CarModel;
@@ -18,13 +17,12 @@ type Props = {
 
 /** Grande carte de la première voiture du garage : image à gauche, nom et actions à droite. */
 function FeaturedCarCard({ carModel, onRename, onDelete, imageRef, hideImage, onImageShownChange }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
-    const theme = useTheme();
+    const colours = useSurfaceColours();
 
     return (
         <View
             testID="profileFeaturedCar"
-            style={[styles.card, { backgroundColor: theme.colors.primaryContainer, borderColor: borderColour(isDarkMode) }]}
+            style={[styles.card, { backgroundColor: colours.card }]}
         >
             <CarImage vin={carModel.getVin()} style={styles.image} imageRef={imageRef} hidden={hideImage} onShownChange={onImageShownChange} />
             <View style={styles.details}>
@@ -39,8 +37,7 @@ const styles = StyleSheet.create({
     card: {
         flexDirection: 'row',
         alignItems: 'center',
-        borderWidth: 1,
-        borderRadius: 2,
+        ...surfaces.card,
         paddingVertical: 8,
         paddingRight: 12,
     },

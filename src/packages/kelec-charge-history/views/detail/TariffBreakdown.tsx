@@ -1,3 +1,4 @@
+import { surfaces } from "../../../kelec-model/view/surfaces";
 import { useContext } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
@@ -73,7 +74,7 @@ function TariffBreakdown({ parts, currency, chargingLoss, isV2G, onOpenTariffs }
 
 const styles = StyleSheet.create({
     surface: {
-        borderRadius: spacerM,
+        ...surfaces.inset,
         padding: spacerM,
         gap: spacerS * 2,
     },
