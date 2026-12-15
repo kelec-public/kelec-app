@@ -40,7 +40,7 @@ type StoredProfile = Omit<ChargeProfile, 'tariffs'>;
 function profilesFrom(stored: StoredProfile[] | null, tariffs: StoredTariff[]): ChargeProfile[] {
     const ofProfile = (id: string) => sortTariffs(tariffs
         .filter(tariff => (tariff.profileId ?? HOME_PROFILE_ID) === id)
-        .map(({ profileId: _profileId, ...tariff }) => tariff as Tariff));
+        .map(({ profileId: _profileId, ...tariff }) => tariff));
     if (!stored || stored.length === 0) return defaultProfiles(ofProfile(HOME_PROFILE_ID));
     return stored.map(profile => ({ ...profile, tariffs: ofProfile(profile.id) }));
 }

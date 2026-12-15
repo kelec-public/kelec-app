@@ -39,7 +39,7 @@ export function useChargeDetail(chargeStartDate: string) {
     const savedManual = charge ? costOverrides.get(charge) : null;
     const savedSource: ChargePriceSource = savedManual === null ? 'tariff' : 'manual';
 
-    const [chosenSource, setSource] = useState<ChargePriceSource>(savedSource);
+    const [chosenSource, setChosenSource] = useState<ChargePriceSource>(savedSource);
     // prix variable : le prix est forcément saisi
     const source: ChargePriceSource = profile?.variablePrice ? 'manual' : chosenSource;
     const [unit, setUnit] = useState<ManualPriceUnit>('total');
@@ -65,7 +65,7 @@ export function useChargeDetail(chargeStartDate: string) {
 
     const selectProfile = (profileId: string) => {
         // d'un prix variable vers un profil avec tarif : on repasse au tarif
-        if (profile?.variablePrice && !findProfile(profiles, profileId)?.variablePrice) setSource('tariff');
+        if (profile?.variablePrice && !findProfile(profiles, profileId)?.variablePrice) setChosenSource('tariff');
         setDraftProfileId(profileId);
     };
 
@@ -99,7 +99,7 @@ export function useChargeDetail(chargeStartDate: string) {
         hasTariffs: tariffs.length > 0,
         chargingLoss,
         source,
-        setSource,
+        setSource: setChosenSource,
         unit,
         changeUnit,
         amount,

@@ -54,6 +54,45 @@ function TariffListView({
     const tariffs = profile.tariffs;
     const isDefault = defaultProfile(settings.profiles)?.id === profile.id;
 
+    // prix variable : une explication ; sans tarif : un bouton explicite ; sinon l'historique des tarifs
+    let tariffsSection: React.ReactNode;
+    if (profile.variablePrice) {
+        tariffsSection = (
+            <Text testID="variablePriceDescription" style={[subTitle2, { color: colours.secondaryText }]}>
+                {t("variablePriceDescription")}
+            </Text>
+        );
+    } else if (tariffs.length === 0) {
+        tariffsSection = (
+            <View style={styles.section}>
+                <Text testID="noTariff" style={[textBody, { color: colours.secondaryText }]}>{t("noTariff")}</Text>
+                {/* premier tarif : un bouton explicite, le « + » de l'en-tête prend ensuite le relais */}
+                <Button testID="addFirstTariffButton" text={t("addTariff")} onPress={onAddTariff} />
+            </View>
+        );
+    } else {
+        tariffsSection = (
+            <View style={styles.section}>
+                <SectionHeader
+                    title={t("tariffHistory")}
+                    accessory={<Badge text={t("tariffPeriodsCount").replace('{count}', String(tariffs.length))} />}
+                />
+                {/* le plus récent en haut ; l'index (testID) reste celui de l'ordre chronologique */}
+                {tariffs.map((tariff, index) => ({ tariff, index })).reverse().map(({ tariff, index }) => (
+                    <TariffCard
+                        key={tariff.id}
+                        testID={'tariffRow' + index}
+                        tariff={tariff}
+                        tariffs={tariffs}
+                        currency={settings.currency}
+                        status={tariffStatus(tariffs, tariff.id, today)}
+                        onPress={() => onEditTariff(tariff.id)}
+                    />
+                ))}
+            </View>
+        );
+    }
+
     return (
         <TariffPageLayout
             testID="tariffListView"
@@ -107,36 +146,7 @@ function TariffListView({
                         <Icon name="edit" size={18} color={colours.secondaryText} />
                     </TouchableOpacity>
                 </View>
-                {profile.variablePrice ? (
-                    <Text testID="variablePriceDescription" style={[subTitle2, { color: colours.secondaryText }]}>
-                        {t("variablePriceDescription")}
-                    </Text>
-                ) : tariffs.length === 0 ? (
-                    <View style={styles.section}>
-                        <Text testID="noTariff" style={[textBody, { color: colours.secondaryText }]}>{t("noTariff")}</Text>
-                        {/* premier tarif : un bouton explicite, le « + » de l'en-tête prend ensuite le relais */}
-                        <Button testID="addFirstTariffButton" text={t("addTariff")} onPress={onAddTariff} />
-                    </View>
-                ) : (
-                    <View style={styles.section}>
-                        <SectionHeader
-                            title={t("tariffHistory")}
-                            accessory={<Badge text={t("tariffPeriodsCount").replace('{count}', String(tariffs.length))} />}
-                        />
-                        {/* le plus récent en haut ; l'index (testID) reste celui de l'ordre chronologique */}
-                        {tariffs.map((tariff, index) => ({ tariff, index })).reverse().map(({ tariff, index }) => (
-                            <TariffCard
-                                key={tariff.id}
-                                testID={'tariffRow' + index}
-                                tariff={tariff}
-                                tariffs={tariffs}
-                                currency={settings.currency}
-                                status={tariffStatus(tariffs, tariff.id, today)}
-                                onPress={() => onEditTariff(tariff.id)}
-                            />
-                        ))}
-                    </View>
-                )}
+                {tariffsSection}
             </View>
         </TariffPageLayout>
     );
