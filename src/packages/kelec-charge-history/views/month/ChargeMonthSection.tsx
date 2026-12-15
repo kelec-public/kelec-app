@@ -1,5 +1,5 @@
 import { LayoutAnimation, StyleSheet, View, useColorScheme } from "react-native";
-import { useCallback, useContext, useMemo, useState } from "react";
+import { useCallback, useContext, useMemo, memo, useState } from "react";
 import Text from "../../../../screen/Common/CustomText";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import ChargesMonthView from "../../../../lib/appPreferences/interface/chargesMonthView";
@@ -111,4 +111,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default ChargeMonthSection;
+export default memo(ChargeMonthSection);

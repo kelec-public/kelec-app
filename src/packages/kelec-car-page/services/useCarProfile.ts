@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import CarModel from "../../../lib/clients/cars/carModel";
 import CarType from "../../../lib/clients/cars/carTypes/carType";
 import { CarImageRepository, CarTypeRepository } from "../../kelec-garage";
@@ -26,9 +26,6 @@ export function useCarProfile(carModel: CarModel) {
         if (storedCarType) setCarType(storedCarType);
     }, [carModel]);
 
-    useEffect(() => {
-        reload();
-    }, [reload]);
-
+    // CarView appelle reload au premier focus et à chaque retour sur la page.
     return { image, carType, reload };
 }

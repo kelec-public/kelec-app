@@ -4,7 +4,7 @@ import CarsViewContext from "../../../lib/Contexts/CarsViewContext";
 import ChargesHistory from "../models/ChargesHistory";
 import { Filter, FilterName } from "../models/Filter";
 import { removeFilter as withoutFilter, upsertFilter } from "../services/chargesFilters";
-import { buildChargeMonths, countMonths, getMonthKeys, selectCharges } from "../services/chargeMonths";
+import { groupChargeMonths, selectCharges } from "../services/chargeMonths";
 import { exportCharges } from "../services/chargesExport";
 import { ChargesFiltersController } from "./ChargesFiltersContext";
 import { ChargeCosts } from "../models/ChargeCosts";
@@ -30,27 +30,15 @@ export function useChargesHistoryController(history: ChargesHistory, costs: Char
 
     /* ---------------------------------- DATA ---------------------------------- */
 
-    const months = useMemo(
-        () => buildChargeMonths(history.getCharges(), filters, {
-            merge: appPreferences.mergeCharges,
-            sortDesc,
-            monthLimit: displayedMonths,
-            dcThresholdKw,
-        }),
-        [history, filters, sortDesc, displayedMonths, appPreferences.mergeCharges, dcThresholdKw],
-    );
-
     // toutes les charges affichées, dans l'ordre du tri (sans pagination) : bilan annuel, position des mois
     const selectedCharges = useMemo(
         () => selectCharges(history.getCharges(), filters, { merge: appPreferences.mergeCharges, sortDesc, dcThresholdKw }),
         [history, filters, sortDesc, appPreferences.mergeCharges, dcThresholdKw],
     );
-    const monthKeys = useMemo(() => getMonthKeys(selectedCharges), [selectedCharges]);
-
-    const hasMoreMonths = useMemo(
-        () => displayedMonths < countMonths(history.getCharges(), filters, appPreferences.mergeCharges, dcThresholdKw),
-        [history, filters, displayedMonths, appPreferences.mergeCharges, dcThresholdKw],
-    );
+    const allMonths = useMemo(() => groupChargeMonths(selectedCharges), [selectedCharges]);
+    const monthKeys = useMemo(() => allMonths.map(month => month.monthYear), [allMonths]);
+    const months = useMemo(() => allMonths.slice(0, displayedMonths), [allMonths, displayedMonths]);
+    const hasMoreMonths = displayedMonths < allMonths.length;
 
     /* ----------------------------- MOIS DÉPLIÉS ------------------------------ */
 
@@ -118,14 +106,10 @@ export function useChargesHistoryController(history: ChargesHistory, costs: Char
         setDisplayedMonths(INITIAL_MONTHS);
     }, []);
 
-    const exportFilteredCharges = useCallback(async () => {
-        const toExport = selectCharges(history.getCharges(), filters, {
-            merge: appPreferences.mergeCharges,
-            sortDesc,
-            dcThresholdKw,
-        });
-        await exportCharges(toExport, costs, edits);
-    }, [history, filters, sortDesc, appPreferences.mergeCharges, costs, edits, dcThresholdKw]);
+    const exportFilteredCharges = useCallback(
+        () => exportCharges(selectedCharges, costs, edits),
+        [selectedCharges, costs, edits],
+    );
 
     /* --------------------------------- MODALES -------------------------------- */
 

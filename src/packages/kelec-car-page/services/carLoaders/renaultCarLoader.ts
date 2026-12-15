@@ -50,27 +50,27 @@ export class RenaultCarLoader implements CarDataLoader {
     async loadFromCache({ handler }: LoadContext): Promise<void> {
         const { storageHandler } = this.deps;
 
-        const battery = await storageHandler.getStoredApiData(this.vin);
-        if (battery) {
-            handler.setApiData(fixFirstGenZoeChargingStatus(battery));
-        }
-        await this.applyWidgetBattery(handler);
-
-        const carChargingLimit = await CarChargingLimitRepository.get(this.vin);
-        handler.setCarChargingLimit?.(carChargingLimit?.socTarget ?? null);
-
-        await Promise.all(
-            SLOTS.map(async slot => {
-                const cached = await storageHandler.getStoredApiData(this.vin, slot.storageKey);
-                if (cached) slot.apply(handler, cached);
+        const [battery, widget, carChargingLimit, cachedSlots] = await Promise.all([
+            storageHandler.getStoredApiData(this.vin),
+            getNativeBatteryStatus(this.vin).catch(error => {
+                console.error(`Error loading widget data for car ${this.vin}: `, error);
+                return null;
             }),
-        );
+            CarChargingLimitRepository.get(this.vin),
+            Promise.all(SLOTS.map(slot => storageHandler.getStoredApiData(this.vin, slot.storageKey))),
+        ]);
+
+        if (battery) handler.setApiData(fixFirstGenZoeChargingStatus(battery));
+        this.applyWidgetBattery(handler, widget);
+        handler.setCarChargingLimit?.(carChargingLimit?.socTarget ?? null);
+        cachedSlots.forEach((cached, i) => {
+            if (cached) SLOTS[i].apply(handler, cached);
+        });
     }
 
     /** Le widget natif peut avoir une donnée batterie plus fraîche que le cache JS. */
-    private async applyWidgetBattery(handler: ApiHandler): Promise<void> {
+    private applyWidgetBattery(handler: ApiHandler, raw: string | null): void {
         try {
-            const raw = await getNativeBatteryStatus(this.vin);
             if (!raw) return;
 
             const widgetData = JSON.parse(raw);

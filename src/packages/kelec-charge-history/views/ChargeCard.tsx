@@ -1,5 +1,5 @@
 import { Alert, LayoutChangeEvent, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
-import { useContext, useState } from "react";
+import { memo, useContext, useState } from "react";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import CommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Text from "../../../screen/Common/CustomText";
@@ -175,29 +175,31 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
             onPress={onPressCard ?? undefined}
             style={[styles.card, { backgroundColor: getBackgroundColour() }]}
         >
-            <BottomSheet
-                testID="mergeViewBottomSheet"
-                onClose={() => {
-                    setShouldOpenSubChargesModal(false);
-                    handleModalAnim(false);
-                }}
-                visible={shouldOpenSubChargesModal}
-                title={languageHandler.getTranslation('mergeCharges')}
-            >
-                {/* espace entre les sous-charges : les cartes ont le même fond, elles se collaient */}
-                <ScrollView contentContainerStyle={styles.subCharges}>
-                    {charge.getSubCharges().map((subCharge) => (
-                        <ChargeCard
-                            key={subCharge.getStartDate().toISOString()}
-                            charge={subCharge}
-                            onBeforeOpen={() => {
-                                setShouldOpenSubChargesModal(false);
-                                handleModalAnim(false);
-                            }}
-                        />
-                    ))}
-                </ScrollView>
-            </BottomSheet>
+            {charge.getIsAMergeCharge() && (
+                <BottomSheet
+                    testID="mergeViewBottomSheet"
+                    onClose={() => {
+                        setShouldOpenSubChargesModal(false);
+                        handleModalAnim(false);
+                    }}
+                    visible={shouldOpenSubChargesModal}
+                    title={languageHandler.getTranslation('mergeCharges')}
+                >
+                    {/* espace entre les sous-charges : les cartes ont le même fond, elles se collaient */}
+                    <ScrollView contentContainerStyle={styles.subCharges}>
+                        {charge.getSubCharges().map((subCharge) => (
+                            <ChargeCard
+                                key={subCharge.getStartDate().toISOString()}
+                                charge={subCharge}
+                                onBeforeOpen={() => {
+                                    setShouldOpenSubChargesModal(false);
+                                    handleModalAnim(false);
+                                }}
+                            />
+                        ))}
+                    </ScrollView>
+                </BottomSheet>
+            )}
             <View style={styles.row}>
                 <ChargeLevelRing startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
                 <View style={styles.details}>
@@ -357,4 +359,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default ChargeCard;
+export default memo(ChargeCard);

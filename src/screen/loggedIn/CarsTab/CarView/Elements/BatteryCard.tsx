@@ -1,7 +1,7 @@
 import { ColorValue, DimensionValue, StyleSheet, View, useColorScheme } from "react-native";
 import Text from "../../../../Common/CustomText";
 import { formatNumberWithLeadingZero, getBlackColour, getChargingBarColour, getGrayBackgroundColour } from "../../../../../lib/graphics/utils";
-import { useContext } from "react";
+import { memo, useContext } from "react";
 import CarViewContext from "../../../../../lib/Contexts/CarViewContext";
 import MainContext from "../../../../../lib/Contexts/MainContext";
 import commonStyles, { fontFamilyBold, fontWeightBold } from "../../../../../lib/graphics/commonStyle";
@@ -268,4 +268,4 @@ const styles = StyleSheet.create({
     }
 });
 
-export default BatteryCard;
+export default memo(BatteryCard);

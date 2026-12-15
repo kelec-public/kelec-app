@@ -76,4 +76,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default MapCard;
+export default React.memo(MapCard);

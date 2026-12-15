@@ -1,6 +1,6 @@
 import PagerView from "react-native-pager-view";
 import { StyleSheet, View } from "react-native";
-import { useContext, useEffect, useRef } from "react";
+import { memo, useContext, useEffect, useRef } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import TabBarContext from "../../../lib/Contexts/TabBarContext";
 import CarView from "./CarView/CarView";
@@ -70,7 +70,7 @@ function CarsPageView(): React.JSX.Element {
     return (
         <View style={styles.flex} testID="carsPageView">
             <PagerView ref={ref} style={styles.pagerView} initialPage={0} testID="pagerView" >
-                {currentUser.getCars().map((account, index) => {
+                {currentUser.getCars().map(account => {
                     const carModel = account.getCar()!;
                     return (
                       <NavigationIndependentTree key={carModel.getVin()}>
@@ -188,4 +188,4 @@ const styles = StyleSheet.create({
     }
 });
 
-export default CarsPageView;
+export default memo(CarsPageView);

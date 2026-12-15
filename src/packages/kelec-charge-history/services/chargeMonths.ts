@@ -35,11 +35,12 @@ export const mergeCharges = (charges: Charge[]): Charge[] => {
     while (i < charges.length) {
         let current = charges[i];
         let j = i + 1;
+        let subCharges: Charge[] | undefined;
         while (j < charges.length && continuesCharge(current, charges[j])) {
             const next = charges[j];
-            const subCharges = current.getSubCharges().length !== 0
-                ? [...current.getSubCharges(), next]
-                : [current, next];
+            // Une seule copie par groupe, sans modifier les sous-charges d'origine.
+            subCharges ??= current.getSubCharges().length ? [...current.getSubCharges()] : [current];
+            subCharges.push(next);
 
             current = new Charge(
                 current.chargeStartDate,
@@ -89,7 +90,7 @@ export const selectCharges = (
 
 /** Nombre de mois distincts contenant au moins une charge après filtrage (et fusion si demandée). */
 export const countMonths = (charges: Charge[], filters: Filter[], merge: boolean, dcThresholdKw?: number): number =>
-    new Set(selectCharges(charges, filters, { merge, dcThresholdKw }).map(charge => monthKey(charge.getStartDate()))).size;
+    getMonthKeys(selectCharges(charges, filters, { merge, dcThresholdKw })).length;
 
 /** Clés des mois des charges, dans l'ordre des charges (déjà triées) : position de chaque mois dans la liste paginée. */
 export const getMonthKeys = (charges: Charge[]): string[] =>
@@ -105,7 +106,11 @@ export const buildChargeMonths = (
     filters: Filter[],
     { merge, sortDesc = true, monthLimit = 2, dcThresholdKw }: BuildOptions,
 ): ChargeMonth[] => {
-    const selected = selectCharges(charges, filters, { merge, sortDesc, dcThresholdKw });
+    return groupChargeMonths(selectCharges(charges, filters, { merge, sortDesc, dcThresholdKw }), monthLimit);
+};
+
+/** Regroupe une sélection déjà triée, partagée entre la liste, le bilan et l’export. */
+export const groupChargeMonths = (selected: Charge[], monthLimit = Infinity): ChargeMonth[] => {
 
     // Les charges étant triées, les mois sortent déjà dans le bon ordre.
     const months: ChargeMonth[] = [];
@@ -150,13 +155,18 @@ export const getMonthDays = (
 ): ChargeMonthDay[] => {
     const daysInMonth = new Date(month.year, month.monthNumber + 1, 0).getDate();
 
+    const dcByDay = new Map<number, boolean>();
+    for (const charge of month.charges) {
+        const day = charge.getStartDate().getDate();
+        dcByDay.set(day, dcByDay.get(day) || charge.isDCCharge(dcThresholdKw));
+    }
+
     return Array.from({ length: daysInMonth }, (_, index) => {
         const day = index + 1;
-        const chargesOfDay = month.charges.filter(charge => charge.getStartDate().getDate() === day);
         return {
             day,
-            hasCharge: chargesOfDay.length > 0,
-            hasDCCharge: chargesOfDay.some(charge => charge.isDCCharge(dcThresholdKw)),
+            hasCharge: dcByDay.has(day),
+            hasDCCharge: dcByDay.get(day) ?? false,
             isFuture: new Date(month.year, month.monthNumber, day).getTime() > now.getTime(),
             isToday: now.getFullYear() === month.year && now.getMonth() === month.monthNumber && now.getDate() === day,
         };
