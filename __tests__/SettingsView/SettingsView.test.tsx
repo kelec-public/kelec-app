@@ -611,6 +611,8 @@ test('should set the electricity tariff', async () => {
     await waitFor(() => expect(screen.getByTestId('noTariff')).toBeDefined());
     // la voiture concernée est rappelée sous le titre
     expect(screen.getByTestId('tariffVehicleName').props.children).toBe('model1 · AA0001AA');
+    // la devise se choisit dans une feuille
+    await user.press(screen.getByTestId('currencyPicker'));
     await user.press(screen.getByTestId('currencyButtonSEK'));
 
     // premier tarif : prix fixe, depuis le début (bouton de la liste vide)

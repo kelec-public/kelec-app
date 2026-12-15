@@ -8,9 +8,9 @@ import { ORANGE_ONE } from "../../kelec-model/lib/colours";
 import { spacerXL } from "../../kelec-model/view/Spacers";
 import { cardSpacing, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { subTitle2, textBody } from "../../kelec-model/view/Titles";
-import { CURRENCIES, Currency, TariffSettings, toLocalDate } from "../models/Tariff";
+import { Currency, TariffSettings, toLocalDate } from "../models/Tariff";
 import { tariffStatus } from "../services/tariffList";
-import ChoicePills from "./ChoicePills";
+import CurrencyPicker from "./CurrencyPicker";
 import Badge from "./Badge";
 import TariffCard from "./TariffCard";
 import PriceRow from "./PriceRow";
@@ -50,11 +50,7 @@ function TariffListView({
         >
             <View style={styles.content}>
                 <SectionCard title={t("currency")}>
-                    <ChoicePills
-                        choices={CURRENCIES.map(currency => ({ value: currency, label: currency, testID: 'currencyButton' + currency }))}
-                        selected={settings.currency}
-                        onSelect={onSelectCurrency}
-                    />
+                    <CurrencyPicker title={t("currency")} selected={settings.currency} onSelect={onSelectCurrency} />
                 </SectionCard>
                 <SectionCard title={t("chargingLoss")}>
                     <PriceRow
