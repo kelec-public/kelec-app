@@ -229,6 +229,10 @@ Tous les modules natifs de l'app sont des Turbo Modules (nouvelle architecture) 
 - `KelecPackage` et `AutofillPackage` sont des `BaseReactPackage` (`getModule` + `getReactModuleInfoProvider`, `isTurboModule = true`).
 - Les noms des modules ne changent pas : `RNSharedWidget`, `NativeLanguage`, `WearSync`, `OpenCarRequests`, `AutofillModule`.
   `RNSharedWidget` et `OpenCarRequests` ont la même spec que sur iOS ; les trois autres n'existent que sur Android.
+- Les Turbo Modules des librairies ne sont enregistrés que par l'**autolinking** (il génère leur JNI). Ne jamais lier une
+  librairie à la main (`include` dans `settings.gradle`, `add(...Package())` dans `MainApplication`, `android: null` dans
+  `react-native.config.js`) : son module est introuvable au lancement et l'app plante (cas de `react-native-config` 1.7 en 2.7.5).
+  `app/build.gradle` lit `dotenv.gradle` dans le projet `:react-native-config` créé par l'autolinking.
 
 ### `RNSharedWidget`
 

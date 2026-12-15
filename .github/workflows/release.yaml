@@ -2,6 +2,11 @@ name: Release - iOS (TestFlight) & Android (Google Play internal)
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to TestFlight and Google Play. Unchecked: Android only, the phone .aab is kept as an artifact."
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,6 +26,7 @@ jobs:
     runs-on: xcode-27
     # React Native core is built from source (RCT_USE_PREBUILT_RNCORE=0 in the Podfile).
     timeout-minutes: 90
+    if: inputs.publish
 
     steps:
       - name: Checkout
@@ -413,7 +419,17 @@ jobs:
           done
           exit $status
 
+      # To test a build before (or without) publishing it: Actions > the run > Artifacts.
+      # Install on a device with bundletool (build-apks --mode=universal, then install-apks).
+      - name: Keep phone app bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-release-aab-${{ steps.version.outputs.phone }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
       - name: Upload phone app to Google Play (internal)
+        if: inputs.publish
         uses: r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -424,6 +440,7 @@ jobs:
 
       # Wear OS has its own form factor tracks on the same listing, prefixed with "wear:".
       - name: Upload watch app to Google Play (Wear OS internal)
+        if: inputs.publish
         uses: r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}

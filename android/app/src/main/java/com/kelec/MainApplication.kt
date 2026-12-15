@@ -8,7 +8,6 @@ import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.kelec.bridge.KelecPackage
 import com.kelec.modules.autofill.AutofillPackage
-import com.lugg.RNCConfig.RNCConfigPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -20,7 +19,6 @@ class MainApplication : Application(), ReactApplication {
                     // Packages that cannot be autolinked yet can be added manually here, for example:
                     // add(MyReactNativePackage())
                     add(KelecPackage())
-                    add(RNCConfigPackage())
                     add(AutofillPackage())
                 },
         )
