@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import MainContext from "../../../lib/Contexts/MainContext";
 import StepLayout from "../../kelec-model/view/StepLayout";
 import { spacerXL } from "../../kelec-model/view/Spacers";
+import { cardSpacing, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import Text from "../../../screen/Common/CustomText";
 import InfoPopup from "../../../screen/Common/InfoPopup";
 import { useChargesImportController } from "../controllers/useChargesImportController";
@@ -18,6 +19,7 @@ type Props = {
 function ChargesImportView({ onClose }: Props): React.JSX.Element {
     const { languageHandler } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
+    const colours = useSurfaceColours();
     const controller = useChargesImportController(onClose);
     const { preview, summary } = controller;
 
@@ -25,6 +27,7 @@ function ChargesImportView({ onClose }: Props): React.JSX.Element {
 
     return (
         <StepLayout
+            variant="surface"
             testID="ChargesImportView"
             // le bas comprend la barre d'onglets (fournisseur de marges propre à l'onglet, voir Home) ;
             // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
@@ -54,7 +57,7 @@ function ChargesImportView({ onClose }: Props): React.JSX.Element {
                 {preview && summary && (
                     <>
                         {preview.newCharges.length === 0 && (
-                            <Text testID="noNewCharges">{t("noNewChargesToImport")}</Text>
+                            <Text testID="noNewCharges" style={{ color: colours.secondaryText }}>{t("noNewChargesToImport")}</Text>
                         )}
                         <ImportPreviewSection
                             summary={summary}
@@ -82,7 +85,7 @@ function ChargesImportView({ onClose }: Props): React.JSX.Element {
 
 const styles = StyleSheet.create({
     content: {
-        gap: spacerXL,
+        gap: cardSpacing.gap,
         paddingTop: spacerXL,
     },
     calloutText: {

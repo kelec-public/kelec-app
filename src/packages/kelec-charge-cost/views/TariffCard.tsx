@@ -1,12 +1,11 @@
 import { useContext } from "react";
-import { StyleSheet, TouchableOpacity, useColorScheme, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
-import { useTheme } from '@react-navigation/native';
 import MainContext from "../../../lib/Contexts/MainContext";
 import Text from "../../../screen/Common/CustomText";
-import KelecCard from "../../kelec-model/view/Card";
-import { BLACK_COLOUR, NEUTRAL_300, ORANGE_ONE, PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
+import { ORANGE_ONE, PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
 import { spacerM, spacerS, spacerXL } from "../../kelec-model/view/Spacers";
+import { cardSpacing, surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { subTitle2, textBody, title2 } from "../../kelec-model/view/Titles";
 import { Currency, OffPeakSlot, Tariff } from "../models/Tariff";
 import { daySchedules, formatDays, formatDuration, offPeakMinutesPerDay, offPeakSaving, peakSlots } from "../services/offPeakSummary";
@@ -59,8 +58,7 @@ function slotCaptions(offPeakSlots: OffPeakSlot[], allDay: string): { peak: stri
 
 /** Un tarif de la liste : état, type, période, puis une ligne par prix. Toute la carte ouvre la saisie du tarif. */
 function TariffCard({ tariff, tariffs, currency, status, onPress, testID }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
-    const theme = useTheme();
+    const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
     const unit = `${currencySymbol(currency)}/kWh`;
@@ -71,19 +69,19 @@ function TariffCard({ tariff, tariffs, currency, status, onPress, testID }: Prop
     }) => (
         <View style={[
             styles.priceLine,
-            { backgroundColor: line.highlighted ? PRIMARY_COLOUR + '14' : theme.colors.background },
+            { backgroundColor: line.highlighted ? PRIMARY_COLOUR + '14' : colours.surface },
         ]}>
             <IconBox icon={line.icon} colour={line.iconColour} />
             <View style={styles.priceText}>
                 <View style={styles.labelRow}>
-                    <Text style={textBody}>{line.label}</Text>
+                    <Text style={[textBody, { color: colours.text }]}>{line.label}</Text>
                     {line.badge}
                 </View>
-                {!!line.caption && <Text style={[subTitle2, { color: NEUTRAL_300 }]}>{line.caption}</Text>}
+                {!!line.caption && <Text style={[subTitle2, { color: colours.secondaryText }]}>{line.caption}</Text>}
             </View>
             <View style={styles.price}>
-                <Text style={[title2, line.highlighted && { color: SECONDARY_COLOUR }]}>{formatKwhPrice(line.price)}</Text>
-                <Text style={[subTitle2, { color: NEUTRAL_300 }]}>{unit}</Text>
+                <Text style={[title2, { color: line.highlighted ? SECONDARY_COLOUR : colours.text }]}>{formatKwhPrice(line.price)}</Text>
+                <Text style={[subTitle2, { color: colours.secondaryText }]}>{unit}</Text>
             </View>
         </View>
     );
@@ -92,49 +90,56 @@ function TariffCard({ tariff, tariffs, currency, status, onPress, testID }: Prop
     const captions = tariff.kind === 'peakOffPeak' ? slotCaptions(tariff.offPeakSlots, t("allDay")) : null;
 
     return (
-        <TouchableOpacity testID={testID} onPress={onPress} accessibilityRole="button">
-            <KelecCard isSelected={status === 'current'}>
-                <View style={styles.card}>
-                    <View style={styles.header}>
-                        <View style={styles.badges}>
-                            <Badge
-                                testID={testID + 'Status'}
-                                text={t(STATUS_LABELS[status])}
-                                variant={status === 'current' ? 'success' : 'neutral'}
-                                withDot={status === 'current'}
-                            />
-                            <Badge text={t(tariff.kind === 'flat' ? "flatRate" : "peakOffPeak")} variant="neutral" />
-                        </View>
-                        <Icon name="keyboard-arrow-right" size={spacerXL} color={BLACK_COLOUR(isDarkMode)} />
-                    </View>
-                    <Text style={title2}>{periodLabel(tariffs, tariff, t)}</Text>
-                    {tariff.kind === 'flat' ? (
-                        priceLine({ icon: "bolt", iconColour: PRIMARY_COLOUR, label: t("flatRate"), price: tariff.pricePerKwh })
-                    ) : (
-                        <>
-                            {priceLine({
-                                icon: "wb-sunny", iconColour: ORANGE_ONE, label: t("peakPrice"),
-                                caption: captions?.peak, price: tariff.peakPrice,
-                            })}
-                            {priceLine({
-                                icon: "nightlight-round", iconColour: PRIMARY_COLOUR, label: t("offPeakPrice"),
-                                caption: captions?.offPeak,
-                                badge: saving !== null ? <Badge text={`-${saving} %`} /> : undefined,
-                                price: tariff.offPeakPrice, highlighted: true,
-                            })}
-                        </>
-                    )}
+        <TouchableOpacity
+            testID={testID}
+            onPress={onPress}
+            accessibilityRole="button"
+            // le tarif actif est entouré : c'est celui qui s'applique aux nouvelles charges
+            style={[styles.card, { backgroundColor: colours.card }, status === 'current' && styles.current]}
+        >
+            <View style={styles.header}>
+                <View style={styles.badges}>
+                    <Badge
+                        testID={testID + 'Status'}
+                        text={t(STATUS_LABELS[status])}
+                        variant={status === 'current' ? 'success' : 'neutral'}
+                        withDot={status === 'current'}
+                    />
+                    <Badge text={t(tariff.kind === 'flat' ? "flatRate" : "peakOffPeak")} variant="neutral" />
                 </View>
-            </KelecCard>
+                <Icon name="keyboard-arrow-right" size={spacerXL} color={colours.secondaryText} />
+            </View>
+            <Text style={[surfaces.sectionTitle, { color: colours.text }]}>{periodLabel(tariffs, tariff, t)}</Text>
+            {tariff.kind === 'flat' ? (
+                priceLine({ icon: "bolt", iconColour: PRIMARY_COLOUR, label: t("flatRate"), price: tariff.pricePerKwh })
+            ) : (
+                <>
+                    {priceLine({
+                        icon: "wb-sunny", iconColour: ORANGE_ONE, label: t("peakPrice"),
+                        caption: captions?.peak, price: tariff.peakPrice,
+                    })}
+                    {priceLine({
+                        icon: "nightlight-round", iconColour: PRIMARY_COLOUR, label: t("offPeakPrice"),
+                        caption: captions?.offPeak,
+                        badge: saving !== null ? <Badge text={`-${saving} %`} /> : undefined,
+                        price: tariff.offPeakPrice, highlighted: true,
+                    })}
+                </>
+            )}
         </TouchableOpacity>
     );
 }
 
 const styles = StyleSheet.create({
     card: {
-        flex: 1,
-        gap: spacerM,
-        padding: spacerS,
+        ...surfaces.card,
+        gap: cardSpacing.gap,
+        padding: cardSpacing.inset,
+        borderWidth: 1.5,
+        borderColor: 'transparent',
+    },
+    current: {
+        borderColor: PRIMARY_COLOUR,
     },
     header: {
         flexDirection: 'row',
@@ -152,7 +157,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: spacerM,
         padding: spacerM,
-        borderRadius: spacerM,
+        ...surfaces.inset,
     },
     priceText: {
         flex: 1,

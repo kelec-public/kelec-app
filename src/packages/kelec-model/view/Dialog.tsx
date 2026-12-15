@@ -1,9 +1,8 @@
 import { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import Text from "../../../screen/Common/CustomText";
-import { Fonts } from "../../../../theme/typography";
-import { BLACK_COLOUR, NEUTRAL_200, NEUTRAL_400, WHITE_COLOUR } from "../lib/colours";
+import { cardSpacing, surfaces, useSurfaceColours } from "./surfaces";
 
 type Props = {
     readonly visible: boolean;
@@ -25,8 +24,8 @@ type Props = {
  * et pour les questions posées à l'utilisateur.
  */
 function Dialog({ visible, icon, title, onClose, closeTestID, children, actions }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
-    const colour = BLACK_COLOUR(isDarkMode);
+    const colours = useSurfaceColours();
+    const colour = colours.text;
 
     return (
         <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
@@ -34,14 +33,14 @@ function Dialog({ visible, icon, title, onClose, closeTestID, children, actions 
                 <Pressable style={styles.backdrop} onPress={onClose}>
                     {/* l'intérieur de la fenêtre ne ferme pas */}
                     <Pressable
-                        style={[styles.card, { backgroundColor: WHITE_COLOUR(isDarkMode), borderColor: isDarkMode ? NEUTRAL_400 : NEUTRAL_200 }]}
+                        style={[styles.card, { backgroundColor: colours.card }]}
                         onPress={() => { }}
                     >
                         <View style={styles.header}>
                             <Icon name={icon} size={16} color={colour} />
                             <Text style={[styles.title, { color: colour }]}>{title}</Text>
                             <TouchableOpacity testID={closeTestID} onPress={onClose} hitSlop={10}>
-                                <Icon name="close" size={28} color={colour} />
+                                <Icon name="close" size={24} color={colours.secondaryText} />
                             </TouchableOpacity>
                         </View>
                         {children}
@@ -61,16 +60,15 @@ const styles = StyleSheet.create({
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 20,
+        padding: cardSpacing.inset,
         backgroundColor: 'rgba(0, 0, 0, 0.4)',
     },
     card: {
         width: '100%',
         maxWidth: 360,
-        gap: 15,
-        padding: 24,
-        borderWidth: 2,
-        borderRadius: 5,
+        ...surfaces.card,
+        gap: cardSpacing.gap,
+        padding: 20,
     },
     header: {
         flexDirection: 'row',
@@ -78,8 +76,8 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     title: {
+        ...surfaces.sectionTitle,
         flex: 1,
-        fontFamily: Fonts.bold,
         fontSize: 18,
     },
 });

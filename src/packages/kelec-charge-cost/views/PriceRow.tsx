@@ -1,9 +1,8 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
-import TextInput from "../../../screen/Common/TextInput";
-import { NEUTRAL_200 } from "../../kelec-model/lib/colours";
 import { spacerM } from "../../kelec-model/view/Spacers";
 import { subTitle2, textBody } from "../../kelec-model/view/Titles";
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import IconBox from "./IconBox";
 
 type Props = {
@@ -23,19 +22,23 @@ type Props = {
 
 /** Prix au kWh : icône, libellé, champ aligné à droite et unité. */
 function PriceRow({ icon, iconColour, label, value, onChangeText, unit, testID, placeholder = "0,00" }: Props): React.JSX.Element {
+    const colours = useSurfaceColours();
     return (
         <View style={styles.row}>
             <IconBox icon={icon} colour={iconColour} />
-            <Text style={[textBody, styles.label]}>{label}</Text>
-            <TextInput
-                testID={testID}
-                placeholder={placeholder}
-                value={value}
-                onChangeText={onChangeText}
-                keyboardType="decimal-pad"
-                style={styles.input}
-            />
-            <Text style={subTitle2}>{unit}</Text>
+            <Text style={[textBody, styles.label, { color: colours.text }]}>{label}</Text>
+            <View style={[styles.input, { backgroundColor: colours.surface }]}>
+                <TextInput
+                    testID={testID}
+                    placeholder={placeholder}
+                    placeholderTextColor={colours.secondaryText}
+                    value={value}
+                    onChangeText={onChangeText}
+                    keyboardType="decimal-pad"
+                    style={[textBody, styles.inputText, { color: colours.text }]}
+                />
+                <Text style={[subTitle2, { color: colours.secondaryText }]}>{unit}</Text>
+            </View>
         </View>
     );
 }
@@ -51,12 +54,16 @@ const styles = StyleSheet.create({
         flexWrap: 'wrap',
     },
     input: {
+        ...surfaces.inset,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: spacerM,
+    },
+    inputText: {
         // la hauteur suit la taille de la police
-        height: undefined,
         minHeight: 40,
-        width: 90,
-        margin: 0,
-        borderColor: NEUTRAL_200,
+        minWidth: 60,
         textAlign: 'right',
     },
 });

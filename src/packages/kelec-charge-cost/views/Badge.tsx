@@ -1,8 +1,9 @@
-import { StyleSheet, useColorScheme, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
-import { NEUTRAL_100, NEUTRAL_300, NEUTRAL_450, PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
+import { PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
 import { spacerM, spacerS } from "../../kelec-model/view/Spacers";
 import { subTitle3 } from "../../kelec-model/view/Titles";
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 
 type Props = {
     /** Texte déjà traduit. */
@@ -16,11 +17,10 @@ type Props = {
 
 /** Petite étiquette arrondie. */
 function Badge({ text, variant = 'success', withDot = false, testID }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     const isSuccess = variant === 'success';
-    const neutralBackground = isDarkMode ? NEUTRAL_450 : NEUTRAL_100;
-    const backgroundColor = isSuccess ? PRIMARY_COLOUR + '26' : neutralBackground;
-    const color = isSuccess ? SECONDARY_COLOUR : NEUTRAL_300;
+    const backgroundColor = isSuccess ? PRIMARY_COLOUR + '26' : colours.surface;
+    const color = isSuccess ? SECONDARY_COLOUR : colours.secondaryText;
     return (
         <View testID={testID} style={[styles.badge, { backgroundColor }]}>
             {withDot && <View style={[styles.dot, { backgroundColor: color }]} />}
@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         alignSelf: 'flex-start',
         gap: spacerS,
-        borderRadius: 999,
+        ...surfaces.pill,
         paddingVertical: spacerS,
         paddingHorizontal: spacerM,
     },

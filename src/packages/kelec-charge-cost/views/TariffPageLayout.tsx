@@ -1,9 +1,9 @@
-import { Platform, ScrollView, StyleSheet, useColorScheme, View } from "react-native";
+import { Platform, ScrollView, StyleSheet } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import commonStyles from "../../../lib/graphics/commonStyle";
-import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
 import PageHeader, { PageHeaderAction } from "../../kelec-model/view/PageHeader";
-import { spacerL, spacerM, spacerXXL } from "../../kelec-model/view/Spacers";
+import { spacerM, spacerXXL } from "../../kelec-model/view/Spacers";
+import { cardSpacing, useSurfaceColours } from "../../kelec-model/view/surfaces";
 
 type Props = {
     readonly testID: string;
@@ -26,22 +26,21 @@ type Props = {
 const FOOTER_EDGES: Edge[] = Platform.OS === 'ios' ? ['bottom'] : [];
 
 /**
- * Page des tarifs : en-tête (comme l'historique de charge), contenu défilant, et éventuellement un bouton fixé en bas.
+ * Page des tarifs, sur le fond des cartes : en-tête (comme l'historique de charge), contenu défilant, et éventuellement un bouton fixé en bas.
  * La barre d'onglets reste affichée : iOS décale le bas du contenu (`contentInsetAdjustmentBehavior`),
  * et sur Android la barre réserve déjà sa hauteur.
  */
 function TariffPageLayout({ testID, title, subtitle, onBack, backTestID, action, children, footer }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
 
     return (
         <SafeAreaView
             testID={testID}
             // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
             edges={['top', 'left', 'right']}
-            style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}
+            style={[commonStyles.flex, { backgroundColor: colours.background }]}
         >
             <PageHeader title={title} subtitle={subtitle} subtitleTestID="tariffVehicleName" onBack={onBack} backTestID={backTestID} action={action} />
-            <View style={commonStyles.navSeparator} />
             <ScrollView
                 contentInsetAdjustmentBehavior="automatic"
                 automaticallyAdjustKeyboardInsets
@@ -57,11 +56,11 @@ function TariffPageLayout({ testID, title, subtitle, onBack, backTestID, action,
 
 const styles = StyleSheet.create({
     content: {
-        padding: spacerL,
+        padding: cardSpacing.inset,
         paddingBottom: spacerXXL,
     },
     footer: {
-        paddingHorizontal: spacerL,
+        paddingHorizontal: cardSpacing.inset,
         paddingVertical: spacerM,
     },
 });

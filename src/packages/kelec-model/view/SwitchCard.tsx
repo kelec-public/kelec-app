@@ -1,11 +1,12 @@
-import { StyleSheet, Switch, TouchableWithoutFeedback, useColorScheme, View } from "react-native";
+import { StyleSheet, Switch, TouchableWithoutFeedback, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import Text from "../../../screen/Common/CustomText";
 import KelecCard from "./Card";
 import SpacedRow from "./SpacedRow";
 import { CommonStyles } from "./Styles";
 import { spacerL, spacerM, spacerXL } from "./Spacers";
-import { BLACK_COLOUR, PRIMARY_COLOUR } from "../lib/colours";
+import { PRIMARY_COLOUR } from "../lib/colours";
+import { useSurfaceColours } from "./surfaces";
 import { textBody } from "./Titles";
 
 type Props = {
@@ -22,7 +23,7 @@ type Props = {
 
 /** Carte avec une option on/off : icône, libellé, interrupteur. */
 const SwitchCard = ({ testID, icon, label, value, onValueChange, children }: Props) => {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     const toggle = () => onValueChange(!value);
 
     return (
@@ -32,8 +33,8 @@ const SwitchCard = ({ testID, icon, label, value, onValueChange, children }: Pro
                     <TouchableWithoutFeedback testID={testID} onPress={toggle}>
                         <View style={styles.row}>
                             <View style={styles.labelRow}>
-                                <Icon name={icon} size={spacerXL} color={BLACK_COLOUR(isDarkMode)} />
-                                <Text style={[textBody, styles.label]}>{label}</Text>
+                                <Icon name={icon} size={spacerXL} color={colours.text} />
+                                <Text style={[textBody, styles.label, { color: colours.text }]}>{label}</Text>
                             </View>
                             <Switch value={value} onValueChange={toggle} trackColor={{ true: PRIMARY_COLOUR }} />
                         </View>

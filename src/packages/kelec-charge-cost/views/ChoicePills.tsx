@@ -1,7 +1,7 @@
-import { ScrollView, StyleSheet, TouchableOpacity, useColorScheme } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
-import { BLACK_COLOUR, NEUTRAL_200, PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
-import { spacerL, spacerM, spacerS } from "../../kelec-model/view/Spacers";
+import { spacerS } from "../../kelec-model/view/Spacers";
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 
 export type PillChoice<T> = {
     readonly value: T;
@@ -16,11 +16,11 @@ type Props<T> = {
     readonly onSelect: (value: T) => void;
 };
 
-/** Choix d'une valeur parmi quelques-unes (devise, type de tarif), sur une ligne qui défile si elle déborde (grande police). */
+/** Choix d'une valeur parmi deux ou trois (type de tarif) : sélecteur du design system, les options se partagent la largeur. */
 function ChoicePills<T>({ choices, selected, onSelect }: Props<T>): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     return (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        <View style={[surfaces.segments, { backgroundColor: colours.surface }]}>
             {choices.map(choice => {
                 const isSelected = choice.value === selected;
                 return (
@@ -28,29 +28,27 @@ function ChoicePills<T>({ choices, selected, onSelect }: Props<T>): React.JSX.El
                         key={choice.testID}
                         testID={choice.testID}
                         onPress={() => onSelect(choice.value)}
+                        accessibilityRole="button"
                         accessibilityState={{ selected: isSelected }}
-                        style={[styles.pill, {
-                            borderColor: isSelected ? PRIMARY_COLOUR : NEUTRAL_200,
-                            backgroundColor: isSelected ? PRIMARY_COLOUR : 'transparent',
-                        }]}
+                        style={[surfaces.segment, styles.segment, isSelected && [surfaces.selected, { backgroundColor: colours.selected }]]}
                     >
-                        <Text style={{ color: isSelected ? 'white' : BLACK_COLOUR(isDarkMode) }}>{choice.label}</Text>
+                        <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            style={{ color: isSelected ? colours.text : colours.secondaryText }}
+                        >
+                            {choice.label}
+                        </Text>
                     </TouchableOpacity>
                 );
             })}
-        </ScrollView>
+        </View>
     );
 }
 
 const styles = StyleSheet.create({
-    row: {
-        gap: spacerS,
-    },
-    pill: {
-        borderWidth: 1,
-        borderRadius: 999,
-        paddingVertical: spacerM,
-        paddingHorizontal: spacerL,
+    segment: {
+        paddingHorizontal: spacerS,
     },
 });
 

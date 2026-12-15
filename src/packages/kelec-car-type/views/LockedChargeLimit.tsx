@@ -1,10 +1,10 @@
-import { surfaces } from "../../kelec-model/view/surfaces";
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { useContext } from "react";
-import { StyleSheet, useColorScheme, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import MainContext from "../../../lib/Contexts/MainContext";
 import Text from "../../../screen/Common/CustomText";
 import KelecCard from "../../kelec-model/view/Card";
-import { NEUTRAL_100, NEUTRAL_300, NEUTRAL_450, PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
+import { PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
 import { fontFamilyBold, fontWeightBold } from "../../kelec-model/lib/fonts";
 import { spacerL, spacerM } from "../../kelec-model/view/Spacers";
 import { subTitle, subTitle3 } from "../../kelec-model/view/Titles";
@@ -21,17 +21,17 @@ type Props = {
 const LockedChargeLimit = ({ chargingLimit, lastUpdate }: Props) => {
     const { languageHandler } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
 
     return (
         <View style={styles.section}>
-            <Text style={subTitle}>{t("chargingLimitSetInTheCar")}</Text>
+            <Text style={[subTitle, { color: colours.text }]}>{t("chargingLimitSetInTheCar")}</Text>
             <KelecCard variant="surface">
                 <View testID="chargingLimitLocked" style={[CommonStyles.container, styles.content]}>
                     <View style={styles.row}>
-                        <Text testID="chargingLimitLockedValue" style={styles.value}>
+                        <Text testID="chargingLimitLockedValue" style={[styles.value, { color: colours.text }]}>
                             {chargingLimit}
-                            <Text style={styles.unit}>%</Text>
+                            <Text style={[styles.unit, { color: colours.secondaryText }]}>%</Text>
                         </Text>
                         <View style={styles.pill}>
                             <Text testID="chargingLimitReadFromTheCar" style={styles.pillText}>
@@ -39,11 +39,11 @@ const LockedChargeLimit = ({ chargingLimit, lastUpdate }: Props) => {
                             </Text>
                         </View>
                     </View>
-                    <View style={[styles.track, { backgroundColor: isDarkMode ? NEUTRAL_450 : NEUTRAL_100 }]}>
+                    <View style={[styles.track, { backgroundColor: colours.surface }]}>
                         <View style={[styles.fill, { width: `${chargingLimit}%` }]} />
                     </View>
                     {lastUpdate && (
-                        <Text testID="chargingLimitLastUpdate" style={[subTitle3, styles.caption]}>
+                        <Text testID="chargingLimitLastUpdate" style={[subTitle3, { color: colours.secondaryText }]}>
                             {formatChargingLimitUpdate(lastUpdate, new Date(), t)}
                         </Text>
                     )}
@@ -77,7 +77,6 @@ const styles = StyleSheet.create({
     },
     unit: {
         fontSize: 18,
-        color: NEUTRAL_300,
     },
     pill: {
         flexShrink: 1,
@@ -97,16 +96,13 @@ const styles = StyleSheet.create({
     },
     track: {
         height: 6,
-        borderRadius: 3,
+        ...surfaces.pill,
         overflow: 'hidden',
     },
     fill: {
         height: '100%',
-        borderRadius: 3,
+        ...surfaces.pill,
         backgroundColor: PRIMARY_COLOUR,
-    },
-    caption: {
-        color: NEUTRAL_300,
     },
 });
 

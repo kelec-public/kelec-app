@@ -1,10 +1,11 @@
-import { StyleSheet, View, useColorScheme } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import Text from "../../../screen/Common/CustomText";
 import { formatNumberWithLeadingZero } from "../../../lib/graphics/utils";
-import { BLACK_COLOUR, NEUTRAL_100, NEUTRAL_200, NEUTRAL_300, NEUTRAL_450, PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
-import { spacerL, spacerM, spacerS } from "../../kelec-model/view/Spacers";
-import { subTitle3, title2 } from "../../kelec-model/view/Titles";
+import { PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
+import { spacerM, spacerS } from "../../kelec-model/view/Spacers";
+import { subTitle3 } from "../../kelec-model/view/Titles";
+import { cardSpacing, surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { BeforeAfter, ImportSummary } from "../models/ImportPreview";
 
 type Labels = {
@@ -38,21 +39,21 @@ type RowProps = {
 
 /** Une ligne « avant → après », avec le nombre ajouté en badge. */
 function PreviewRow({ testID, icon, label, values, format = String, unit }: RowProps): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     const added = values.after - values.before;
 
     return (
         <View style={styles.row} testID={testID}>
-            <View style={[styles.iconCircle, { backgroundColor: isDarkMode ? NEUTRAL_450 : NEUTRAL_100 }]}>
-                <Icon name={icon} size={20} color={BLACK_COLOUR(isDarkMode)} />
+            <View style={[styles.iconCircle, { backgroundColor: colours.surface }]}>
+                <Icon name={icon} size={20} color={colours.text} />
             </View>
             <View style={styles.rowText}>
-                <Text style={[subTitle3, styles.label]}>{label}</Text>
+                <Text style={[subTitle3, { color: colours.secondaryText }]}>{label}</Text>
                 <View style={styles.values}>
-                    <Text style={styles.value} testID={`${testID}Before`}>{format(values.before)}</Text>
-                    <Icon name="arrow-forward" size={14} color={NEUTRAL_300} />
-                    <Text style={[styles.value, styles.after]} testID={`${testID}After`}>{format(values.after)}</Text>
-                    {unit && <Text style={styles.unit}>{unit}</Text>}
+                    <Text style={[styles.value, { color: colours.secondaryText }]} testID={`${testID}Before`}>{format(values.before)}</Text>
+                    <Icon name="arrow-forward" size={14} color={colours.secondaryText} />
+                    <Text style={[styles.value, styles.after, { color: colours.text }]} testID={`${testID}After`}>{format(values.after)}</Text>
+                    {unit && <Text style={[styles.unit, { color: colours.secondaryText }]}>{unit}</Text>}
                 </View>
             </View>
             {added > 0 && (
@@ -66,32 +67,32 @@ function PreviewRow({ testID, icon, label, values, format = String, unit }: RowP
 
 /** Aperçu de l'import : totaux de l'historique avant / après, lignes déjà présentes ou ignorées, prix saisis repris. */
 function ImportPreviewSection({ summary, labels }: Props): React.JSX.Element {
+    const colours = useSurfaceColours();
+    const note = [styles.note, { color: colours.secondaryText }];
     return (
         <View style={styles.container} testID="importPreview">
-            <Text style={title2}>{labels.title}</Text>
-            <View style={styles.card}>
+            <Text style={[surfaces.sectionTitle, { color: colours.text }]}>{labels.title}</Text>
+            <View style={[styles.card, { backgroundColor: colours.card }]}>
                 <PreviewRow testID="importPreviewCharges" icon="ev-station" label={labels.charges} values={summary.charges} />
                 <PreviewRow testID="importPreviewEnergy" icon="bolt" label={labels.energy} values={summary.energyKwh} unit="kWh" />
                 <PreviewRow testID="importPreviewTime" icon="hourglass-empty" label={labels.time} values={summary.minutes} format={formatMinutes} />
             </View>
-            {!!labels.alreadyKnown && <Text style={styles.note} testID="importPreviewAlreadyKnown">{labels.alreadyKnown}</Text>}
-            {!!labels.rejected && <Text style={styles.note} testID="importPreviewRejected">{labels.rejected}</Text>}
-            {!!labels.manualCosts && <Text style={styles.note} testID="importPreviewManualCosts">{labels.manualCosts}</Text>}
-            {!!labels.corrections && <Text style={styles.note} testID="importPreviewCorrections">{labels.corrections}</Text>}
+            {!!labels.alreadyKnown && <Text style={note} testID="importPreviewAlreadyKnown">{labels.alreadyKnown}</Text>}
+            {!!labels.rejected && <Text style={note} testID="importPreviewRejected">{labels.rejected}</Text>}
+            {!!labels.manualCosts && <Text style={note} testID="importPreviewManualCosts">{labels.manualCosts}</Text>}
+            {!!labels.corrections && <Text style={note} testID="importPreviewCorrections">{labels.corrections}</Text>}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
-        gap: spacerM,
+        gap: 10,
     },
     card: {
-        gap: spacerL,
-        padding: spacerM,
-        borderWidth: 1,
-        borderColor: NEUTRAL_200,
-        borderRadius: spacerS,
+        ...surfaces.card,
+        gap: cardSpacing.gap,
+        padding: cardSpacing.inset,
     },
     row: {
         flexDirection: 'row',
@@ -101,17 +102,13 @@ const styles = StyleSheet.create({
     iconCircle: {
         width: 40,
         height: 40,
-        borderRadius: 20,
+        ...surfaces.pill,
         alignItems: 'center',
         justifyContent: 'center',
     },
     rowText: {
         flex: 1,
         gap: 2,
-    },
-    label: {
-        textTransform: 'uppercase',
-        letterSpacing: 0.24,
     },
     values: {
         flexDirection: 'row',
@@ -126,11 +123,10 @@ const styles = StyleSheet.create({
     },
     unit: {
         fontSize: 14,
-        color: NEUTRAL_300,
     },
     badge: {
         backgroundColor: PRIMARY_COLOUR,
-        borderRadius: 6,
+        ...surfaces.pill,
         paddingHorizontal: 8,
         paddingVertical: 4,
     },
@@ -141,7 +137,6 @@ const styles = StyleSheet.create({
     },
     note: {
         fontSize: 13,
-        color: NEUTRAL_300,
     },
 });
 

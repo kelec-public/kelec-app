@@ -1,4 +1,4 @@
-import { StyleSheet, View, useColorScheme } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useContext } from "react";
 import { useTheme } from '@react-navigation/native';
 import Text from "../../../screen/Common/CustomText";
@@ -6,7 +6,7 @@ import MainContext from "../../../lib/Contexts/MainContext";
 import { Fonts } from "../../../../theme/typography";
 import Button from "../../kelec-model/view/Button";
 import Dialog from "../../kelec-model/view/Dialog";
-import { BLACK_COLOUR } from "../../kelec-model/lib/colours";
+import { useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { FeedbackForm } from "../models/FeedbackForm";
 
 type Props = {
@@ -21,7 +21,7 @@ type Props = {
  * le premier en avant. testID des boutons : `feedbackChoice<id du choix>`.
  */
 function FeedbackDialog({ form, visible, onAnswer, onClose }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     const theme = useTheme();
     const { languageHandler } = useContext(MainContext);
 
@@ -48,7 +48,7 @@ function FeedbackDialog({ form, visible, onAnswer, onClose }: Props): React.JSX.
                 </View>
             )}
         >
-            <Text style={[styles.question, { color: BLACK_COLOUR(isDarkMode) }]}>{languageHandler.getTranslation(form.questionKey)}</Text>
+            <Text style={[styles.question, { color: colours.text }]}>{languageHandler.getTranslation(form.questionKey)}</Text>
         </Dialog>
     );
 }

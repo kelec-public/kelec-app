@@ -1,9 +1,9 @@
 import { useContext } from "react";
-import { StyleSheet, useColorScheme } from "react-native";
+import { StyleSheet } from "react-native";
 import Text from "../../../screen/Common/CustomText";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { Fonts } from "../../../../theme/typography";
-import { BLACK_COLOUR } from "../../kelec-model/lib/colours";
+import { useSurfaceColours } from "../../kelec-model/view/surfaces";
 import CarDialog from "./CarDialog";
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
 
 /** Fenêtre « Supprimer » : demande de confirmation. */
 function DeleteCarDialog({ visible, onCancel, onConfirm }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
 
     return (
@@ -26,7 +26,7 @@ function DeleteCarDialog({ visible, onCancel, onConfirm }: Props): React.JSX.Ele
             onClose={onCancel}
             onConfirm={onConfirm}
         >
-            <Text style={[styles.message, { color: BLACK_COLOUR(isDarkMode) }]}>{languageHandler.getTranslation("deleteVehicleMessage")}</Text>
+            <Text style={[styles.message, { color: colours.text }]}>{languageHandler.getTranslation("deleteVehicleMessage")}</Text>
         </CarDialog>
     );
 }

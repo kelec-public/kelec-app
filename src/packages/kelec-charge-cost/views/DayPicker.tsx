@@ -1,8 +1,9 @@
-import { StyleSheet, TouchableOpacity, useColorScheme, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
-import { BLACK_COLOUR, NEUTRAL_200, PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
+import { PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
 import { spacerS } from "../../kelec-model/view/Spacers";
 import { subTitle2 } from "../../kelec-model/view/Titles";
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { Weekday, WEEKDAYS } from "../models/Tariff";
 import { weekdayName } from "../services/offPeakSummary";
 
@@ -15,7 +16,7 @@ type Props = {
 
 /** Jours d'une plage d'heures creuses : une pastille par jour, du lundi au dimanche. Le dernier jour choisi ne se retire pas. */
 function DayPicker({ selected, onChange, testID }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
 
     const toggle = (day: Weekday) => {
         if (!selected.includes(day)) return onChange([...selected, day]);
@@ -34,12 +35,9 @@ function DayPicker({ selected, onChange, testID }: Props): React.JSX.Element {
                         accessibilityLabel={weekdayName(day, 'long')}
                         accessibilityState={{ checked: isSelected }}
                         onPress={() => toggle(day)}
-                        style={[styles.day, {
-                            borderColor: isSelected ? PRIMARY_COLOUR : NEUTRAL_200,
-                            backgroundColor: isSelected ? PRIMARY_COLOUR : 'transparent',
-                        }]}
+                        style={[styles.day, { backgroundColor: isSelected ? PRIMARY_COLOUR : colours.card }]}
                     >
-                        <Text style={[subTitle2, { color: isSelected ? 'white' : BLACK_COLOUR(isDarkMode) }]}>
+                        <Text style={[subTitle2, { color: isSelected ? 'white' : colours.text }]}>
                             {weekdayName(day, 'narrow')}
                         </Text>
                     </TouchableOpacity>
@@ -62,8 +60,7 @@ const styles = StyleSheet.create({
         minWidth: DAY_SIZE,
         minHeight: DAY_SIZE,
         paddingHorizontal: spacerS,
-        borderWidth: 1,
-        borderRadius: DAY_SIZE / 2,
+        ...surfaces.pill,
         alignItems: 'center',
         justifyContent: 'center',
     },

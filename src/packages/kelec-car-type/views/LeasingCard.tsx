@@ -8,7 +8,6 @@ import SwitchCard from "../../kelec-model/view/SwitchCard";
 import SpacedRow from "../../kelec-model/view/SpacedRow";
 import { spacerL, spacerM } from "../../kelec-model/view/Spacers";
 import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
-import { BLACK_COLOUR } from "../../kelec-model/lib/colours";
 import { subTitle } from "../../kelec-model/view/Titles";
 
 type Props = {
@@ -20,7 +19,7 @@ type Props = {
 /** Carte « ma voiture est en leasing » : dates et kilométrages du contrat. */
 const LeasingCard = ({ isError, leasingData, setLeasingData }: Props) => {
     const colours = useSurfaceColours();
-    const labelColour = { color: BLACK_COLOUR(colours.isDarkMode) };
+    const labelColour = { color: colours.text };
 
     const { languageHandler } = useContext(MainContext);
 

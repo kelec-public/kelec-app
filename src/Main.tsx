@@ -1,4 +1,4 @@
-import { Modal, View } from "react-native";
+import { Modal, StyleSheet, View } from "react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import FullScreenLoading from "./FullScreenLoading";
 import MainContext from "./lib/Contexts/MainContext";
@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useTheme } from "@react-navigation/native";
 import { PreferencesRepository, applyColorTheme } from "./packages/kelec-preferences";
 import { AccountRepository } from "./packages/kelec-garage";
+import { useSurfaceColours } from "./packages/kelec-model/view/surfaces";
 
 export enum ViewsAvailable {
     LOGIN = 'LOGIN',
@@ -92,7 +93,7 @@ function Main(): React.JSX.Element {
             case ViewsAvailable.LOGGEDIN:
                 return <Home />;
             case ViewsAvailable.LOADING:
-                return <FullScreenLoading />;
+                return <StartupLoading />;
         }
     }, [currentView]);
 
@@ -150,5 +151,19 @@ function Main(): React.JSX.Element {
     );
 }
 
+
+/** Démarrage : rien n'est encore affiché derrière le chargement, il pose donc le fond des écrans. */
+function StartupLoading(): React.JSX.Element {
+    const colours = useSurfaceColours();
+    return (
+        <View style={[styles.startup, { backgroundColor: colours.background }]}>
+            <FullScreenLoading />
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    startup: { flex: 1 },
+});
 
 export default Main;

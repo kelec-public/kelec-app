@@ -98,8 +98,8 @@ test('should render the charges view', async () => {
     const MergeChargeModalCloseButton = await screen.findByTestId('mergeViewBottomSheetCloseButton');
     await user.press(MergeChargeModalCloseButton);
 
-    chargesCards = await screen.findAllByTestId('ChargeCard');
-    expect(chargesCards).toHaveLength(1); // back to the merge charge
+    // la feuille se referme (animation) avant de disparaître
+    await waitFor(() => expect(screen.getAllByTestId('ChargeCard')).toHaveLength(1)); // back to the merge charge
 });
 test('filter: only merged charges', async () => {
     mockGetBatteryStatus.mockResolvedValueOnce({
