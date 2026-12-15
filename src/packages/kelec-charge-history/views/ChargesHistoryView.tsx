@@ -1,6 +1,6 @@
-import { ActivityIndicator, FlatList, StyleSheet, View, useColorScheme } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import commonStyles from "../../../lib/graphics/commonStyle";
-import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
+import { useHistoryColours } from "./historyColours";
 import { useContext, useEffect, useMemo, useRef } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,7 +37,7 @@ type Props = {
 }
 
 function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
     const { vin, history, importCharges, costOverrides, dcThresholdKw, reloadDcThreshold } = useChargesHistory();
 
@@ -81,7 +81,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
 
     return (
         <SafeAreaView
-            style={[commonStyles.flex, { backgroundColor: WHITE_COLOUR(isDarkMode), position: 'relative' }]}
+            style={[commonStyles.flex, { backgroundColor: colours.background }]}
             testID="ChargesView"
             // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
             edges={['top', 'left', 'right']}
@@ -113,7 +113,6 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
                             action={{ icon: "more-horiz", onPress: controller.openOptions, testID: "openModal" }}
                         />
                         <ActiveFiltersRow onOpenFilters={controller.openFilters} />
-                        <View style={commonStyles.navSeparator}></View>
                     </View>
                     <FlatList
                         ref={listRef}
@@ -154,7 +153,8 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
 
 const styles = StyleSheet.create({
     listContent: {
-        paddingTop: 15,
+        paddingTop: 6,
+        paddingBottom: 12,
     },
 });
 

@@ -51,11 +51,11 @@ function ChargeMonthCalendar({ month, days, selectedDay, onPressDay }: Props): R
                     accessibilityState={{ selected, disabled: !day.hasCharge }}
                     disabled={!day.hasCharge}
                     onPress={() => onPressDay(day.day)}
-                    style={[styles.day, selected && { borderColor: theme.colors.chargeAdded }]}
+                    style={[styles.day, selected && { borderColor: theme.colors.chargeAdded, backgroundColor: colours.segment }]}
                 >
                     <Text style={[
                         styles.dayNumber,
-                        { color: day.isToday ? colours.today : colours.text, opacity: day.isFuture ? 0.2 : 1 },
+                        { color: day.isToday ? colours.today : colours.text }, day.isFuture && styles.future,
                     ]}>
                         {day.day}
                     </Text>
@@ -72,7 +72,7 @@ function ChargeMonthCalendar({ month, days, selectedDay, onPressDay }: Props): R
             <View style={styles.week}>
                 {weekdays.map(label => (
                     <View key={label} style={styles.cell}>
-                        <Text style={[styles.weekday, { color: colours.text }]}>{label}</Text>
+                        <Text style={[styles.weekday, { color: colours.secondaryText }]}>{label}</Text>
                     </View>
                 ))}
             </View>
@@ -87,6 +87,9 @@ function ChargeMonthCalendar({ month, days, selectedDay, onPressDay }: Props): R
 }
 
 const styles = StyleSheet.create({
+    future: {
+        opacity: 0.2,
+    },
     container: {
         gap: 4,
     },
@@ -108,7 +111,7 @@ const styles = StyleSheet.create({
         gap: 2,
         borderWidth: 1,
         borderColor: 'transparent',
-        borderRadius: 2,
+        borderRadius: 10,
     },
     dayNumber: {
         fontSize: 14,

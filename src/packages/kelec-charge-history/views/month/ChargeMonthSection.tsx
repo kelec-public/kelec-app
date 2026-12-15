@@ -1,14 +1,14 @@
-import { LayoutAnimation, StyleSheet, View, useColorScheme } from "react-native";
+import { LayoutAnimation, StyleSheet, View } from "react-native";
 import { useCallback, useContext, useMemo, memo, useState } from "react";
 import Text from "../../../../screen/Common/CustomText";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import ChargesMonthView from "../../../../lib/appPreferences/interface/chargesMonthView";
-import { WHITE_COLOUR } from "../../../kelec-model/lib/colours";
+import { fontFamilyBold, fontWeightBold } from "../../../kelec-model/lib/fonts";
 import { ChargeMonth } from "../../models/ChargeMonth";
 import { getChargesOfDay, getMonthDays } from "../../services/chargeMonths";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import { useChargesMonthView } from "../../controllers/useChargesMonthView";
-import { useHistoryColours } from "../historyColours";
+import { historyCard, useHistoryColours } from "../historyColours";
 import ChargeCard from "../ChargeCard";
 import ChargeMonthHeader, { MONTH_TOGGLE_DURATION } from "./ChargeMonthHeader";
 import ChargeMonthViewToggle from "./ChargeMonthViewToggle";
@@ -27,7 +27,6 @@ type Props = {
  * et la liste des charges. En vue calendrier, toucher un jour ne garde que ses charges ; le retoucher les remet toutes.
  */
 function ChargeMonthSection({ month, expanded, onToggle }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
     const { dcThresholdKw } = useChargesHistory();
@@ -59,14 +58,13 @@ function ChargeMonthSection({ month, expanded, onToggle }: Props): React.JSX.Ele
         onToggle(month.monthYear);
     }, [onToggle, month.monthYear]);
 
-    const separatorStyle = [styles.separator, { backgroundColor: colours.border }];
+    const separatorStyle = [styles.separator, { backgroundColor: colours.separator }];
 
     return (
-        <View style={[styles.card, { backgroundColor: WHITE_COLOUR(isDarkMode), borderColor: colours.border }]}>
+        <View style={[styles.card, { backgroundColor: colours.card }]}>
             <ChargeMonthHeader month={month} expanded={expanded} onToggle={toggleExpanded} />
             {expanded && (
                 <>
-                    <View style={separatorStyle} />
                     <View style={styles.content}>
                         <ChargeMonthViewToggle view={view} onChange={changeView} />
                         {isCalendar
@@ -88,26 +86,24 @@ function ChargeMonthSection({ month, expanded, onToggle }: Props): React.JSX.Ele
 
 const styles = StyleSheet.create({
     card: {
-        marginHorizontal: 15,
-        marginBottom: 15,
-        borderWidth: 1,
-        borderRadius: 2,
+        ...historyCard,
         overflow: 'hidden',
     },
     separator: {
-        height: 1,
+        height: StyleSheet.hairlineWidth,
     },
     content: {
-        paddingHorizontal: 19,
-        paddingTop: 14,
+        paddingHorizontal: 16,
         gap: 14,
     },
     listTitle: {
-        fontSize: 12,
-        marginTop: 13,
+        fontSize: 14,
+        fontFamily: fontFamilyBold,
+        fontWeight: fontWeightBold,
+        marginTop: 6,
     },
     chargeSeparator: {
-        marginHorizontal: 21,
+        marginHorizontal: 16,
     },
 });
 

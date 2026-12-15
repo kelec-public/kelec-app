@@ -7,8 +7,7 @@ import Charge from "../models/Charge";
 import MainContext from "../../../lib/Contexts/MainContext";
 import CarsViewContext from "../../../lib/Contexts/CarsViewContext";
 import { formatNumberWithSpaces, getDistance } from "../../../lib/graphics/utils";
-import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
-import { fontFamilyLight, fontWeightLight } from "../../kelec-model/lib/fonts";
+import { fontFamilyBold, fontWeightBold } from "../../kelec-model/lib/fonts";
 import BottomSheet from "../../../screen/Common/bottomSheet/BottomSheet";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
 import OpenChargeContext from "../controllers/OpenChargeContext";
@@ -25,7 +24,7 @@ type ChargeCardProps = {
     readonly onBeforeOpen?: () => void;
 }
 
-const STAT_ICON_SIZE = 12;
+const STAT_ICON_SIZE = 14;
 
 type StatProps = {
     readonly icon: React.ReactNode;
@@ -52,7 +51,7 @@ function Stat({ icon, inGrid, onMeasure, testID, children }: StatProps): React.J
 function StatSeparator({ hidden }: { readonly hidden: boolean }): React.JSX.Element | null {
     const colours = useHistoryColours();
     if (hidden) return null;
-    return <View testID="statSeparator" style={[styles.statSeparator, { backgroundColor: colours.text }]} />;
+    return <View testID="statSeparator" style={[styles.statSeparator, { backgroundColor: colours.separator }]} />;
 }
 
 /**
@@ -137,9 +136,9 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
 
     const getBackgroundColour = () => {
         if (appPreferences.highlightDCCharges && isDC) {
-            return isDarkMode ? 'rgba(0,142,255,0.5)' : 'rgba(0,142,255,0.2)';
+            return isDarkMode ? 'rgba(0,142,255,0.22)' : 'rgba(0,142,255,0.1)';
         }
-        return WHITE_COLOUR(isDarkMode);
+        return colours.card;
     }
 
     const [shouldOpenSubChargesModal, setShouldOpenSubChargesModal] = useState(false);
@@ -201,10 +200,10 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                 </BottomSheet>
             )}
             <View style={styles.row}>
-                <ChargeLevelRing startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
+                <ChargeLevelRing size={62} startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
                 <View style={styles.details}>
                     <View style={styles.inlineItem}>
-                        <Text testID={'chargePeriod'} style={[styles.lightText, { color: colours.text }]}>
+                        <Text testID={'chargePeriod'} style={[styles.caption, { color: colours.secondaryText }]}>
                             {formatChargePeriod(charge.getStartDate(), charge.getEndDate())}
                         </Text>
                         {/* corrigée à la main (pour une charge fusionnée : une de ses sous-charges) */}
@@ -217,45 +216,45 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                             <CommunityIcon name={isDC ? 'ev-plug-ccs2' : 'ev-plug-type2'} size={18} color={colours.text} />
                         </View>
                         <Text testID={'chargeStartLevelText'} style={[styles.levelText, { color: colours.text }]}>{startLevel}%</Text>
-                        <Text style={[styles.levelText, { color: colours.text }]}>{'>'}</Text>
-                        <Text testID={'endPercentage'} style={[styles.levelText, { color: colours.text }]}>{endLevel}%</Text>
+                        <Icon name="arrow-forward" size={17} color={colours.secondaryText} />
+                        <Text testID={'endPercentage'} style={[styles.levelText, styles.endLevel, { color: colours.text }]}>{endLevel}%</Text>
                     </View>
 
                     <View testID="chargeStats" style={[styles.stats, inGrid && styles.statsGrid]} onLayout={statsLayout.onRowLayout}>
-                        <Stat {...statProps('length')} icon={<Icon name="schedule" size={STAT_ICON_SIZE} color={colours.text} />}>
+                        <Stat {...statProps('length')} icon={<Icon name="schedule" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
                             <Text testID={'chargeLengthText'} style={statTextStyle}>{charge.getChargeLength()}</Text>
                         </Stat>
                         <StatSeparator hidden={inGrid} />
                         {!charge.isV2G && (
                             <>
-                                <Stat {...statProps('energy')} icon={<Icon testID={'batteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                <Stat {...statProps('energy')} icon={<Icon testID={'batteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
                                     <Text testID={'kwhChargedText'} style={statTextStyle}>{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
                                 </Stat>
                                 <StatSeparator hidden={inGrid} />
                             </>
                         )}
-                        <Stat {...statProps('levelDelta')} icon={<BatteryPlusIcon color={colours.text} />}>
+                        <Stat {...statProps('levelDelta')} icon={<BatteryPlusIcon color={colours.secondaryText} />}>
                             <Text testID={'batteryPercentageCharged'} style={statTextStyle}>{levelDelta >= 0 ? '+' : ''}{levelDelta}%</Text>
                         </Stat>
                         <StatSeparator hidden={inGrid} />
                         {charge.isV2G ? (
                             <>
-                                <Stat {...statProps('v2gCharged')} icon={<Icon testID={'V2GbatteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                <Stat {...statProps('v2gCharged')} icon={<Icon testID={'V2GbatteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
                                     <Text testID={'V2GTotalkWhChargedText'} style={statTextStyle}>+{charge.getV2GEnergyCharged().toFixed(2)} kWh</Text>
                                 </Stat>
                                 <StatSeparator hidden={inGrid} />
-                                <Stat {...statProps('v2gDischarged')} icon={<Icon testID={'v2gChargedIcon'} name="house" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                <Stat {...statProps('v2gDischarged')} icon={<Icon testID={'v2gChargedIcon'} name="house" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
                                     <Text testID={'V2GDischargedkWhText'} style={statTextStyle}>-{charge.getV2GEnergyDischarged().toFixed(2)} kWh</Text>
                                 </Stat>
                                 <StatSeparator hidden={inGrid} />
-                                <Stat {...statProps('v2gBalance')} icon={<Icon name="electric-car" size={STAT_ICON_SIZE} color={colours.text} />}>
+                                <Stat {...statProps('v2gBalance')} icon={<Icon name="electric-car" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
                                     <Text testID={'V2GEnergyRecoveredText'} style={statTextStyle}>{charge.getV2GEnergyCharged() >= 0 ? '+' : ''}{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
                                 </Stat>
                             </>
                         ) : (
                             // pas de puissance moyenne pour une session V2G
                             // icône plutôt qu'un « ø » écrit : elle ne grossit pas avec la police (le texte débordait de la place de l'icône)
-                            <Stat {...statProps('power')} icon={<CommunityIcon name="diameter-variant" size={STAT_ICON_SIZE + 2} color={colours.text} />}>
+                            <Stat {...statProps('power')} icon={<CommunityIcon name="diameter-variant" size={STAT_ICON_SIZE + 2} color={colours.secondaryText} />}>
                                 <Text testID={'averagePowerText'} style={statTextStyle}>{charge.getAverageChargeSpeed().toFixed(2)} kW</Text>
                             </Stat>
                         )}
@@ -271,8 +270,8 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                             onPress={openSubCharges}
                         >
                             <Icon testID={'mergeChargeIcon'} name="merge" size={13} color={colours.text} />
-                            <Text testID={'mergeChargeCount'} style={[styles.lightText, { color: colours.text }]}>{charge.getSubCharges().length}</Text>
-                            <Text style={[styles.lightText, { color: colours.text }]}>{languageHandler.getTranslation('mergedChargesLabel')}</Text>
+                            <Text testID={'mergeChargeCount'} style={[styles.caption, { color: colours.secondaryText }]}>{charge.getSubCharges().length}</Text>
+                            <Text style={[styles.caption, { color: colours.secondaryText }]}>{languageHandler.getTranslation('mergedChargesLabel')}</Text>
                             <Icon name="arrow-forward-ios" size={11} color={colours.text} />
                         </TouchableOpacity>
                     )}
@@ -284,10 +283,11 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
 
 const styles = StyleSheet.create({
     card: {
-        padding: 15,
-        marginHorizontal: 10,
-        marginVertical: 8,
-        borderRadius: 7,
+        paddingVertical: 14,
+        paddingHorizontal: 8,
+        marginHorizontal: 8,
+        marginVertical: 4,
+        borderRadius: 16,
     },
     subCharges: {
         paddingBottom: 20,
@@ -302,10 +302,13 @@ const styles = StyleSheet.create({
         flex: 1,
         gap: 6,
     },
-    lightText: {
-        fontSize: 11,
-        fontFamily: fontFamilyLight,
-        fontWeight: fontWeightLight,
+    caption: {
+        flexShrink: 1,
+        fontSize: 12,
+    },
+    endLevel: {
+        fontFamily: fontFamilyBold,
+        fontWeight: fontWeightBold,
     },
     levelsRow: {
         flexDirection: 'row',
@@ -338,7 +341,7 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-end',
     },
     statText: {
-        fontSize: 10,
+        fontSize: 11,
     },
     statSeparator: {
         width: 1,

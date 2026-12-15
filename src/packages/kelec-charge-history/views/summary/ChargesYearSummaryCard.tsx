@@ -6,11 +6,11 @@ import Text from "../../../../screen/Common/CustomText";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import CarsViewContext from "../../../../lib/Contexts/CarsViewContext";
 import { formatNumberWithLeadingZero } from "../../../../lib/graphics/utils";
-import { NEUTRAL_500, NEUTRAL_ZERO, WHITE_COLOUR } from "../../../kelec-model/lib/colours";
-import { fontFamilyLight, fontWeightLight } from "../../../kelec-model/lib/fonts";
+import { NEUTRAL_500, NEUTRAL_ZERO } from "../../../kelec-model/lib/colours";
+import { fontFamilyBold, fontWeightBold } from "../../../kelec-model/lib/fonts";
 import { ALL_YEARS, CHARGES_SUMMARY_METRICS, ChargesSummaryMetric, ChargesSummaryPeriod } from "../../models/ChargesYearSummary";
 import { useChargesYearSummary } from "../../controllers/useChargesYearSummary";
-import { useHistoryColours } from "../historyColours";
+import { historyCard, useHistoryColours } from "../historyColours";
 import ChargesYearChart from "./ChargesYearChart";
 import SummaryChoiceSheet from "./SummaryChoiceSheet";
 import SummaryTotalRow, { useSummaryTotalStyles } from "./SummaryTotalRow";
@@ -62,7 +62,7 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
     };
 
     return (
-        <View testID="yearSummary" style={styles.container}>
+        <View testID="yearSummary" style={[styles.container, { backgroundColor: colours.card }]}>
             <View style={styles.header}>
                 <Pressable testID="summaryMetricButton" onPress={() => showSheet('metric')} style={styles.titleColumn}>
                     <View style={styles.titleRow}>
@@ -71,13 +71,13 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
                         </Text>
                         <Icon name="arrow-forward-ios" size={12} color={colours.text} style={styles.chevronDown} />
                     </View>
-                    <Text style={[styles.subtitle, { color: colours.text }]}>{languageHandler.getTranslation(period === ALL_YEARS ? "yearlySummary" : "monthlySummary")}</Text>
+                    <Text style={[styles.subtitle, { color: colours.secondaryText }]}>{languageHandler.getTranslation(period === ALL_YEARS ? "yearlySummary" : "monthlySummary")}</Text>
                 </Pressable>
 
                 <Pressable
                     testID="summaryYearButton"
                     onPress={() => showSheet('year')}
-                    style={[styles.yearBox, { backgroundColor: WHITE_COLOUR(isDarkMode), borderColor: colours.border }]}
+                    style={[styles.yearBox, { backgroundColor: colours.segment }]}
                 >
                     <Text style={[styles.yearText, { color: valueColour }]} testID="summaryYear">{periodLabel(period)}</Text>
                     <Icon name="arrow-forward-ios" size={14} color={valueColour} style={styles.chevronDown} />
@@ -86,7 +86,7 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
 
             <ChargesYearChart summary={summary} metric={metric} onPressBar={onPressBar} />
 
-            <View style={styles.totals}>
+            <View>
                 <SummaryTotalRow icon="bolt" iconColour={theme.colors.chargeAdded} label={languageHandler.getTranslation("totalChargesCount")}>
                     <Text style={valueStyle} testID="summaryTotalCount">{summary.totalCount}</Text>
                 </SummaryTotalRow>
@@ -132,18 +132,21 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
 
 const styles = StyleSheet.create({
     container: {
-        marginHorizontal: 16,
-        marginBottom: 20,
+        ...historyCard,
+        paddingHorizontal: 16,
+        paddingTop: 18,
+        paddingBottom: 6,
         gap: 14,
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'flex-start',
+        alignItems: 'center',
+        gap: 8,
     },
     titleColumn: {
         flexShrink: 1,
-        paddingLeft: 6,
+        gap: 3,
     },
     titleRow: {
         flexDirection: 'row',
@@ -151,12 +154,13 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     title: {
-        fontSize: 16,
-        fontFamily: fontFamilyLight,
-        fontWeight: fontWeightLight,
+        flexShrink: 1,
+        fontSize: 17,
+        fontFamily: fontFamilyBold,
+        fontWeight: fontWeightBold,
     },
     subtitle: {
-        fontSize: 10,
+        fontSize: 12,
     },
     // chevron « arrow-forward-ios » tourné vers le bas (liste déroulante)
     chevronDown: {
@@ -167,20 +171,19 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         minWidth: 85,
-        height: 27,
+        minHeight: 34,
+        maxWidth: '50%',
         gap: 8,
-        paddingHorizontal: 9,
-        borderWidth: 1,
-        borderRadius: 5,
+        paddingHorizontal: 12,
+        borderRadius: 18,
     },
     yearText: {
+        flexShrink: 1,
         fontSize: 14,
     },
-    totals: {
-        paddingHorizontal: 5,
-    },
     totalSeparator: {
-        height: 1,
+        height: StyleSheet.hairlineWidth,
+        marginLeft: 42,
     },
 });
 

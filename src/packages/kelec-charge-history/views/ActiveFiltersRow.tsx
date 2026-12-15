@@ -61,15 +61,16 @@ function ActiveFiltersRow({ onOpenFilters }: Props): React.JSX.Element {
 const styles = StyleSheet.create({
     row: {
         flexDirection: 'row',
-        padding: 10,
-        gap: 10,
+        paddingVertical: 10,
+        paddingHorizontal: 16,
+        gap: 8,
     },
     chip: {
         flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'center',
         padding: 10,
-        borderRadius: 15,
+        borderRadius: 24,
     },
     filtersChip: {
         minWidth: 100,

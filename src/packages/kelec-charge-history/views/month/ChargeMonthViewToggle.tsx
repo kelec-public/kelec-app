@@ -33,7 +33,7 @@ function ChargeMonthViewToggle({ view, onChange }: Props): React.JSX.Element {
                         onPress={() => onChange(option.view)}
                         style={[styles.option, selected && [styles.selected, { backgroundColor: colours.segmentSelected }]]}
                     >
-                        <Text style={[styles.label, { color: colours.text, opacity: selected ? 1 : 0.6 }]}>
+                        <Text style={[styles.label, { color: selected ? colours.text : colours.secondaryText }]}>
                             {languageHandler.getTranslation(option.labelKey)}
                         </Text>
                     </Pressable>
@@ -46,25 +46,26 @@ function ChargeMonthViewToggle({ view, onChange }: Props): React.JSX.Element {
 const styles = StyleSheet.create({
     container: {
         flexDirection: 'row',
-        borderRadius: 3,
-        padding: 2,
+        borderRadius: 20,
+        padding: 4,
     },
     option: {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        height: 23,
-        borderRadius: 3,
+        minHeight: 32,
+        borderRadius: 20,
     },
     selected: {
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.25,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
         shadowRadius: 3,
         elevation: 2,
     },
     label: {
-        fontSize: 12,
+        textAlign: 'center',
+        fontSize: 13,
     },
 });
 
