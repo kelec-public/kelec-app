@@ -1,4 +1,4 @@
-import { surfaces } from "../../kelec-model/view/surfaces";
+import { subTitle } from "../../kelec-model/view/Titles";
 import { ActivityIndicator, StyleSheet, useColorScheme, View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
 import CustomDropDown, { DropDownData, DropDownType } from "../../../screen/Common/DropDown";
@@ -83,7 +83,7 @@ const AsyncDropDown = (props: DropDownViewProps) => {
             }}
         >
             <Text
-                style={[surfaces.sectionTitle, { color: BLACK_COLOUR(isDarkMode) }, error && value === null && styles.error]}
+                style={[subTitle, { color: BLACK_COLOUR(isDarkMode) }, error && value === null && styles.error]}
                 testID={title + "Text"}
             >
                 {languageHandler.getTranslation(title)}

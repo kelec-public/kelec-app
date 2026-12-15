@@ -46,7 +46,8 @@ Les cartes ont un rayon de 22, les blocs internes de 14. La marge de référence
 ## Couleurs et texte
 
 - Appeler `useSurfaceColours()` dans la vue. Garder les styles statiques dans `StyleSheet.create` et ajouter les couleurs au rendu pour suivre le changement de thème.
-- Utiliser `surfaces.sectionTitle` pour les titres de section, `colours.text` pour les valeurs et `colours.secondaryText` pour les légendes, unités et aides.
+- Réserver le gras au titre de page (`title1`) et aux vrais titres de section (`surfaces.sectionTitle`). Une carte peut contenir un simple choix, comme une marque de voiture. Dans ce cas, garder la graisse normale de `CustomText`. Le contour et le bouton radio indiquent la sélection.
+- Pour les sous-titres d’étape et les libellés de formulaire, utiliser `subTitle` de [Titles.tsx](../src/packages/kelec-model/view/Titles.tsx) en graisse légère. Utiliser `colours.text` pour les valeurs et `colours.secondaryText` pour les légendes, unités et aides.
 - Séparer les cartes par le fond et l'espace. Réserver `colours.border` aux contours utiles. Conserver les couleurs métier du thème pour la charge, les avertissements et les erreurs. Accompagner une sélection d'un indicateur et de son état accessible.
 - Pour une variante propre à un domaine, composer la palette commune comme dans [historyColours.ts](../src/packages/kelec-charge-history/views/historyColours.ts). Ajouter les nouveaux styles réutilisables dans `kelec-model` sans y importer une fonctionnalité.
 

@@ -78,7 +78,7 @@ const StepLayout = ({ children, ...props }: Props) => {
                                 )}
                             </View>
                             {subtitle && (
-                                <Text style={surface ? [surfaces.sectionTitle, { color: colours.text }] : subTitle} testID={testID ? `${testID}Subtitle` : undefined}>
+                                <Text style={[subTitle, surface && { color: colours.text }]} testID={testID ? `${testID}Subtitle` : undefined}>
                                     {subtitle}
                                 </Text>
                             )}

@@ -8,7 +8,7 @@ import StepLayout from "../../../../kelec-model/view/StepLayout";
 import { SELECTABLE_CAR_MAKERS } from "../../../models/carMakers";
 import { ViewsAvailable } from "../../../../../Main";
 import KelecCard from "../../../../kelec-model/view/Card";
-import { cardSpacing, surfaces, useSurfaceColours } from "../../../../kelec-model/view/surfaces";
+import { cardSpacing, useSurfaceColours } from "../../../../kelec-model/view/surfaces";
 import { spacerXXL } from "../../../../kelec-model/view/Spacers";
 
 type Props = {
@@ -38,7 +38,7 @@ const CarMakerSelectView = (props: Props) => {
                 style={styles.logo}
                 source={getCarMakerLogo(carMakerElem.brand, colours.isDarkMode)}
             />
-            <Text style={[surfaces.sectionTitle, { color: colours.text }]}>{carMakerElem.display}</Text>
+            <Text style={{ color: colours.text }}>{carMakerElem.display}</Text>
         </KelecCard>
     }
 

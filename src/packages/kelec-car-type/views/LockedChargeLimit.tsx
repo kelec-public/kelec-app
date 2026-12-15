@@ -7,7 +7,7 @@ import KelecCard from "../../kelec-model/view/Card";
 import { NEUTRAL_100, NEUTRAL_300, NEUTRAL_450, PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
 import { fontFamilyBold, fontWeightBold } from "../../kelec-model/lib/fonts";
 import { spacerL, spacerM } from "../../kelec-model/view/Spacers";
-import { subTitle3 } from "../../kelec-model/view/Titles";
+import { subTitle, subTitle3 } from "../../kelec-model/view/Titles";
 import { CommonStyles } from "../../kelec-model/view/Styles";
 import { formatChargingLimitUpdate } from "../models/carTypeForm";
 
@@ -25,7 +25,7 @@ const LockedChargeLimit = ({ chargingLimit, lastUpdate }: Props) => {
 
     return (
         <View style={styles.section}>
-            <Text style={surfaces.sectionTitle}>{t("chargingLimitSetInTheCar")}</Text>
+            <Text style={subTitle}>{t("chargingLimitSetInTheCar")}</Text>
             <KelecCard variant="surface">
                 <View testID="chargingLimitLocked" style={[CommonStyles.container, styles.content]}>
                     <View style={styles.row}>

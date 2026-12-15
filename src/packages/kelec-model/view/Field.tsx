@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import Text from '../../../screen/Common/CustomText';
 import { spacerM, spacerS } from './Spacers';
+import { subTitle } from './Titles';
 import { PRIMARY_COLOUR } from '../lib/colours';
 import { cardSpacing, surfaces, useSurfaceColours } from './surfaces';
 import { RefObject, useState } from 'react';
@@ -70,7 +71,7 @@ const Field = (props: FieldProps) => {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.group}>
-      {label && <Text style={[surfaces.sectionTitle, { color: colours.text }]}>{label}</Text>}
+      {label && <Text style={[subTitle, { color: colours.text }]}>{label}</Text>}
       <TextInput
         ref={ref}
         importantForAutofill="yes"

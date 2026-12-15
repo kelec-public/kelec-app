@@ -1,4 +1,4 @@
-import { surfaces } from "../../kelec-model/view/surfaces";
+import { subTitle } from "../../kelec-model/view/Titles";
 import { View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
 import { useContext } from "react";
@@ -26,7 +26,7 @@ const ChargeLimitSlider = (props: ChargeLimitSliderProps) => {
             }}
         >
             <Text
-                style={surfaces.sectionTitle}
+                style={subTitle}
             >
                 {languageHandler.getTranslation("chargingLimitSetInTheCar")}
             </Text>
