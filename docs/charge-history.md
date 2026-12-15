@@ -39,7 +39,6 @@ kelec-charge-history/
 │   ├── chargesExport.ts       Génération xlsx + feuille de partage
 │   ├── chargeCost.ts          Coût d'une charge : prix saisi, sinon tarif (V2G : aucun ; fusionnée : somme des sous-charges) (pur)
 │   ├── chargeCostOverridesRepository.ts   Prix saisis à la main (<vin>/chargeCostOverrides)
-│   ├── chargeProfileAssignmentsRepository.ts   Profils choisis (<vin>/chargeProfileAssignments)
 │   ├── createChargesSource.ts Choix de la source selon le constructeur
 │   └── sources/
 │       ├── renaultChargesSource.ts   Renault / Dacia / Alpine : API historique + sessions V2G
@@ -125,7 +124,6 @@ Si le modèle n'est pas renseigné (`max_ac_power` à 0), le seuil reste à 26 k
 | `<vin>/chargesHistoryIndex<i>` | Lots de 50 charges (JSON) |
 | `<vin>/chargesHistorySaved` | Ancien format (toutes les charges dans une seule entrée) : relu si présent, supprimé à la première écriture |
 | `<vin>/chargeCostOverrides` | Prix saisis à la main : `[{ chargeStartDate, amount }]` |
-| `<vin>/chargeProfileAssignments` | Profil de recharge choisi : `[{ chargeStartDate, profileId }]` (absent : profil par défaut) |
 | `chargeDetailLayout` | Disposition du détail d'une charge (commune à toutes les voitures) : `{ order, hidden }` |
 | `<vin>/chargeEdits` | Corrections saisies à la main : `[{ chargeStartDate, <champs corrigés> }]` |
 
@@ -181,8 +179,10 @@ Les profils (domicile, extérieur…) et leurs tarifs sont dans [`kelec-charge-c
 - **Profil au prix variable** : pas de sources, seulement la saisie du prix payé (`variablePriceEditor`). On peut enregistrer le profil sans prix
   (la charge n'a alors pas de coût) et le saisir plus tard. Revenir d'un prix variable à un profil avec tarif repasse sur « Au tarif ».
 - **Coût** : prix saisi, sinon tarif du profil de la charge (`profileTariffs(findProfile(...))`, aucun pour un prix variable). Charge fusionnée : chaque sous-charge avec son profil.
-- **Stockage** : `<vin>/chargeProfileAssignments`, à part des charges comme les prix saisis. Le profil par défaut n'est pas enregistré (l'entrée est retirée).
-  Un profil supprimé : ses charges repassent au profil par défaut. L'import / l'export ne reprennent pas le profil.
+- **Stockage** : `<vin>/chargeProfileAssignments`, à part des charges comme les prix saisis. La clé appartient à `kelec-charge-cost`
+  (`ChargeProfileAssignmentsRepository`, via son `index.ts`), qui y reporte les charges d'un profil supprimé sur le profil par défaut.
+  Le profil choisi est toujours enregistré, domicile compris ; une charge jamais modifiée n'a pas d'entrée (profil par défaut).
+  L'import / l'export ne reprennent pas le profil.
 
 ### Disposition du détail (cartes façon widgets iOS)
 

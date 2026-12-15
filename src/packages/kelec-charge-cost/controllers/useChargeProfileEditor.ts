@@ -5,6 +5,7 @@ import MainContext from "../../../lib/Contexts/MainContext";
 import { ChargeProfile, CHARGE_PROFILE_ICONS, defaultProfile, nameToStore, profileName, withProfile } from "../models/ChargeProfile";
 import { TariffSettings } from "../models/Tariff";
 import { TariffRepository } from "../services/tariffRepository";
+import { ChargeProfileAssignmentsRepository } from "../services/chargeProfileAssignmentsRepository";
 
 /** Profil en cours de saisie. */
 export type ChargeProfileDraft = {
@@ -64,12 +65,24 @@ export function useChargeProfileEditor(vin: string, profileId: string | undefine
 
     const isDefault = !!profile && defaultProfile(settings?.profiles ?? [])?.id === profile.id;
 
-    const remove = () => {
-        if (!settings || !profile || isDefault) return;
-        Alert.alert(t("deleteChargeProfile"), t("deleteChargeProfileMessage"), [
+    /**
+     * Suppression, après confirmation : le message dit combien de charges passent au profil par défaut.
+     * Leurs rattachements sont réécrits avec l'id du profil par défaut, puis le profil et ses tarifs sont supprimés.
+     */
+    const remove = async () => {
+        const fallback = settings && defaultProfile(settings.profiles);
+        if (!settings || !profile || isDefault || !fallback) return;
+        const count = await ChargeProfileAssignmentsRepository.count(vin, profile.id);
+        const message = count === 0
+            ? t("deleteChargeProfileMessage")
+            : t("deleteChargeProfileWithChargesMessage")
+                .replace('{count}', String(count))
+                .replace('{profile}', profileName(fallback, t));
+        Alert.alert(t("deleteChargeProfile"), message, [
             { text: t("cancel"), style: 'cancel' },
             {
                 text: t("confirm"), style: 'destructive', onPress: async () => {
+                    await ChargeProfileAssignmentsRepository.reassign(vin, profile.id, fallback.id);
                     await TariffRepository.save(vin, { ...settings, profiles: settings.profiles.filter(other => other.id !== profile.id) });
                     onDone();
                 },

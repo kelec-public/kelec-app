@@ -15,3 +15,5 @@ export type { Currency, Tariff, TariffSettings } from "./models/Tariff";
 export { currencySymbol } from "./services/priceFormat";
 export { defaultProfile, findProfile, hasAnyTariff, profileName, profileTariffs } from "./models/ChargeProfile";
 export type { ChargeProfile } from "./models/ChargeProfile";
+export { ChargeProfileAssignmentsRepository } from "./services/chargeProfileAssignmentsRepository";
+export type { ChargeProfileAssignmentJSON } from "./services/chargeProfileAssignmentsRepository";

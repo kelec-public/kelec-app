@@ -1,15 +1,10 @@
+import { ChargeProfileAssignmentJSON } from "../../kelec-charge-cost";
 import ChargeStartIndex from "./ChargeStartIndex";
 import Charge from "./Charge";
 
-/** Forme stockée : le profil de recharge choisi pour une charge, repérée par son début. */
-export type ChargeProfileAssignmentJSON = {
-    chargeStartDate: string;
-    profileId: string;
-};
-
 /**
- * Profils de recharge choisis à la main (domicile, extérieur…, voir kelec-charge-cost). Une charge sans profil choisi
- * (ou dont le profil a été supprimé) est au profil par défaut. Retrouvée par son début, à 5 secondes près, comme les prix saisis.
+ * Profils de recharge choisis à la main (domicile, extérieur…, voir kelec-charge-cost), stockés par kelec-charge-cost.
+ * Une charge sans profil choisi est au profil par défaut. Retrouvée par son début, à 5 secondes près, comme les prix saisis.
  */
 class ChargeProfileAssignments {
     private readonly index: ChargeStartIndex<ChargeProfileAssignmentJSON>;
@@ -31,13 +26,13 @@ class ChargeProfileAssignments {
         return this.index.find(charge)?.profileId ?? null;
     }
 
-    /** Copie avec le profil de cette charge ; `null` : retour au profil par défaut. */
-    with(charge: Charge, profileId: string | null): ChargeProfileAssignments {
+    /** Copie avec le profil de cette charge (remplace celui déjà choisi). */
+    with(charge: Charge, profileId: string): ChargeProfileAssignments {
         const found = this.index.find(charge);
-        const others = this.entries.filter(entry => entry !== found);
-        return new ChargeProfileAssignments(profileId === null
-            ? others
-            : [...others, { chargeStartDate: charge.getStartDate().toISOString(), profileId }]);
+        return new ChargeProfileAssignments([
+            ...this.entries.filter(entry => entry !== found),
+            { chargeStartDate: charge.getStartDate().toISOString(), profileId },
+        ]);
     }
 }
 

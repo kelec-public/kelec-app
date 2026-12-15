@@ -7,7 +7,7 @@ import { createChargesSource } from "../services/createChargesSource";
 import ChargeCostOverrides from "../models/ChargeCostOverrides";
 import { ChargeCostOverridesRepository } from "../services/chargeCostOverridesRepository";
 import ChargeProfileAssignments from "../models/ChargeProfileAssignments";
-import { ChargeProfileAssignmentsRepository } from "../services/chargeProfileAssignmentsRepository";
+import { ChargeProfileAssignmentsRepository } from "../../kelec-charge-cost";
 import { CarTypeRepository } from "../../kelec-garage";
 import ChargeEdits, { ChargeCorrection } from "../models/ChargeEdits";
 import { ChargeEditsRepository } from "../services/chargeEditsRepository";
@@ -34,8 +34,8 @@ type ChargesHistoryController = {
     importCostOverrides: (costs: ManualCost[]) => Promise<void>;
     /** Profils de recharge choisis pour les charges (stockés localement, quel que soit le constructeur). */
     profileAssignments: ChargeProfileAssignments;
-    /** Enregistre le profil de recharge d'une charge (`null` : profil par défaut). */
-    setChargeProfile: (charge: Charge, profileId: string | null) => Promise<void>;
+    /** Enregistre le profil de recharge d'une charge. */
+    setChargeProfile: (charge: Charge, profileId: string) => Promise<void>;
     /** Corrections des charges saisies à la main (stockées localement, quel que soit le constructeur). */
     edits: ChargeEdits;
     /** Enregistre la correction d'une charge, ou la retire (`null` : retour aux données de la voiture). */
@@ -166,15 +166,15 @@ export function ChargesHistoryProvider({ carModel, account, children }: Props): 
 
     useEffect(() => {
         ChargeProfileAssignmentsRepository.get(vin).then(loaded => {
-            if (isMounted.current) setProfileAssignments(loaded);
+            if (isMounted.current) setProfileAssignments(ChargeProfileAssignments.fromJSON(loaded));
         });
     }, [vin]);
 
-    const setChargeProfile = useCallback(async (charge: Charge, profileId: string | null) => {
-        // relu avant l'écriture : le stockage fait foi
-        const stored = await ChargeProfileAssignmentsRepository.get(vin);
+    const setChargeProfile = useCallback(async (charge: Charge, profileId: string) => {
+        // relu avant l'écriture : le stockage fait foi (un profil supprimé a pu y faire passer des charges sur un autre)
+        const stored = ChargeProfileAssignments.fromJSON(await ChargeProfileAssignmentsRepository.get(vin));
         const next = stored.with(charge, profileId);
-        await ChargeProfileAssignmentsRepository.save(vin, next);
+        await ChargeProfileAssignmentsRepository.save(vin, next.toJSON());
         if (isMounted.current) setProfileAssignments(next);
     }, [vin]);
 

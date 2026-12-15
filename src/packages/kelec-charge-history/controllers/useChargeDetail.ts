@@ -1,7 +1,7 @@
 import { useContext, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import MainContext from "../../../lib/Contexts/MainContext";
-import { computeCostBreakdown, defaultProfile, findProfile, parsePrice, profileTariffs, useTariffSettings } from "../../kelec-charge-cost";
+import { computeCostBreakdown, findProfile, parsePrice, profileTariffs, useTariffSettings } from "../../kelec-charge-cost";
 import Charge from "../models/Charge";
 import { ChargePriceSource, ManualPriceUnit } from "../models/ChargePrice";
 import { chargeCost } from "../services/chargeCost";
@@ -83,8 +83,7 @@ export function useChargeDetail(chargeStartDate: string) {
             return;
         }
         if (isProfileChanged && profile) {
-            // profil par défaut : rien à retenir
-            await setChargeProfile(charge, profile.id === defaultProfile(profiles)?.id ? null : profile.id);
+            await setChargeProfile(charge, profile.id);
         }
         await setCostOverride(charge, canSaveWithoutPrice ? null : draftManual);
         setDraftProfileId(null);

@@ -18,7 +18,8 @@ kelec-charge-cost/
 │   ├── tariffList.ts          Ajout / modification par id, suppression, fin et état (terminé, en cours, à venir) d'un tarif (pur)
 │   ├── tariffRepository.ts    Lecture / écriture (tarifs par VIN, devise globale), migration de l'ancien tarif commun, abonnement aux enregistrements
 │   ├── offPeakSummary.ts      Plages sur la journée (frise), heures pleines (le reste de la journée), total par jour / semaine, jours aux mêmes plages, noms des jours, économie en %
-│   └── priceFormat.ts         Montants dans la devise, symbole de la devise, dates locales
+│   ├── priceFormat.ts         Montants dans la devise, symbole de la devise, dates locales
+│   └── chargeProfileAssignmentsRepository.ts   Profil choisi par charge (lu et écrit par l'historique), nombre de charges d'un profil, report sur un autre profil
 ├── controllers/
 │   ├── useTariffSettings.ts   Tarifs d'une voiture lus au montage, puis mis à jour à chaque enregistrement (aussi utilisé par l'historique)
 │   ├── useTariffList.ts       Tarifs relus à chaque affichage de la page, profil affiché, devise, pertes à la recharge (texte saisi, enregistré à chaque valeur valide)
@@ -54,7 +55,10 @@ Une voiture se recharge à plusieurs endroits : chaque **profil** (nom, icône) 
 - **Profils de départ** (tant que la voiture n'en a pas enregistré) : « Domicile » (`home`, icône maison, les tarifs enregistrés avant les profils)
   et « Extérieur » (`outside`, borne, prix variable). Leur nom est traduit (`chargeProfileHome`, `chargeProfileOutside`) tant qu'ils ne sont pas renommés.
 - **Profil par défaut** : le premier de la liste. C'est celui des charges sans profil choisi, ou dont le profil a été supprimé. Il ne se supprime pas.
-- Les autres profils se suppriment (avec leurs tarifs) ; leurs charges repassent au profil par défaut.
+- Les autres profils se suppriment (avec leurs tarifs), après une confirmation qui dit combien de charges y sont rattachées
+  (`deleteChargeProfileWithChargesMessage`, avec `{count}` et `{profile}` : le nom du profil par défaut ; sans charge : `deleteChargeProfileMessage`).
+  Leurs charges sont rattachées au profil par défaut : dans `<vin>/chargeProfileAssignments`, l'id du profil supprimé est remplacé par le sien.
+  Une charge avec un prix saisi le garde ; les autres sont calculées au tarif du profil par défaut.
 - Passer un profil au prix variable garde ses tarifs (ignorés) : on peut revenir en arrière.
 - Un profil a un nom (obligatoire) et une icône parmi `CHARGE_PROFILE_ICONS` (MaterialIcons).
 - Dans un profil, les tarifs suivent les règles ci-dessous (périodes, « depuis le début »…), indépendamment des autres profils.
@@ -131,6 +135,7 @@ Les paramètres de route sont sérialisables (`vin`, et `tariffId` pour la saisi
 |---|---|---|
 | `electricityTariffs` (AppStorage) | `{ currency, tariffs? }` : la devise de l'app. `tariffs` est l'ancien tarif commun à toutes les voitures, gardé tel quel mais plus écrit | `kelec-charge-cost` (`TariffRepository`) |
 | `<vin>/electricityTariffs` (VinStorage) | `Tariff[]` de tous les profils, chacun avec `profileId` (absent : profil `home`, comme tous les tarifs enregistrés avant les profils) | `kelec-charge-cost` (`TariffRepository`) |
+| `<vin>/chargeProfileAssignments` (VinStorage) | Profil choisi par charge : `[{ chargeStartDate, profileId }]`. Absente pour une charge : profil par défaut | `kelec-charge-cost` (`ChargeProfileAssignmentsRepository`), utilisée par `kelec-charge-history` |
 | `<vin>/chargeProfiles` (VinStorage) | Profils sans leurs tarifs : `[{ id, name?, icon, variablePrice? }]`. Absente : les profils de départ | `kelec-charge-cost` (`TariffRepository`) |
 | `<vin>/chargingLoss` (VinStorage) | Pertes à la recharge en % (texte, ex. `'12.5'`). Absente : aucune perte (retirée quand on revient à 0) | `kelec-charge-cost` (`TariffRepository`) |
 | `electricityTariffsPerVehicle` (AppStorage) | `'true'` une fois l'ancien tarif commun recopié sur les voitures | `kelec-charge-cost` (`TariffRepository`) |
@@ -148,7 +153,8 @@ Les lectures et écritures attendent une migration en cours. En cas d'échec, ri
 - `__tests__/packages/kelec-charge-cost/tariffs.test.ts` : profils (par défaut, prix variable, noms traduits, tarifs rangés par profil, suppression), saisie (prix, plages), ajout / modification par id, dates en double,
   tarif « depuis le début », suppression, fin d'un tarif, stockage par voiture et devise commune, pertes (saisie, stockage par voiture), migration de l'ancien tarif commun, format des prix, total d'heures creuses, heures pleines, économie, état d'un tarif,
   plages selon le jour (chevauchement sur la semaine, ordre des jours, jours regroupés, total par semaine, jours en texte).
-- `__tests__/CarView/Charges/ChargeCosts.test.tsx` (« a new charging profile is created… ») : nom obligatoire, icône, tarif du nouveau profil.
+- `__tests__/CarView/Charges/ChargeCosts.test.tsx` (« a new charging profile is created… ») : nom obligatoire, icône, tarif du nouveau profil ;
+  (« deleting a profile… ») message avec le nombre de charges, charges reportées sur le domicile, profil par défaut non supprimable.
 - `__tests__/SettingsView/SettingsView.test.tsx` (« should set the electricity tariff ») : une voiture (ouverture directe), devise, premier tarif, passage en HP / HC, prix manquant refusé ;
   (« with several cars… ») choix de la voiture, tarif enregistré pour elle seule ;
   (« off-peak hours can depend on the day of the week ») jours d'une plage, frise par groupe de jours, dernier jour gardé.

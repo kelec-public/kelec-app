@@ -281,7 +281,9 @@ test('a charge switches from one charging profile to another: outside, at a vari
     expect(screen.getByTestId('chargeDetailCost').props.children).toBe(formatPrice(6.45, 'EUR'));
     await user.press(screen.getByTestId('saveChargeCostButton'));
     await waitFor(() => expect(screen.queryByTestId('saveChargeCostButton')).toBeNull());
-    expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeProfileAssignments') ?? 'null')).toEqual([]);
+    expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeProfileAssignments') ?? 'null')).toEqual([
+        { chargeStartDate: '2023-12-23T14:59:12.000Z', profileId: 'home' },
+    ]);
     expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeCostOverrides') ?? 'null')).toEqual([]);
 });
 
@@ -343,4 +345,85 @@ test('a new charging profile is created with its name, icon and own tariff', asy
     ]);
     await user.press(screen.getByTestId('chargeProfilehome'));
     expect(screen.getByTestId('noTariff')).toBeDefined();
+});
+
+test('deleting a profile tells how many charges go back to the default profile, and moves them there', async () => {
+    await AsyncStorage.setItem('electricityTariffsPerVehicle', 'true');
+    await AsyncStorage.setItem('vin1/electricityTariffs', JSON.stringify([
+        { id: 'flat', validFrom: null, kind: 'flat', pricePerKwh: 0.2 },
+        { id: 'workFlat', validFrom: null, kind: 'flat', pricePerKwh: 0.12, profileId: 'work' },
+    ]));
+    await AsyncStorage.setItem('vin1/chargeProfiles', JSON.stringify([
+        { id: 'home', icon: 'house' },
+        { id: 'work', name: 'Travail', icon: 'work' },
+    ]));
+    await AsyncStorage.setItem('vin1/chargeProfileAssignments', JSON.stringify([
+        { chargeStartDate: '2023-12-23T14:59:12.000Z', profileId: 'work' },
+    ]));
+    const alert = jest.mocked(Alert.alert);
+    alert.mockClear();
+    const user = userEvent.setup();
+    await openHistory(user);
+    // 32,25 kWh au tarif du travail (0,12 €/kWh)
+    await waitFor(() => expect(screen.getAllByTestId('chargeCostText').map(text => text.props.children))
+        .toEqual([formatPrice(3.87, 'EUR'), formatPrice(10, 'EUR')]));
+
+    await user.press(screen.getByTestId('openModal'));
+    await user.press(await screen.findByTestId('tariffButton'));
+    await screen.findByTestId('tariffListView');
+    await user.press(screen.getByTestId('chargeProfilework'));
+    await user.press(screen.getByTestId('editChargeProfileButton'));
+    await screen.findByTestId('chargeProfileEditorView');
+    await user.press(screen.getByTestId('deleteChargeProfileButton'));
+
+    // le message dit combien de charges passent au profil par défaut
+    const t = (key: string) => new LanguageHandler().getTranslation(key);
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(
+        t('deleteChargeProfile'),
+        t('deleteChargeProfileWithChargesMessage').replace('{count}', '1').replace('{profile}', t('chargeProfileHome')),
+        expect.any(Array),
+    ));
+    const buttons = alert.mock.calls[alert.mock.calls.length - 1][2] ?? [];
+    await act(async () => { await buttons.find(button => button.style === 'destructive')?.onPress?.(); });
+
+    await waitFor(() => expect(screen.queryByTestId('chargeProfileEditorView')).toBeNull());
+    expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeProfileAssignments') ?? 'null')).toEqual([
+        { chargeStartDate: '2023-12-23T14:59:12.000Z', profileId: 'home' },
+    ]);
+    expect(JSON.parse(await AsyncStorage.getItem('vin1/chargeProfiles') ?? 'null')).toEqual([{ id: 'home', icon: 'house' }]);
+    expect(JSON.parse(await AsyncStorage.getItem('vin1/electricityTariffs') ?? 'null')).toEqual([
+        { id: 'flat', validFrom: null, kind: 'flat', pricePerKwh: 0.2 },
+    ]);
+
+    // la charge est maintenant au tarif du domicile
+    await user.press(screen.getByTestId('tariffListBackButton'));
+    await waitFor(() => expect(screen.getAllByTestId('chargeCostText').map(text => text.props.children))
+        .toEqual([formatPrice(6.45, 'EUR'), formatPrice(10, 'EUR')]));
+});
+
+test('deleting a profile without charges only warns about its tariffs; the default profile cannot be deleted', async () => {
+    await AsyncStorage.setItem('vin1/chargeProfiles', JSON.stringify([
+        { id: 'home', icon: 'house' },
+        { id: 'work', name: 'Travail', icon: 'work' },
+    ]));
+    const alert = jest.mocked(Alert.alert);
+    alert.mockClear();
+    const user = userEvent.setup();
+    await openHistory(user);
+    await user.press(screen.getByTestId('openModal'));
+    await user.press(await screen.findByTestId('tariffButton'));
+    await screen.findByTestId('tariffListView');
+
+    await user.press(screen.getByTestId('editChargeProfileButton'));
+    await screen.findByTestId('chargeProfileEditorView');
+    expect(screen.queryByTestId('deleteChargeProfileButton')).toBeNull();
+    await user.press(screen.getByTestId('chargeProfileBackButton'));
+    await waitFor(() => expect(screen.queryByTestId('chargeProfileEditorView')).toBeNull());
+
+    await user.press(screen.getByTestId('chargeProfilework'));
+    await user.press(screen.getByTestId('editChargeProfileButton'));
+    await screen.findByTestId('chargeProfileEditorView');
+    await user.press(screen.getByTestId('deleteChargeProfileButton'));
+    const t = (key: string) => new LanguageHandler().getTranslation(key);
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(t('deleteChargeProfile'), t('deleteChargeProfileMessage'), expect.any(Array)));
 });
