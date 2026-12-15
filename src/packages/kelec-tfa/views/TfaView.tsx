@@ -66,6 +66,7 @@ const TfaView = ({ navigation, route, onTfaCompleted, onTfaValidated }: Props) =
 
     return (
         <StepLayout
+            variant="surface"
             testID="TfaView"
             title={languageHandler.getTranslation("addCar")}
             subtitle={languageHandler.getTranslation("tfaRequired")}

@@ -1,11 +1,10 @@
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { Ref } from "react";
-import { StyleSheet, View, useColorScheme } from "react-native";
-import { useTheme } from "@react-navigation/native";
+import { StyleSheet, View } from "react-native";
 import CarModel from "../../../lib/clients/cars/carModel";
 import CarIdentity from "./CarIdentity";
 import CarActions from "./CarActions";
 import CarImage, { CarImageHandle } from "./CarImage";
-import { borderColour } from "./profileStyles";
 
 type Props = {
     readonly carModel: CarModel;
@@ -18,11 +17,10 @@ type Props = {
 
 /** Une voiture de « Mes véhicules » (grille de deux colonnes) : image, nom puis actions. */
 function CarTile({ carModel, onRename, onDelete, imageRef, hideImage, onImageShownChange }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
-    const theme = useTheme();
+    const colours = useSurfaceColours();
 
     return (
-        <View style={[styles.tile, { backgroundColor: theme.colors.primaryContainer, borderColor: borderColour(isDarkMode) }]}>
+        <View style={[styles.tile, { backgroundColor: colours.card }]}>
             <CarImage vin={carModel.getVin()} style={styles.image} imageRef={imageRef} hidden={hideImage} onShownChange={onImageShownChange} />
             <View style={styles.identity}>
                 <CarIdentity carModel={carModel} />
@@ -36,8 +34,7 @@ const styles = StyleSheet.create({
     tile: {
         // deux colonnes, séparées par le `gap` de la grille
         width: '48.5%',
-        borderWidth: 1,
-        borderRadius: 2,
+        ...surfaces.card,
         padding: 8,
         justifyContent: 'space-between',
     },

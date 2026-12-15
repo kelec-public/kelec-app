@@ -18,7 +18,7 @@ function SummaryTotalRow({ icon, iconColour, label, children }: Props): React.JS
 
     return (
         <View style={styles.row}>
-            <View style={[styles.iconBox, { backgroundColor: colours.segment }]}>
+            <View style={[styles.iconBox, { backgroundColor: colours.surface }]}>
                 <Icon name={icon} size={16} color={iconColour ?? colours.text} />
             </View>
             <Text style={[styles.label, { color: colours.secondaryText }]} numberOfLines={1}>{label}</Text>
@@ -41,12 +41,12 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        paddingVertical: 11,
+        paddingVertical: 9,
     },
     iconBox: {
         width: 30,
         height: 30,
-        borderRadius: 8,
+        borderRadius: 15,
         alignItems: 'center',
         justifyContent: 'center',
     },

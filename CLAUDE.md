@@ -4,6 +4,8 @@ App React Native (TypeScript). Les fonctionnalités sont en cours de migration v
 lire [docs/packages-pattern.md](docs/packages-pattern.md) avant de toucher à `src/packages`.
 La migration avance par petites PR : ne pas élargir une tâche à d'autres packages sans le demander.
 
+Interface React Native : lire [docs/design-system.md](docs/design-system.md) avant de créer ou modifier une vue. Utiliser les couleurs, cartes et espacements de `kelec-model/view/surfaces`.
+
 Natif iOS (widgets, bridge RN, Apple Watch, package local `renaultApi`) : lire [docs/native-ios.md](docs/native-ios.md)
 avant de toucher à `ios/`. Les clés de stockage partagé et leurs formats y sont listés : ne jamais les renommer.
 Natif Android (widgets, bridge RN, modules `:carapi` / `:shared`, app Wear OS `:wear`) : lire

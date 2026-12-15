@@ -6,7 +6,7 @@ import { capitlizeFirstLetter } from "../../../../../lib/graphics/utils";
 import Account, { CarMaker } from "../../../../../lib/clients/accounts/account";
 import Field, { FieldType } from "../../../../kelec-model/view/Field";
 import StepLayout from "../../../../kelec-model/view/StepLayout";
-import { CommonStyles } from "../../../../kelec-model/view/Styles";
+import { cardSpacing, surfaces, useSurfaceColours } from "../../../../kelec-model/view/surfaces";
 import { TFA_ROUTE } from "../../../../kelec-tfa";
 import { useCredentialsController } from "../../../controllers/useCredentialsController";
 import { LoginEntryParamList } from "../../LoginEntryView";
@@ -35,6 +35,7 @@ const CredentialsView = ({ selectedCarMaker, setAccount, tfaValidations, navigat
 
     // Autoremplissage Android (enregistrement des identifiants par le système)
     const AutofillModule = getNativeAutofillModule();
+    const colours = useSurfaceColours();
     const emailRef = useRef<TextInput>(null);
     const passwordRef = useRef<TextInput>(null);
     const handleFocus = (ref: RefObject<TextInput> | undefined) => {
@@ -57,6 +58,7 @@ const CredentialsView = ({ selectedCarMaker, setAccount, tfaValidations, navigat
 
     return (
         <StepLayout
+            variant="surface"
             testID='credentialsStepView'
             title={languageHandler.getTranslation("addCar")}
             subtitle={languageHandler.getTranslation("loginWith") + " " + capitlizeFirstLetter(selectedCarMaker)}
@@ -68,7 +70,7 @@ const CredentialsView = ({ selectedCarMaker, setAccount, tfaValidations, navigat
             disableNext={!controller.canSubmit}
             nextButtonTestID="loginButton"
         >
-            <View style={[CommonStyles.container, CommonStyles.subView]}>
+            <View style={[surfaces.card, { backgroundColor: colours.card, padding: cardSpacing.inset, gap: cardSpacing.gap }]}>
                 <Field
                     ref={emailRef}
                     testID="emailInput"

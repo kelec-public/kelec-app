@@ -1,14 +1,13 @@
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { useContext, useState } from "react";
-import { StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Text from "../../../screen/Common/CustomText";
 import MainContext from "../../../lib/Contexts/MainContext";
 import CarModel from "../../../lib/clients/cars/carModel";
-import { getBlackColour } from "../../../lib/graphics/utils";
 import { Fonts } from "../../../../theme/typography";
 import RenameCarDialog from "./RenameCarDialog";
 import DeleteCarDialog from "./DeleteCarDialog";
-import { borderColour } from "./profileStyles";
 
 type Props = {
     readonly carModel: CarModel;
@@ -65,15 +64,15 @@ type ButtonProps = {
 }
 
 function CarActionButton({ testID, icon, label, onPress }: ButtonProps): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     return (
         <TouchableOpacity
             testID={testID}
             onPress={onPress}
-            style={[styles.button, { borderColor: borderColour(isDarkMode) }]}
+            style={[styles.button, { backgroundColor: colours.surface }]}
         >
-            <Icon name={icon} size={15} color={getBlackColour(isDarkMode)} />
-            <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
+            <Icon name={icon} size={15} color={colours.text} />
+            <Text style={[styles.label, { color: colours.text }]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
         </TouchableOpacity>
     );
 }
@@ -87,10 +86,9 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 5,
-        minHeight: 28,
+        minHeight: 34,
         paddingHorizontal: 8,
-        borderWidth: 1,
-        borderRadius: 6,
+        ...surfaces.pill,
     },
     label: {
         fontFamily: Fonts.regular,

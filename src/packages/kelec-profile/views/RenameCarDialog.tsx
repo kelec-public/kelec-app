@@ -1,10 +1,9 @@
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { useContext, useEffect, useState } from "react";
-import { StyleSheet, TextInput, useColorScheme } from "react-native";
+import { StyleSheet, TextInput } from "react-native";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { Fonts } from "../../../../theme/typography";
-import { BLACK_COLOUR } from "../../kelec-model/lib/colours";
 import CarDialog from "./CarDialog";
-import { borderColour } from "./profileStyles";
 
 type Props = {
     readonly visible: boolean;
@@ -15,7 +14,7 @@ type Props = {
 
 /** Fenêtre « Renommer » : un champ prérempli avec le nom actuel. */
 function RenameCarDialog({ visible, currentName, onCancel, onConfirm }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
     const [name, setName] = useState(currentName);
 
@@ -37,7 +36,7 @@ function RenameCarDialog({ visible, currentName, onCancel, onConfirm }: Props): 
                 testID="carNameInput"
                 value={name}
                 onChangeText={setName}
-                style={[styles.input, { color: BLACK_COLOUR(isDarkMode), borderColor: borderColour(isDarkMode) }]}
+                style={[styles.input, { color: colours.text, borderColor: colours.border }]}
             />
         </CarDialog>
     );
@@ -48,7 +47,7 @@ const styles = StyleSheet.create({
         height: 40,
         paddingHorizontal: 8,
         borderWidth: 1,
-        borderRadius: 3,
+        ...surfaces.inset,
         fontFamily: Fonts.regular,
         fontSize: 16,
     },

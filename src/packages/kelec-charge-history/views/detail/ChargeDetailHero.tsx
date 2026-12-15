@@ -1,3 +1,4 @@
+import { surfaces } from "../../../kelec-model/view/surfaces";
 import { useContext } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTheme } from '@react-navigation/native';
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
         flexWrap: 'wrap',
         justifyContent: 'space-between',
         gap: spacerS,
-        borderRadius: spacerM,
+        ...surfaces.inset,
         padding: spacerM,
     },
 });

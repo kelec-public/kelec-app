@@ -1,3 +1,4 @@
+import { cardSpacing, surfaces } from "../../kelec-model/view/surfaces";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useContext } from "react";
 import { useTheme } from '@react-navigation/native';
@@ -61,15 +62,16 @@ function ActiveFiltersRow({ onOpenFilters }: Props): React.JSX.Element {
 const styles = StyleSheet.create({
     row: {
         flexDirection: 'row',
-        padding: 10,
-        gap: 10,
+        paddingVertical: 10,
+        paddingHorizontal: cardSpacing.inset,
+        gap: 8,
     },
     chip: {
         flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'center',
         padding: 10,
-        borderRadius: 15,
+        ...surfaces.pill,
     },
     filtersChip: {
         minWidth: 100,

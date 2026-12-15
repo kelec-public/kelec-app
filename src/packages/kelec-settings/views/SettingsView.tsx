@@ -1,6 +1,6 @@
+import { cardSpacing, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { Modal, ScrollView, StyleSheet, View } from "react-native";
 import { useContext } from "react";
-import { useTheme } from '@react-navigation/native';
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import commonStyles from '../../../lib/graphics/commonStyle';
 import MainContext from '../../../lib/Contexts/MainContext';
@@ -17,8 +17,8 @@ const pkg = require('../../../../package.json');
 
 /** Onglet « Réglages ». */
 function SettingsView(): React.JSX.Element {
-    const theme = useTheme();
     const controller = useSettingsController();
+    const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
 
     return (
@@ -60,11 +60,10 @@ function SettingsView(): React.JSX.Element {
             />
             <View
                 testID='settingsView'
-                style={[commonStyles.flex, { backgroundColor: theme.colors.background }]}>
+                style={[commonStyles.flex, { backgroundColor: colours.background }]}>
                 {/* gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté */}
                 <SafeAreaView style={commonStyles.flex} edges={['top', 'left', 'right']}>
                     <SettingsHeader />
-                    <View style={commonStyles.navSeparator} />
                     <ScrollView
                         style={commonStyles.flex}
                         contentContainerStyle={styles.content}
@@ -75,7 +74,7 @@ function SettingsView(): React.JSX.Element {
                         {controller.sections.map(section => (
                             <SettingsSection key={section.title} section={section} />
                         ))}
-                        <Text testID="appVersion" style={styles.versionText}>Kelec {pkg.version}</Text>
+                        <Text testID="appVersion" style={[styles.versionText, { color: colours.secondaryText }]}>Kelec {pkg.version}</Text>
                     </ScrollView>
                 </SafeAreaView>
             </View>
@@ -85,10 +84,10 @@ function SettingsView(): React.JSX.Element {
 
 const styles = StyleSheet.create({
     content: {
-        gap: 25,
-        paddingTop: 15,
+        gap: 20,
+        paddingTop: cardSpacing.gap,
         paddingBottom: 40,
-        paddingHorizontal: 20,
+        paddingHorizontal: cardSpacing.inset,
     },
     versionText: {
         textAlign: 'center',

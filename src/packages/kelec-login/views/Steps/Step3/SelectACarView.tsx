@@ -35,6 +35,7 @@ const SelectACarView = ({ navigation, route, selectedVehicle, setSelectedVehicle
 
     return (
         <StepLayout
+            variant="surface"
             title={languageHandler.getTranslation("addCar")}
             subtitle={languageHandler.getTranslation("chooseTheCar")}
             nextLabel={languageHandler.getTranslation("next")}

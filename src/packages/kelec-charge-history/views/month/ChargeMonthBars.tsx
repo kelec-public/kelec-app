@@ -1,3 +1,4 @@
+import { surfaces } from "../../../kelec-model/view/surfaces";
 import { StyleSheet, View } from "react-native";
 import { useContext } from "react";
 import { useTheme } from '@react-navigation/native';
@@ -25,11 +26,11 @@ function ChargeMonthBars({ days }: Props): React.JSX.Element {
     };
 
     return (
-        <View testID="monthBars" style={[styles.card, { backgroundColor: theme.colors.secondaryContainer }]}>
+        <View testID="monthBars" style={[styles.card, { backgroundColor: colours.surface }]}>
             <View style={styles.days}>
                 {days.map(day => (
                     <View key={day.day} style={styles.day}>
-                        <View style={[styles.dayBar, { backgroundColor: getBarColour(day), opacity: day.isFuture ? 0.3 : 1 }]} />
+                        <View style={[styles.dayBar, { backgroundColor: getBarColour(day) }, day.isFuture && styles.future]} />
                     </View>
                 ))}
             </View>
@@ -42,9 +43,12 @@ function ChargeMonthBars({ days }: Props): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+    future: {
+        opacity: 0.3,
+    },
     card: {
         padding: 15,
-        borderRadius: 7,
+        ...surfaces.inset,
     },
     days: {
         flexDirection: 'row',

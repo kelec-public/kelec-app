@@ -1,4 +1,4 @@
-import { useColorScheme, View, Image } from "react-native";
+import { View, Image, StyleSheet } from "react-native";
 import Text from "../../../../../screen/Common/CustomText";
 import { CarMaker } from "../../../../../lib/clients/accounts/account";
 import { getCarMakerLogo } from "../../../../kelec-model/lib/logos";
@@ -8,7 +8,8 @@ import StepLayout from "../../../../kelec-model/view/StepLayout";
 import { SELECTABLE_CAR_MAKERS } from "../../../models/carMakers";
 import { ViewsAvailable } from "../../../../../Main";
 import KelecCard from "../../../../kelec-model/view/Card";
-import { spacerM, spacerXXL } from "../../../../kelec-model/view/Spacers";
+import { cardSpacing, useSurfaceColours } from "../../../../kelec-model/view/surfaces";
+import { spacerXXL } from "../../../../kelec-model/view/Spacers";
 
 type Props = {
     selectedCarMaker?: CarMaker;
@@ -21,10 +22,11 @@ const CarMakerSelectView = (props: Props) => {
     const { currentUser, languageHandler, setCurrentView } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
 
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
 
     const carMakerRow = (carMakerElem: { brand: CarMaker; display: string }, isSelected: boolean) => {
         return <KelecCard
+            variant="surface"
             isSelected={isSelected}
             onPress={() => {
                 setSelectedCarMaker(carMakerElem.brand);
@@ -33,21 +35,16 @@ const CarMakerSelectView = (props: Props) => {
             testID={carMakerElem.brand + "Logo"}
         >
             <Image
-                style={{
-                    width: spacerXXL,
-                    height: spacerXXL,
-                    resizeMode: 'contain',
-                }}
-                source={
-                    getCarMakerLogo(carMakerElem.brand, isDarkMode)
-                }
+                style={styles.logo}
+                source={getCarMakerLogo(carMakerElem.brand, colours.isDarkMode)}
             />
-            <Text>{carMakerElem.display}</Text>
+            <Text style={{ color: colours.text }}>{carMakerElem.display}</Text>
         </KelecCard>
     }
 
     return (
         <StepLayout
+            variant="surface"
             testID="carMakerSelectView"
             title={t("addCar")}
             subtitle={t("theCarBrand")}
@@ -63,7 +60,7 @@ const CarMakerSelectView = (props: Props) => {
         >
             <View
                 style={{
-                    gap: spacerM
+                    gap: cardSpacing.gap
                 }}
             >
                 {
@@ -78,5 +75,9 @@ const CarMakerSelectView = (props: Props) => {
         </StepLayout>
     );
 };
+
+const styles = StyleSheet.create({
+    logo: { width: spacerXXL, height: spacerXXL, resizeMode: 'contain' },
+});
 
 export default CarMakerSelectView;

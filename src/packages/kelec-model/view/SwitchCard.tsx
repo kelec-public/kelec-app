@@ -26,7 +26,7 @@ const SwitchCard = ({ testID, icon, label, value, onValueChange, children }: Pro
     const toggle = () => onValueChange(!value);
 
     return (
-        <KelecCard>
+        <KelecCard variant="surface">
             <View style={[CommonStyles.container, styles.content]}>
                 <SpacedRow>
                     <TouchableWithoutFeedback testID={testID} onPress={toggle}>
@@ -47,7 +47,6 @@ const SwitchCard = ({ testID, icon, label, value, onValueChange, children }: Pro
 
 const styles = StyleSheet.create({
     content: {
-        padding: spacerM,
         gap: spacerL,
     },
     row: {

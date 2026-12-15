@@ -56,7 +56,7 @@ function ChargesYearChart({ summary, metric, onPressBar }: Props): React.JSX.Ele
                     <Text
                         key={tick}
                         numberOfLines={1}
-                        style={[styles.axisLabel, { color: colours.text, bottom: toHeight(tick) - AXIS_LABEL_HEIGHT / 2 }]}
+                        style={[styles.axisLabel, { color: colours.secondaryText, bottom: toHeight(tick) - AXIS_LABEL_HEIGHT / 2 }]}
                     >
                         {formatAxisValue(tick, languageHandler.getLanguage())}
                     </Text>
@@ -153,7 +153,8 @@ const styles = StyleSheet.create({
     },
     bar: {
         width: BAR_WIDTH,
-        borderRadius: 2,
+        borderRadius: BAR_WIDTH / 2,
+        overflow: 'hidden',
     },
     emptyBar: {
         height: EMPTY_BAR_HEIGHT,

@@ -2,15 +2,15 @@ import {
   KeyboardTypeOptions,
   TextInput,
   TextInputProps,
-  useColorScheme,
+  StyleSheet,
   View,
 } from 'react-native';
 import Text from '../../../screen/Common/CustomText';
 import { spacerM, spacerS } from './Spacers';
 import { subTitle } from './Titles';
-import { NEUTRAL_200 } from '../lib/colours';
-import { getBlackColour } from '../../../lib/graphics/utils';
-import { RefObject } from 'react';
+import { PRIMARY_COLOUR } from '../lib/colours';
+import { cardSpacing, surfaces, useSurfaceColours } from './surfaces';
+import { RefObject, useState } from 'react';
 
 type FieldTypeConfig = {
   textContentType: TextInputProps['textContentType'];
@@ -67,44 +67,51 @@ const Field = (props: FieldProps) => {
     ref,
   } = props;
 
-  const isDarkMode = useColorScheme() === 'dark';
+  const colours = useSurfaceColours();
+  const [focused, setFocused] = useState(false);
   return (
-    <View
-      style={{
-        gap: spacerS,
-      }}
-    >
-      {label && <Text style={subTitle}>{label}</Text>}
-      {/* <KelecCard> */}
-      <View
-        style={{
-          padding: spacerM,
-          borderColor: NEUTRAL_200,
-          borderWidth: 1,
-          borderRadius: spacerS,
+    <View style={styles.group}>
+      {label && <Text style={[subTitle, { color: colours.text }]}>{label}</Text>}
+      <TextInput
+        ref={ref}
+        importantForAutofill="yes"
+        placeholder={placeholder}
+        placeholderTextColor={colours.secondaryText}
+        value={value}
+        onChangeText={onChangeText}
+        textContentType={fieldType.textContentType}
+        autoComplete={fieldType.autoComplete}
+        secureTextEntry={fieldType.isPassword}
+        keyboardType={fieldType.keyboardType}
+        autoCapitalize={fieldType.autoCapitalize}
+        testID={testID}
+        onFocus={() => {
+          setFocused(true);
+          onFocus?.(ref);
         }}
-      >
-        <TextInput
-          ref={ref}
-          importantForAutofill={'yes'}
-          placeholder={placeholder}
-          value={value}
-          onChangeText={onChangeText}
-          textContentType={fieldType.textContentType}
-          autoComplete={fieldType.autoComplete}
-          secureTextEntry={fieldType.isPassword}
-          keyboardType={fieldType.keyboardType}
-          autoCapitalize={fieldType.autoCapitalize}
-          testID={testID}
-          onFocus={() => onFocus?.(ref)}
-          style={{
-            color: getBlackColour(isDarkMode),
-          }}
-        />
-      </View>
-      {/* </KelecCard> */}
+        onBlur={() => setFocused(false)}
+        style={[
+          styles.input,
+          { color: colours.text, backgroundColor: colours.surface },
+          focused && styles.focused,
+        ]}
+      />
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  group: { gap: spacerS },
+  input: {
+    ...surfaces.inset,
+    minHeight: 50,
+    paddingHorizontal: cardSpacing.inset,
+    paddingVertical: spacerM,
+    fontSize: 16,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  focused: { borderColor: PRIMARY_COLOUR },
+});
 
 export default Field;

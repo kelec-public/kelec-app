@@ -1,8 +1,8 @@
+import { cardSpacing } from "../../../kelec-model/view/surfaces";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { DETAIL_CARD_SIZES, DetailCardId } from "../../models/ChargeDetailLayout";
 import { dropIndex, gridRects, packGrid } from "../../services/detailGrid";
-import { spacerM } from "../../../kelec-model/view/Spacers";
 import DetailGridCard from "./DetailGridCard";
 
 export type DetailGridItem = {
@@ -23,7 +23,7 @@ type Props = {
     readonly onDraggingChange: (dragging: boolean) => void;
 };
 
-const GAP = spacerM;
+const GAP = cardSpacing.gap;
 
 /**
  * Grille du détail d'une charge, comme les widgets de l'écran d'accueil iOS : deux colonnes, petites cartes sur une colonne,

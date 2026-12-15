@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
-import { KeyboardAvoidingView, LayoutChangeEvent, Platform, ScrollView, StyleSheet, useColorScheme, View } from "react-native";
+import { KeyboardAvoidingView, LayoutChangeEvent, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useTheme } from '@react-navigation/native';
 import Text from "../../../screen/Common/CustomText";
 import Button from "./Button";
 import GlassButton from "./GlassButton";
+import { cardSpacing, surfaces, useSurfaceColours } from "./surfaces";
 import { BLACK_COLOUR, WHITE_COLOUR } from "../lib/colours";
 import { subTitle, textBody, title1 } from "./Titles";
 import { spacerL, spacerM, spacerS, spacerXXL } from "./Spacers";
 import { CommonStyles } from "./Styles";
 
 type Props = {
+    variant?: 'plain' | 'surface';
     testID?: string;
     /** Textes déjà traduits. */
     title: string;
@@ -33,7 +35,10 @@ type Props = {
  * contenu défilant et boutons précédent / suivant fixés en bas.
  */
 const StepLayout = ({ children, ...props }: Props) => {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
+    const { isDarkMode } = colours;
+    const surface = props.variant === 'surface';
+    const backgroundColor = surface ? colours.background : WHITE_COLOUR(isDarkMode);
     const theme = useTheme();
 
     const { testID, title, subtitle, helpText, onDismiss, onNext, onPrevious, nextLabel, isLightLoading, disableNext, nextButtonTestID, safeAreaEdges } = props;
@@ -48,20 +53,19 @@ const StepLayout = ({ children, ...props }: Props) => {
     return (
         <SafeAreaView
             edges={safeAreaEdges}
-            // fond blanc comme les autres pages poussées (tarifs, historique) : les onglets gardent le fond gris
-            style={[CommonStyles.container, { backgroundColor: WHITE_COLOUR(isDarkMode) }]}
+            style={[CommonStyles.container, { backgroundColor }]}
             testID={testID}
         >
             <KeyboardAvoidingView
                 style={CommonStyles.container}
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             >
-                <View style={[{ position: 'relative' }, CommonStyles.container]}>
-                    <View style={[CommonStyles.container, CommonStyles.subView, CommonStyles.containerView]}>
+                <View style={CommonStyles.container}>
+                    <View style={[CommonStyles.container, CommonStyles.subView, surface ? styles.content : CommonStyles.containerView]}>
                         {/* en haut : titre, fermeture, sous-titre */}
-                        <View>
+                        <View style={surface && styles.header}>
                             <View style={styles.topPart}>
-                                <Text style={title1}>{title}</Text>
+                                <Text style={[title1, surface && [styles.title, { color: colours.text }]]}>{title}</Text>
                                 {onDismiss && (
                                     <GlassButton
                                         testID="addBackButton"
@@ -74,31 +78,30 @@ const StepLayout = ({ children, ...props }: Props) => {
                                 )}
                             </View>
                             {subtitle && (
-                                <Text style={subTitle} testID={testID ? `${testID}Subtitle` : undefined}>
+                                <Text style={[subTitle, surface && { color: colours.text }]} testID={testID ? `${testID}Subtitle` : undefined}>
                                     {subtitle}
                                 </Text>
                             )}
                         </View>
-                        {helpText && <Text style={textBody}>{helpText}</Text>}
+                        {helpText && <Text style={[textBody, surface && { color: colours.secondaryText }]}>{helpText}</Text>}
 
                         <ScrollView
                             showsVerticalScrollIndicator={false}
-                            contentContainerStyle={{
-                                flexGrow: 1,
+                            contentContainerStyle={[styles.scroll, {
                                 paddingBottom: hasButtons ? buttonContainerHeight : spacerM,
-                            }}
+                            }]}
                         >
                             {children}
                         </ScrollView>
                     </View>
                     {/* en bas : précédent / suivant */}
-                    <View onLayout={handleButtonContainerLayout} style={styles.bottom}>
-                        <View style={styles.buttons}>
+                    <View onLayout={handleButtonContainerLayout} style={[styles.bottom, surface && { backgroundColor }]}>
+                        <View style={[styles.buttons, surface && styles.content]}>
                             {onPrevious && (
                                 <View>
                                     <Button
                                         testID={'previousButton'}
-                                        buttonStyle={theme.buttons.neutral}
+                                        buttonStyle={surface ? { ...theme.buttons.neutral, radius: surfaces.pill.borderRadius } : theme.buttons.neutral}
                                         icon="arrow-back"
                                         onPress={onPrevious}
                                         fillHeight
@@ -106,9 +109,10 @@ const StepLayout = ({ children, ...props }: Props) => {
                                 </View>
                             )}
                             {onNext && (
-                                <View style={{ flex: 1 }}>
+                                <View style={CommonStyles.container}>
                                     <Button
                                         testID={nextButtonTestID ?? "nextStepButton"}
+                                        buttonStyle={surface ? { ...theme.buttons.primary, radius: surfaces.pill.borderRadius } : undefined}
                                         text={nextLabel}
                                         onPress={onNext}
                                         disabled={disableNext}
@@ -126,9 +130,13 @@ const StepLayout = ({ children, ...props }: Props) => {
 };
 
 const styles = StyleSheet.create({
+    scroll: { flexGrow: 1 },
+    content: { paddingHorizontal: cardSpacing.inset },
+    header: { gap: spacerS, paddingTop: spacerM },
+    title: { flexShrink: 1 },
     glassCloseButton: {
         padding: 6,
-        borderRadius: 999,
+        ...surfaces.pill,
     },
     topPart: {
         flexDirection: 'row',

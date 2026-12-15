@@ -1,3 +1,4 @@
+import { surfaces } from "../../../kelec-model/view/surfaces";
 import { Animated, Easing, LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from '@react-navigation/native';
@@ -5,7 +6,6 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import Text from "../../../../screen/Common/CustomText";
 import { formatNumberWithLeadingZero } from "../../../../lib/graphics/utils";
 import MainContext from "../../../../lib/Contexts/MainContext";
-import { fontFamilyLight, fontWeightLight } from "../../../kelec-model/lib/fonts";
 import { ChargeMonth } from "../../models/ChargeMonth";
 import { sumCosts } from "../../services/chargeCost";
 import ChargeCostsContext from "../../controllers/ChargeCostsContext";
@@ -65,7 +65,7 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
     const stacked = widths.content > 0 && widths.title > 0 && widths.stats > 0
         && widths.title + CONTENT_GAP + widths.stats > widths.content;
     const title = languageHandler.getTranslation(MONTH_KEYS[month.monthNumber]) + " " + month.year;
-    const titleStyle = [styles.title, { color: colours.text }];
+    const titleStyle = [surfaces.sectionTitle, { color: colours.text }];
 
     return (
         <Pressable testID="chargeIndexArrow" onPress={onToggle} style={styles.container}>
@@ -92,18 +92,18 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
 
                 <View testID="chargeIndexStats" style={[styles.stats, stacked && styles.statsStacked]} onLayout={measure('stats')}>
                     <View style={styles.stat}>
-                        <Icon name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.text} />
+                        <Icon name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />
                         <Text style={statTextStyle} testID="chargeIndexEnergyRecovered">{month.totalEnergyRecovered} kWh</Text>
                     </View>
                     <View style={styles.stat}>
-                        <Icon name="schedule" size={STAT_ICON_SIZE} color={colours.text} />
+                        <Icon name="schedule" size={STAT_ICON_SIZE} color={colours.secondaryText} />
                         <Text style={statTextStyle} testID="chargeIndexTimeCharged">
                             {month.totalTimeCharged[0]}{'h '}{formatNumberWithLeadingZero(month.totalTimeCharged[1])}{'min'}
                         </Text>
                     </View>
                     {costs && totalCost !== null && (
                         <View style={styles.stat}>
-                            <Icon name="payments" size={STAT_ICON_SIZE} color={colours.text} />
+                            <Icon name="payments" size={STAT_ICON_SIZE} color={colours.secondaryText} />
                             <Text style={statTextStyle} testID="chargeIndexCost">{' '}{costs.format(totalCost)}</Text>
                         </View>
                     )}
@@ -112,7 +112,7 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
 
             {/* chevron vers la droite : mois replié ; vers le bas : mois déplié */}
             <Animated.View style={{ transform: [{ rotate }] }}>
-                <Icon name="arrow-forward-ios" size={20} color={colours.text} />
+                <Icon name="arrow-forward-ios" size={15} color={colours.secondaryText} />
             </Animated.View>
         </Pressable>
     )
@@ -123,8 +123,8 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        paddingHorizontal: 17,
-        paddingVertical: 11,
+        paddingHorizontal: 16,
+        paddingVertical: 16,
     },
     content: {
         flex: 1,
@@ -161,12 +161,6 @@ const styles = StyleSheet.create({
     statsStacked: {
         flexWrap: 'wrap',
     },
-    title: {
-        fontSize: 14,
-        fontFamily: fontFamilyLight,
-        fontWeight: fontWeightLight,
-        textTransform: 'uppercase',
-    },
     // pas de hauteur fixe : le nombre grossit avec la police (une hauteur de ligne fixe le coupait)
     countRow: {
         flexDirection: 'row',
@@ -182,7 +176,7 @@ const styles = StyleSheet.create({
         gap: 2,
     },
     statText: {
-        fontSize: 10,
+        fontSize: 11,
     },
 });
 

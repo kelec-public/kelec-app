@@ -19,6 +19,8 @@ Il sert de référence pour les refactors en cours et à venir. Exemples concret
 - [Ouvrir une voiture depuis Spotlight, un raccourci ou un widget](./car-shortcuts.md) (`kelec-car-shortcuts`)
 - [Mode démo](./demo-mode.md) (transverse : sources démo des packages, données natives)
 
+Pour les vues, suivre le [guide du design system](./design-system.md).
+
 ## Objectifs
 
 - **Une fonctionnalité = un package** qui contient tout ce qui la concerne : modèle, accès aux données, état de l'écran et vues.

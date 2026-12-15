@@ -1,3 +1,4 @@
+import { surfaces } from "../../../kelec-model/view/surfaces";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useContext } from "react";
 import Text from "../../../../screen/Common/CustomText";
@@ -21,7 +22,7 @@ function ChargeMonthViewToggle({ view, onChange }: Props): React.JSX.Element {
     const { languageHandler } = useContext(MainContext);
 
     return (
-        <View style={[styles.container, { backgroundColor: colours.segment }]}>
+        <View style={[surfaces.segments, { backgroundColor: colours.surface }]}>
             {OPTIONS.map(option => {
                 const selected = option.view === view;
                 return (
@@ -31,9 +32,9 @@ function ChargeMonthViewToggle({ view, onChange }: Props): React.JSX.Element {
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
                         onPress={() => onChange(option.view)}
-                        style={[styles.option, selected && [styles.selected, { backgroundColor: colours.segmentSelected }]]}
+                        style={[surfaces.segment, selected && [surfaces.selected, { backgroundColor: colours.selected }]]}
                     >
-                        <Text style={[styles.label, { color: colours.text, opacity: selected ? 1 : 0.6 }]}>
+                        <Text style={[styles.label, { color: selected ? colours.text : colours.secondaryText }]}>
                             {languageHandler.getTranslation(option.labelKey)}
                         </Text>
                     </Pressable>
@@ -44,27 +45,9 @@ function ChargeMonthViewToggle({ view, onChange }: Props): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flexDirection: 'row',
-        borderRadius: 3,
-        padding: 2,
-    },
-    option: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: 23,
-        borderRadius: 3,
-    },
-    selected: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 0 },
-        shadowOpacity: 0.25,
-        shadowRadius: 3,
-        elevation: 2,
-    },
     label: {
-        fontSize: 12,
+        textAlign: 'center',
+        fontSize: 13,
     },
 });
 
