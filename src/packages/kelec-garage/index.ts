@@ -14,3 +14,4 @@ export { syncCarChargingLimit } from "./services/carChargingLimitSync";
 export { logOut } from "./services/session";
 export { buildUserAccount } from "./models/userAccountFactory";
 export { carLabel, findCar } from "./services/carLabel";
+export { default as CarRow } from "./views/CarRow";

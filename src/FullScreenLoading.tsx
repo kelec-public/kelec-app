@@ -1,13 +1,12 @@
-import { WHITE_COLOUR } from "./packages/kelec-model/lib/colours";
-import { View, ActivityIndicator, StyleSheet, useColorScheme } from "react-native";
+import { View, ActivityIndicator, StyleSheet } from "react-native";
 
+/** Chargement centré, sans fond : on voit celui de l'écran qui l'affiche. */
 function FullScreenLoading(): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
-    return <View testID="loadingView" style={[styles.loadingSafeArea, { backgroundColor: WHITE_COLOUR(isDarkMode) }]} >
-
-        <ActivityIndicator size="large" />
-
-    </View>
+    return (
+        <View testID="loadingView" style={styles.loadingSafeArea}>
+            <ActivityIndicator size="large" />
+        </View>
+    );
 }
 
 const styles = StyleSheet.create({

@@ -12,6 +12,7 @@ import SettingsSection from "./SettingsSection";
 import { Fonts } from "../../../../theme/typography";
 import AuthorCard from "./AuthorCard";
 import ChoiceModal from "./ChoiceModal";
+import CarChoiceModal from "./CarChoiceModal";
 
 const pkg = require('../../../../package.json');
 
@@ -49,14 +50,13 @@ function SettingsView(): React.JSX.Element {
                 onClose={controller.closeColorThemeModal}
             />
             {/* tarifs de l'électricité : choix de la voiture (plusieurs voitures) */}
-            <ChoiceModal
+            <CarChoiceModal
                 visible={controller.isTariffVehicleModalOpen}
                 title={languageHandler.getTranslation("chooseTheCar")}
-                choices={controller.tariffVehicleChoices}
-                // aucune voiture présélectionnée (un VIN n'est jamais vide)
-                selected=""
+                cars={controller.tariffVehicles}
                 onSelect={controller.openTariffs}
                 onClose={controller.closeTariffVehicleModal}
+                testIDPrefix="tariffVehicleButton"
             />
             <View
                 testID='settingsView'
