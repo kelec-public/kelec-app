@@ -45,3 +45,8 @@ test('out-of-order readings retain source order for both matches', () => {
     const lookup = createMileageLookup([log(0, 10), log(3000, 30), log(2000, 20), log(1000, 30)]);
     expect(lookup(charge(1500))).toEqual([30, false]);
 });
+
+test('invalid timestamps are skipped when looking for the previous mileage', () => {
+    const lookup = createMileageLookup([log(0, 10), { timestamp: 'invalid', mileage: 99 }, log(2000, 10)]);
+    expect(lookup(charge(1000))).toEqual([10, false]);
+});

@@ -22,7 +22,7 @@ export function createMileageLookup(history: MileageLog[]) {
         const afterEnd = times[index] > charge.getEndDate().getTime();
         if (!afterEnd) return [reading.mileage, false];
         let previous = sorted ? index - 1 : times.length - 1;
-        while (previous >= 0 && !(times[previous] < start)) previous--;
+        while (previous >= 0 && (times[previous] >= start || Number.isNaN(times[previous]))) previous--;
         return [reading.mileage, history[previous]?.mileage !== reading.mileage];
     };
 }
