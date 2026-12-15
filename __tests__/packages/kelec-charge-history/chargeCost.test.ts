@@ -49,6 +49,15 @@ describe('chargeCost', () => {
         expect(chargeCost(merged, hphc)).toBeCloseTo(10 * 0.3 + 10 * 0.1);
     });
 
+    test('each sub-charge of a merged charge is priced with the tariffs of its own profile', () => {
+        const home = charge('2024-01-01T12:00:00', '2024-01-01T13:00:00', 60, 20, 40, 10);
+        const outside = charge('2024-01-01T23:00:00', '2024-01-02T00:00:00', 60, 40, 60, 10);
+        const [merged] = mergeCharges([home, outside]);
+        // extérieur : prix variable, pas de tarif
+        expect(chargeCost(merged, sub => sub === home ? flat : [])).toBeCloseTo(2);
+        expect(chargeCost(outside, () => [])).toBeNull();
+    });
+
     test('sumCosts ignores unknown costs', () => {
         expect(sumCosts([1, null, 2])).toBe(3);
         expect(sumCosts([null])).toBeNull();

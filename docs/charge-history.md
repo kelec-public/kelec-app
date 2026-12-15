@@ -19,7 +19,8 @@ kelec-charge-history/
 │   ├── ChargeCostOverrides.ts Prix saisis à la main, retrouvés par le début de la charge (à 5 s près)
 │   ├── ChargeDetailLayout.ts  Cartes du détail (identifiants, tailles fixes), disposition (ordre, cartes masquées)
 │   ├── ChargeEdits.ts         Corrections saisies à la main (sans le début), appliquées par-dessus l'historique
-│   ├── ChargePrice.ts         Source du prix d'une charge (tarif de la maison / prix payé) et unité de saisie (total / au kWh)
+│   ├── ChargePrice.ts         Source du prix d'une charge (tarif du profil / prix payé) et unité de saisie (total / au kWh)
+│   ├── ChargeProfileAssignments.ts   Profil de recharge choisi par charge, retrouvée par son début (à 5 s près)
 │   └── Filter.ts              Types de filtres et liste des filtres disponibles
 ├── services/
 │   ├── chargesFilters.ts      Application, édition et libellés des filtres (pur)
@@ -50,7 +51,7 @@ kelec-charge-history/
 │   ├── OpenChargeContext.ts            Ouverture du détail d'une charge depuis sa carte
 │   ├── useChargeDetailLayout.ts       Disposition du détail et mode « disposition » : déplacer, déposer, masquer, remettre
 │   ├── useChargeEditor.ts             Mode édition du détail : brouillon, enregistrement, retour aux données de la voiture
-│   ├── useChargeDetail.ts              Détail d'une charge : coût au tarif (et détail HP / HC), source du prix en brouillon, enregistrement
+│   ├── useChargeDetail.ts              Détail d'une charge : profil et source du prix en brouillon, coût au tarif du profil (et détail HP / HC), enregistrement
 │   ├── useChargesYearSummary.ts        Bilan : période (année, la plus récente par défaut, ou « depuis le début ») et donnée tracée
 │   ├── useScrollToMonth.ts             Défilement vers le mois d'une barre touchée (attend la pagination, mois pas encore rendus)
 │   ├── useChargesFiltersDraft.ts       Brouillon de la feuille des filtres : appliqué par « Appliquer », vidé par « Réinitialiser »
@@ -67,7 +68,7 @@ kelec-charge-history/
 │   │   ├── DetailGridCard.tsx       Une carte : place animée (Reanimated), glissement après appui long, tremblement, « – »
 │   │   ├── ChargeDetailHero.tsx     Anneau de niveau (% ajouté au centre), AC / DC / V2G, niveaux, jour et heures
 │   │   ├── ChargeStatTiles.tsx      Tuiles (une carte chacune) : durée, énergie, puissance, kilométrage (V2G : chargée, rendue, bilan)
-│   │   ├── ChargePriceCard.tsx      Prix (de la source choisie, brouillon compris), puis la liste des sources de prix
+│   │   ├── ChargePriceCard.tsx      Prix (de la source choisie, brouillon compris), profil de recharge (pastilles), puis les sources de prix
 │   │   ├── PriceSourceOption.tsx    Une source (bouton radio) et son détail une fois choisie
 │   │   ├── TariffBreakdown.tsx      Coût au tarif par type de prix (fixe / HP / HC), pertes, ou lien vers les tarifs
 │   │   ├── ChargeEditView.tsx       Mode édition (crayon de l'en-tête) : fin, niveaux, énergie, kilométrage, V2G, AC / DC
@@ -154,21 +155,34 @@ Toucher la carte d'une charge simple (n'importe où, hors de ses boutons) ouvre 
 Toucher une charge fusionnée affiche ses sous-charges, qui ont chacune leur détail (la feuille se ferme avant l'ouverture).
 - **Détail** : niveaux, jour et heures, prise (AC / DC selon le seuil de la voiture), V2G, durée, énergie, puissance moyenne, kilométrage au départ.
 - **Prix** : le montant de la source choisie et son prix au kWh, puis la **liste des sources de prix** (`ChargePriceSource`) :
-  - « Tarif de la maison » : coût au tarif, détaillé par type de prix (fixe, heures pleines, heures creuses : `computeCostBreakdown`
-    de `kelec-charge-cost`), pertes comprises. Sans tarif : lien vers les tarifs de la voiture. Session V2G : pas de coût au tarif.
+  - « Au tarif » : coût au tarif du profil de la charge, détaillé par type de prix (fixe, heures pleines, heures creuses : `computeCostBreakdown`
+    de `kelec-charge-cost`), pertes comprises. Sans tarif : lien vers les tarifs de ce profil. Session V2G : pas de coût au tarif.
   - « Prix payé » : montant **total** ou **prix au kWh** (× l'énergie de la charge), avec la conversion dans l'autre unité et l'écart avec le tarif.
     Changer d'unité convertit la saisie. C'est toujours le total qui est enregistré.
-  - Les futurs profils de recharge (domicile, borne publique…) s'ajouteront comme d'autres sources de cette liste.
 - Le choix et la saisie sont un **brouillon** : « Enregistrer » (fixé en bas) n'apparaît qu'après un changement. On reste sur le détail après l'enregistrement.
   Choisir « Tarif de la maison » puis enregistrer retire le prix saisi.
 - **Le prix saisi l'emporte** sur le tarif (y compris pour une session V2G). Il est signalé par une icône ✎ à côté du coût dans l'historique.
 - **Charge fusionnée** : pas de prix à elle (elle commence comme sa première sous-charge, on ne cherche donc pas de prix pour elle) ;
   son coût est la somme des sous-charges, chacune avec son prix saisi ou au tarif ; ✎ si l'une d'elles a un prix saisi.
-- **Stockage** : `<vin>/chargeCostOverrides`, liste de `{ chargeStartDate, amount }`, **à part des charges** : une synchro remplace la charge
+- **Stockage des prix** : `<vin>/chargeCostOverrides`, liste de `{ chargeStartDate, amount }`, **à part des charges** : une synchro remplace la charge
   stockée par celle de l'API (`saveNewCharges`) et effacerait un champ ajouté à `Charge`. La charge est retrouvée par son début à 5 s près,
   comme les doublons. L'état est porté par `ChargesHistoryProvider` (partagé par l'historique et le détail).
 - Sans aucun tarif, le coût n'est pas affiché dans l'historique ; les prix déjà saisis restent affichés.
 - Supprimer une voiture garde ses données locales, prix saisis compris (comme l'historique).
+
+### Profil de recharge d'une charge
+
+Les profils (domicile, extérieur…) et leurs tarifs sont dans [`kelec-charge-cost`](./charge-cost.md#profils-de-recharge).
+
+- **Détail** : sur la carte du prix, une pastille par profil (`chargeProfile<id>`) pour passer de l'un à l'autre, et « Nouveau profil »
+  (`addChargeProfileButton`, page fournie par `CarsPageView`). Le choix fait partie du brouillon (« Enregistrer »).
+- **Profil au prix variable** : pas de sources, seulement la saisie du prix payé (`variablePriceEditor`). On peut enregistrer le profil sans prix
+  (la charge n'a alors pas de coût) et le saisir plus tard. Revenir d'un prix variable à un profil avec tarif repasse sur « Au tarif ».
+- **Coût** : prix saisi, sinon tarif du profil de la charge (`profileTariffs(findProfile(...))`, aucun pour un prix variable). Charge fusionnée : chaque sous-charge avec son profil.
+- **Stockage** : `<vin>/chargeProfileAssignments`, à part des charges comme les prix saisis. La clé appartient à `kelec-charge-cost`
+  (`ChargeProfileAssignmentsRepository`, via son `index.ts`), qui y reporte les charges d'un profil supprimé sur le profil par défaut.
+  Le profil choisi est toujours enregistré, domicile compris ; une charge jamais modifiée n'a pas d'entrée (profil par défaut).
+  L'import / l'export ne reprennent pas le profil.
 
 ### Disposition du détail (cartes façon widgets iOS)
 

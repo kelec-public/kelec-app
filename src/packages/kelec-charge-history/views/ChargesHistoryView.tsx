@@ -12,7 +12,7 @@ import ChargesOptionsSheet from "./ChargesOptionsSheet";
 import ActiveFiltersRow from "./ActiveFiltersRow";
 import ChargesFiltersSheet from "./filters/ChargesFiltersSheet";
 import PageHeader from "../../kelec-model/view/PageHeader";
-import { useTariffSettings } from "../../kelec-charge-cost";
+import { hasAnyTariff, useTariffSettings } from "../../kelec-charge-cost";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
 import { useChargeCosts } from "../controllers/useChargeCosts";
 import OpenChargeContext from "../controllers/OpenChargeContext";
@@ -39,7 +39,7 @@ type Props = {
 function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge }: Props): React.JSX.Element {
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
-    const { vin, history, importCharges, costOverrides, dcThresholdKw, reloadDcThreshold } = useChargesHistory();
+    const { vin, history, importCharges, costOverrides, profileAssignments, dcThresholdKw, reloadDcThreshold } = useChargesHistory();
 
     // le modèle de la voiture (chargeur embarqué) a pu être modifié depuis le montage du Provider
     useEffect(() => {
@@ -52,7 +52,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
         () => onOpenCharge ? (charge: Charge) => onOpenCharge(charge.getStartDate().toISOString()) : null,
         [onOpenCharge],
     );
-    const costs = useChargeCosts(tariffSettings, costOverrides);
+    const costs = useChargeCosts(tariffSettings, costOverrides, profileAssignments);
 
     const controller = useChargesHistoryController(history, costs, dcThresholdKw);
     const yearSummary = useChargesYearSummary(controller.selectedCharges);
@@ -77,7 +77,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
         : undefined;
 
     // Aucun tarif : invitation à en définir un (pas pendant la lecture des tarifs). Les prix saisis à la main restent affichés.
-    const shouldSuggestTariff = !!openTariffs && tariffSettings !== null && tariffSettings.tariffs.length === 0;
+    const shouldSuggestTariff = !!openTariffs && tariffSettings !== null && !hasAnyTariff(tariffSettings.profiles);
 
     return (
         <SafeAreaView

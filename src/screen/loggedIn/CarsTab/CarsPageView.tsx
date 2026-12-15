@@ -17,7 +17,10 @@ import { CAR_TYPE_ROUTE, CarTypeRouteParams, CarTypeScreen } from "../../../pack
 import { TFA_ROUTE, TfaRouteParams, TfaView } from "../../../packages/kelec-tfa";
 import { CHARGES_IMPORT_ROUTE, ChargesImportView } from "../../../packages/kelec-charge-import";
 import { useOpenCarRequest } from "../../../packages/kelec-car-shortcuts";
-import { TARIFF_EDITOR_ROUTE, TARIFF_LIST_ROUTE, TariffEditorRouteParams, TariffEditorScreen, TariffListRouteParams, TariffListScreen, TariffRepository } from "../../../packages/kelec-charge-cost";
+import {
+  CHARGE_PROFILE_EDITOR_ROUTE, ChargeProfileEditorRouteParams, ChargeProfileEditorScreen,
+  TARIFF_EDITOR_ROUTE, TARIFF_LIST_ROUTE, TariffEditorRouteParams, TariffEditorScreen, TariffListRouteParams, TariffListScreen, TariffRepository,
+} from "../../../packages/kelec-charge-cost";
 import { CarMaker } from "../../../lib/clients/accounts/account";
 
 
@@ -32,6 +35,7 @@ export type CarsViewParamList = {
     [CHARGE_DETAIL_ROUTE]: ChargeDetailRouteParams;
     [TARIFF_LIST_ROUTE]: TariffListRouteParams;
     [TARIFF_EDITOR_ROUTE]: TariffEditorRouteParams;
+    [CHARGE_PROFILE_EDITOR_ROUTE]: ChargeProfileEditorRouteParams;
 }
 
 /** Écrans à étapes, avec leurs propres boutons en bas : la barre d'onglets est masquée pendant qu'ils sont affichés. */
@@ -122,7 +126,8 @@ function CarsPageView(): React.JSX.Element {
                                       <ChargeDetailView
                                         chargeStartDate={props.route.params.chargeStartDate}
                                         onBack={() => props.navigation.goBack()}
-                                        onOpenTariffs={() => props.navigation.navigate(TARIFF_LIST_ROUTE, { vin: carModel.getVin() })}
+                                        onOpenTariffs={profileId => props.navigation.navigate(TARIFF_LIST_ROUTE, { vin: carModel.getVin(), profileId })}
+                                        onAddProfile={() => props.navigation.navigate(CHARGE_PROFILE_EDITOR_ROUTE, { vin: carModel.getVin() })}
                                       />
                                     )}
                                   </Stack.Screen>
@@ -131,8 +136,10 @@ function CarsPageView(): React.JSX.Element {
                                     {props => (
                                       <TariffListScreen
                                         vin={props.route.params.vin}
+                                        profileId={props.route.params.profileId}
                                         onBack={() => props.navigation.goBack()}
-                                        onOpenTariff={tariffId => props.navigation.navigate(TARIFF_EDITOR_ROUTE, { vin: props.route.params.vin, tariffId })}
+                                        onOpenTariff={(profileId, tariffId) => props.navigation.navigate(TARIFF_EDITOR_ROUTE, { vin: props.route.params.vin, profileId, tariffId })}
+                                        onOpenProfile={profileId => props.navigation.navigate(CHARGE_PROFILE_EDITOR_ROUTE, { vin: props.route.params.vin, profileId })}
                                       />
                                     )}
                                   </Stack.Screen>
@@ -140,7 +147,18 @@ function CarsPageView(): React.JSX.Element {
                                     {props => (
                                       <TariffEditorScreen
                                         vin={props.route.params.vin}
+                                        profileId={props.route.params.profileId}
                                         tariffId={props.route.params.tariffId}
+                                        onBack={() => props.navigation.goBack()}
+                                        onDone={() => props.navigation.goBack()}
+                                      />
+                                    )}
+                                  </Stack.Screen>
+                                  <Stack.Screen name={CHARGE_PROFILE_EDITOR_ROUTE}>
+                                    {props => (
+                                      <ChargeProfileEditorScreen
+                                        vin={props.route.params.vin}
+                                        profileId={props.route.params.profileId}
                                         onBack={() => props.navigation.goBack()}
                                         onDone={() => props.navigation.goBack()}
                                       />

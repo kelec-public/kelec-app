@@ -29,8 +29,10 @@ import AddCardSheet from "./AddCardSheet";
 type Props = {
     readonly chargeStartDate: string;
     readonly onBack: () => void;
-    /** Ouvre les tarifs de la voiture (fournis par l'écran parent) ; absent : pas de lien vers les tarifs. */
-    readonly onOpenTariffs?: () => void;
+    /** Ouvre les tarifs d'un profil de la voiture (fournis par l'écran parent) ; absent : pas de lien vers les tarifs. */
+    readonly onOpenTariffs?: (profileId?: string) => void;
+    /** Crée un profil de recharge (page fournie par l'écran parent) ; absent : pas de pastille d'ajout. */
+    readonly onAddProfile?: () => void;
 };
 
 /**
@@ -43,7 +45,7 @@ const FOOTER_EDGES: Edge[] = Platform.OS === 'ios' ? ['bottom'] : [];
  * Détail d'une charge (route `CHARGE_DETAIL_ROUTE`) : une grille de cartes (niveaux, chiffres, prix) que l'on peut déplacer
  * et masquer comme les widgets iOS (bouton « disposition » de l'en-tête), et le crayon qui passe en mode édition (`ChargeEditView`).
  */
-function ChargeDetailView({ chargeStartDate, onBack, onOpenTariffs }: Props): React.JSX.Element | null {
+function ChargeDetailView({ chargeStartDate, onBack, onOpenTariffs, onAddProfile }: Props): React.JSX.Element | null {
     const detail = useChargeDetail(chargeStartDate);
     const { charge, currency } = detail;
     if (!charge || !currency) return null;
@@ -55,6 +57,7 @@ function ChargeDetailView({ chargeStartDate, onBack, onOpenTariffs }: Props): Re
             detail={detail}
             onBack={onBack}
             onOpenTariffs={onOpenTariffs}
+            onAddProfile={onAddProfile}
         />
     );
 }
@@ -65,7 +68,7 @@ type ScreenProps = Props & {
     readonly detail: ChargeDetailController;
 };
 
-function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack, onOpenTariffs }: ScreenProps): React.JSX.Element {
+function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack, onOpenTariffs, onAddProfile }: ScreenProps): React.JSX.Element {
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
@@ -102,7 +105,9 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
 
     const renderCard = (id: DetailCardId): React.ReactNode => {
         if (id === 'levels') return <ChargeDetailHero charge={charge} isDC={charge.isDCCharge(dcThresholdKw)} isEdited={edits.isEdited(charge)} />;
-        if (id === 'price') return <ChargePriceCard charge={charge} currency={currency} detail={detail} onOpenTariffs={onOpenTariffs} />;
+        if (id === 'price') return (
+            <ChargePriceCard charge={charge} currency={currency} detail={detail} onOpenTariffs={onOpenTariffs} onAddProfile={onAddProfile} />
+        );
         const stat = stats[id];
         return stat ? <StatTile stat={stat} /> : null;
     };
