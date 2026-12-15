@@ -2,7 +2,7 @@ import { StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native
 import Text from "../../../screen/Common/CustomText";
 import { getBlackColour, getGrayBackgroundColour } from "../../../lib/graphics/utils";
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useContext } from "react";
+import { memo, useContext } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
 import { CHARGES_HISTORY_ROUTE } from "../routes";
@@ -69,4 +69,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default ChargesSummaryCard;
+export default memo(ChargesSummaryCard);

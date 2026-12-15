@@ -2,30 +2,38 @@ import { MileageLog } from "../../../lib/storage/sharedPlatformsData";
 import Charge from "../models/Charge";
 
 /**
- * Kilométrage au début de la charge d'après l'historique kilométrique.
- * Renvoie [kilométrage, estApproximatif], ou null si l'historique ne couvre pas la charge.
+ * Les relevés sont normalement chronologiques. On convertit leurs dates une
+ * seule fois par synchronisation et on cherche le premier relevé >= début.
+ * Pour des données désordonnées ou invalides, garder l'ordre de recherche initial.
  */
-export const findMileageAtStart = (charge: Charge, mileageHistory: MileageLog[]): [number, boolean] | null => {
-    const chargeTime = charge.getStartDate().getTime();
+export function createMileageLookup(history: MileageLog[]) {
+    const times = history.map(log => new Date(log.timestamp).getTime());
+    const sorted = times.every((time, i) => Number.isFinite(time) && (i === 0 || time >= times[i - 1]));
 
-    // L'historique doit commencer avant la charge
-    if (chargeTime < new Date(mileageHistory[0].timestamp).getTime()) {
-        return null;
+    return (charge: Charge): [number, boolean] | null => {
+        const start = charge.getStartDate().getTime();
+        if (!Number.isFinite(start) || start < times[0]) return null;
+
+        const index = sorted ? lowerBound(times, start) : times.findIndex(time => time >= start);
+        const reading = history[index];
+        if (!reading) return null;
+
+        // Un relevé après la fin reste fiable si le précédent donne le même kilométrage.
+        const afterEnd = times[index] > charge.getEndDate().getTime();
+        if (!afterEnd) return [reading.mileage, false];
+        let previous = sorted ? index - 1 : times.length - 1;
+        while (previous >= 0 && (times[previous] >= start || Number.isNaN(times[previous]))) previous--;
+        return [reading.mileage, history[previous]?.mileage !== reading.mileage];
+    };
+}
+
+function lowerBound(times: number[], start: number): number {
+    let low = 0;
+    let high = times.length;
+    while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (times[mid] < start) low = mid + 1;
+        else high = mid;
     }
-
-    const startMileage = mileageHistory.find(log => new Date(log.timestamp).getTime() >= chargeTime);
-    if (!startMileage) {
-        return null;
-    }
-
-    let isInaccurate = new Date(startMileage.timestamp).getTime() > charge.getEndDate().getTime();
-
-    if (isInaccurate) {
-        // Si le dernier relevé avant la charge a le même kilométrage, la valeur reste fiable
-        const previousMileage = mileageHistory.slice().reverse()
-            .find(log => new Date(log.timestamp).getTime() < chargeTime);
-        isInaccurate = previousMileage?.mileage !== startMileage.mileage;
-    }
-
-    return [startMileage.mileage, isInaccurate];
-};
+    return low;
+}

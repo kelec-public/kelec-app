@@ -2,7 +2,7 @@ import { getMileageHistory } from "../../../lib/storage/sharedPlatformsData";
 import BatchedList from "../../kelec-storage/BatchedList";
 import Charge, { ChargeJSON } from "../models/Charge";
 import KnownChargeStarts from "./knownChargeStarts";
-import { findMileageAtStart } from "./mileageAtStart";
+import { createMileageLookup } from "./mileageAtStart";
 
 const storedCharges = new BatchedList<ChargeJSON>({
     name: 'chargesHistory',
@@ -60,13 +60,15 @@ class ChargesRepository {
     }
 
     private static async fillMileageAtStart(vin: string, charges: Charge[]): Promise<void> {
+        if (charges.every(charge => charge.mileageAtStart !== undefined)) return;
         const mileageHistory = await getMileageHistory(vin);
         if (!mileageHistory?.length) return;
 
+        const findMileageAtStart = createMileageLookup(mileageHistory);
         for (const charge of charges) {
             if (charge.mileageAtStart !== undefined) continue; // déjà calculé
 
-            const result = findMileageAtStart(charge, mileageHistory);
+            const result = findMileageAtStart(charge);
             if (result !== null) {
                 [charge.mileageAtStart, charge.inaccurateMileage] = result;
             }

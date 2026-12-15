@@ -148,10 +148,8 @@ export function ChargesHistoryProvider({ carModel, account, children }: Props): 
     }, [vin]);
 
     const importCostOverrides = useCallback(async (costs: ManualCost[]) => {
-        let next = await ChargeCostOverridesRepository.get(vin);
-        for (const { charge, amount } of costs) {
-            if (next.get(charge) === null) next = next.with(charge, amount);
-        }
+        const stored = await ChargeCostOverridesRepository.get(vin);
+        const next = stored.withMissing(costs);
         await ChargeCostOverridesRepository.save(vin, next);
         if (isMounted.current) setCostOverrides(next);
     }, [vin]);
@@ -173,10 +171,8 @@ export function ChargesHistoryProvider({ carModel, account, children }: Props): 
     }, [vin]);
 
     const importChargeCorrections = useCallback(async (corrections: ImportedCorrection[]) => {
-        let next = await ChargeEditsRepository.get(vin);
-        for (const { charge, correction } of corrections) {
-            if (next.get(charge) === null) next = next.with(charge, correction);
-        }
+        const stored = await ChargeEditsRepository.get(vin);
+        const next = stored.withMissing(corrections);
         await ChargeEditsRepository.save(vin, next);
         if (isMounted.current) setEdits(next);
     }, [vin]);

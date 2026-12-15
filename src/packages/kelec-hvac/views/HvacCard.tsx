@@ -1,5 +1,5 @@
 import { StyleSheet, TouchableOpacity, View, useColorScheme, Animated, Easing } from "react-native";
-import { useContext, useEffect, useRef } from "react";
+import { memo, useContext, useEffect, useState } from "react";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from "react-native-linear-gradient";
 import Text from "../../../screen/Common/CustomText";
@@ -22,29 +22,36 @@ function HvacCard(): React.JSX.Element {
     const { status, temperature } = controller;
 
     // Animations "climatisation en cours" : icône qui tourne, dégradé qui balaie la carte
-    const iconRotation = useRef(new Animated.Value(0)).current;
-    const progress = useRef(new Animated.Value(0)).current;
+    const [iconRotation] = useState(() => new Animated.Value(0));
+    const [progress] = useState(() => new Animated.Value(0));
     useEffect(() => {
-        Animated.loop(
+        if (!status.isRunning) return;
+        const rotation = Animated.loop(
             Animated.timing(iconRotation, {
                 toValue: 360,
                 duration: 2000,
                 easing: Easing.inOut(Easing.ease),
                 useNativeDriver: true
             })
-        ).start();
-
-        Animated.loop(
+        );
+        const sweep = Animated.loop(
             Animated.timing(progress, {
                 toValue: 1,
                 duration: 2000,
-                useNativeDriver: false, // on anime une largeur
+                useNativeDriver: true,
                 easing: Easing.linear
             })
-        ).start();
-    }, []);
+        );
+        rotation.start();
+        sweep.start();
+        return () => {
+            rotation.stop();
+            sweep.stop();
+            iconRotation.setValue(0);
+            progress.setValue(0);
+        };
+    }, [status.isRunning, iconRotation, progress]);
 
-    const barWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
     const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] });
     const smallTemperatureColour = getTemperatureColour(temperature, isDarkMode, true);
 
@@ -73,7 +80,7 @@ function HvacCard(): React.JSX.Element {
                 <View style={[styles.HVACCard, { backgroundColor: getGrayBackgroundColour(isDarkMode) }]} testID="HVACCard">
                     {status.isRunning && (
                         <View testID="hvacRunningOverlay" style={StyleSheet.absoluteFill}>
-                            <Animated.View style={[styles.gradient, { width: barWidth, opacity: opacity }]}>
+                            <Animated.View style={[styles.gradient, { transform: [{ scaleX: progress }], opacity }]}>
                                 <LinearGradient
                                     colors={[WHITE_COLOUR(isDarkMode), getAccentOrange()]}
                                     style={{ flex: 1 }}
@@ -135,8 +142,10 @@ const styles = StyleSheet.create({
     },
     gradient: {
         height: '100%',
+        width: '100%',
+        transformOrigin: 'left center',
         position: 'absolute',
     },
 });
 
-export default HvacCard;
+export default memo(HvacCard);

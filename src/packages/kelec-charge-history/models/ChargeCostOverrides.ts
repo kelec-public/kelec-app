@@ -1,3 +1,4 @@
+import ChargeStartIndex from "./ChargeStartIndex";
 import Charge from "./Charge";
 
 /** Forme stockée : un prix saisi à la main par charge, repérée par son début. */
@@ -6,15 +7,16 @@ export type ChargeCostOverrideJSON = {
     amount: number;
 };
 
-/** Même tolérance que les doublons de charges (`KnownChargeStarts`). */
-const TOLERANCE_MS = 5 * 1000;
-
 /**
  * Prix saisis à la main (charge payée ailleurs qu'à la maison…), dans la devise des tarifs.
  * Une charge est retrouvée par son début, à 5 secondes près : l'API peut renvoyer une même charge avec une seconde d'écart.
  */
 class ChargeCostOverrides {
-    constructor(private readonly entries: ChargeCostOverrideJSON[] = []) { }
+    private readonly index: ChargeStartIndex<ChargeCostOverrideJSON>;
+
+    constructor(private readonly entries: ChargeCostOverrideJSON[] = []) {
+        this.index = new ChargeStartIndex(entries);
+    }
 
     static fromJSON(json: ChargeCostOverrideJSON[] | null): ChargeCostOverrides {
         return new ChargeCostOverrides(json ?? []);
@@ -30,26 +32,37 @@ class ChargeCostOverrides {
 
     /** Prix saisi pour cette charge, ou `null`. */
     get(charge: Charge): number | null {
-        return this.find(charge)?.amount ?? null;
+        return this.index.find(charge)?.amount ?? null;
     }
 
     /** Copie avec le prix de cette charge (remplace un éventuel prix déjà saisi). */
     with(charge: Charge, amount: number): ChargeCostOverrides {
         return new ChargeCostOverrides([
-            ...this.without(charge).entries,
+            ...this.otherEntries(charge),
             { chargeStartDate: charge.getStartDate().toISOString(), amount },
         ]);
     }
 
     /** Copie sans prix saisi pour cette charge : elle revient au tarif. */
     without(charge: Charge): ChargeCostOverrides {
-        const found = this.find(charge);
-        return new ChargeCostOverrides(this.entries.filter(entry => entry !== found));
+        return new ChargeCostOverrides(this.otherEntries(charge));
     }
 
-    private find(charge: Charge): ChargeCostOverrideJSON | undefined {
-        const start = charge.getStartDate().getTime();
-        return this.entries.find(entry => Math.abs(new Date(entry.chargeStartDate).getTime() - start) <= TOLERANCE_MS);
+    private otherEntries(charge: Charge) {
+        const found = this.index.find(charge);
+        return this.entries.filter(entry => entry !== found);
+    }
+
+    /** Import en une copie : priorité aux prix locaux puis au premier du fichier. */
+    withMissing(costs: { charge: Charge; amount: number }[]): ChargeCostOverrides {
+        const next = new ChargeCostOverrides([...this.entries]);
+        for (const { charge, amount } of costs) {
+            if (next.get(charge) !== null) continue;
+            const entry = { chargeStartDate: charge.getStartDate().toISOString(), amount };
+            next.entries.push(entry);
+            next.index.add(entry);
+        }
+        return next;
     }
 }
 

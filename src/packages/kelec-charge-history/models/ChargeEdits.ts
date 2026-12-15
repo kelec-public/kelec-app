@@ -1,3 +1,4 @@
+import ChargeStartIndex from "./ChargeStartIndex";
 import Charge, { ChargeCurrentType } from "./Charge";
 
 /**
@@ -33,9 +34,6 @@ export type ChargeEditJSON = ChargeCorrection & {
     chargeStartDate: string;
 };
 
-/** Même tolérance que les doublons de charges (`KnownChargeStarts`). */
-const TOLERANCE_MS = 5 * 1000;
-
 /** Champs présents (non `undefined`) d'une correction. */
 export function correctedFields(correction: ChargeCorrection): CorrectionField[] {
     return CORRECTION_FIELDS.filter(field => correction[field] !== undefined);
@@ -58,13 +56,25 @@ export function applyCorrection(charge: Charge, correction: ChargeCorrection): C
     return Charge.fromJSON(json);
 }
 
+function correctionEntry(charge: Charge, correction: ChargeCorrection): ChargeEditJSON | null {
+    const fields = correctedFields(correction);
+    if (!fields.length) return null;
+    const entry: ChargeEditJSON = { chargeStartDate: charge.getStartDate().toISOString() };
+    fields.forEach(field => Object.assign(entry, { [field]: correction[field] }));
+    return entry;
+}
+
 /**
  * Corrections saisies à la main, stockées à part des charges : une synchro remplace la charge stockée par celle de l'API,
  * une correction enregistrée dans la charge serait donc effacée. Elles sont appliquées par-dessus l'historique.
  * Une charge est retrouvée par son début, à 5 secondes près, comme les doublons et les prix saisis.
  */
 class ChargeEdits {
-    constructor(private readonly entries: ChargeEditJSON[] = []) { }
+    private readonly index: ChargeStartIndex<ChargeEditJSON>;
+
+    constructor(private readonly entries: ChargeEditJSON[] = []) {
+        this.index = new ChargeStartIndex(entries);
+    }
 
     static fromJSON(json: ChargeEditJSON[] | null): ChargeEdits {
         return new ChargeEdits(json ?? []);
@@ -80,7 +90,7 @@ class ChargeEdits {
 
     /** Correction de cette charge, ou `null`. */
     get(charge: Charge): ChargeCorrection | null {
-        const found = this.find(charge);
+        const found = this.index.find(charge);
         if (!found) return null;
         const correction: ChargeCorrection = {};
         correctedFields(found).forEach(field => Object.assign(correction, { [field]: found[field] }));
@@ -89,17 +99,19 @@ class ChargeEdits {
 
     /** Copie avec la correction de cette charge (remplace l'ancienne) ; sans aucun champ, la charge n'est plus corrigée. */
     with(charge: Charge, correction: ChargeCorrection): ChargeEdits {
-        const others = this.without(charge).entries;
-        const fields = correctedFields(correction);
-        if (fields.length === 0) return new ChargeEdits(others);
-        const entry: ChargeEditJSON = { chargeStartDate: charge.getStartDate().toISOString() };
-        fields.forEach(field => Object.assign(entry, { [field]: correction[field] }));
-        return new ChargeEdits([...others, entry]);
+        const others = this.otherEntries(charge);
+        const entry = correctionEntry(charge, correction);
+        if (entry) others.push(entry);
+        return new ChargeEdits(others);
     }
 
     without(charge: Charge): ChargeEdits {
-        const found = this.find(charge);
-        return new ChargeEdits(this.entries.filter(entry => entry !== found));
+        return new ChargeEdits(this.otherEntries(charge));
+    }
+
+    private otherEntries(charge: Charge) {
+        const found = this.index.find(charge);
+        return this.entries.filter(entry => entry !== found);
     }
 
     /** Charges avec leurs corrections (les charges sans correction sont gardées telles quelles). */
@@ -116,12 +128,20 @@ class ChargeEdits {
         if (charge.getIsAMergeCharge() && charge.getSubCharges().length > 0) {
             return charge.getSubCharges().some(subCharge => this.isEdited(subCharge));
         }
-        return this.find(charge) !== undefined;
+        return this.index.find(charge) !== undefined;
     }
 
-    private find(charge: Charge): ChargeEditJSON | undefined {
-        const start = charge.getStartDate().getTime();
-        return this.entries.find(entry => Math.abs(new Date(entry.chargeStartDate).getTime() - start) <= TOLERANCE_MS);
+    /** Import en une copie : priorité aux corrections locales puis à la première du fichier. */
+    withMissing(corrections: { charge: Charge; correction: ChargeCorrection }[]): ChargeEdits {
+        const next = new ChargeEdits([...this.entries]);
+        for (const { charge, correction } of corrections) {
+            if (next.index.find(charge)) continue;
+            const entry = correctionEntry(charge, correction);
+            if (!entry) continue;
+            next.entries.push(entry);
+            next.index.add(entry);
+        }
+        return next;
     }
 }
 

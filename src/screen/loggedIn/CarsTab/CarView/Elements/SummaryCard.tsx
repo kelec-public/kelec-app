@@ -1,7 +1,7 @@
 import { StyleSheet, View, useColorScheme, Image } from "react-native";
 import Text from "../../../../Common/CustomText";
 import { formatNumberWithSpaces, getBlackColour, getGrayBackgroundColour } from "../../../../../lib/graphics/utils";
-import { useContext } from "react";
+import { memo, useContext } from "react";
 import CarViewContext from "../../../../../lib/Contexts/CarViewContext";
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import MainContext from "../../../../../lib/Contexts/MainContext";
@@ -178,4 +178,4 @@ const styles = StyleSheet.create({
         backgroundColor: 'gray'
     },
 });
-export default SummaryCard;
+export default memo(SummaryCard);

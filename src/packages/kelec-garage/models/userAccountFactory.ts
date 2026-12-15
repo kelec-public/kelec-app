@@ -22,11 +22,14 @@ export async function buildUserAccount(
     const user = new UserAccount([]);
     let needsPasswordMigration = false;
 
-    for (const raw of stored.cars) {
-        const account = raw as unknown as AccountInterface;
-        const car = account.car as unknown as CarModelInterface;
-
-        let password = await getPassword(car.vin);
+    // Lectures indépendantes, puis reconstruction dans l'ordre du garage.
+    const accounts = stored.cars.map((account: AccountInterface) => ({
+        account,
+        car: account.car as unknown as CarModelInterface,
+    }));
+    const passwords = await Promise.all(accounts.map(({ car }) => getPassword(car.vin)));
+    for (const [index, { account, car }] of accounts.entries()) {
+        let password = passwords[index];
         if (password == null || password == "") {
             needsPasswordMigration = true;
             password = account.password;
