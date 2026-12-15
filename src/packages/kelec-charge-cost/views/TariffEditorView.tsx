@@ -1,14 +1,14 @@
 import { useContext, useRef } from "react";
-import { StyleSheet, TouchableOpacity, useColorScheme, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { useTheme } from '@react-navigation/native';
 import MainContext from "../../../lib/Contexts/MainContext";
 import Text from "../../../screen/Common/CustomText";
 import TariffPageLayout from "./TariffPageLayout";
 import Button from "../../kelec-model/view/Button";
-import KelecCard from "../../kelec-model/view/Card";
-import { BLACK_COLOUR, NEUTRAL_200, NEUTRAL_300, ORANGE_ONE, PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
+import { ORANGE_ONE, PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
 import { spacerL, spacerM, spacerS, spacerXL } from "../../kelec-model/view/Spacers";
+import { cardSpacing, surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { subTitle2, textBody } from "../../kelec-model/view/Titles";
 import { Currency, minutesOfDay, OffPeakSlot, parseLocalDate, slotDays, Tariff, TariffKind, timeOfDayFromDate, toLocalDate, withDays } from "../models/Tariff";
 import { DEFAULT_OFF_PEAK_SLOT, parsePrice, TariffDraft } from "../models/tariffDraft";
@@ -21,6 +21,7 @@ import { tariffEnd, withPeriod } from "../services/tariffList";
 import { currencySymbol, formatLocalDate } from "../services/priceFormat";
 import { dayCoverages, formatDays, formatDuration, offPeakMinutesPerWeek, offPeakSaving, rangesMinutes } from "../services/offPeakSummary";
 import DayPicker from "./DayPicker";
+import SectionCard from "./SectionCard";
 
 type Props = {
     /** Voiture dont ce sont les tarifs (déjà mise en forme). */
@@ -48,8 +49,8 @@ function timeAsDate(time: string): Date {
  * puis pour les heures pleines / creuses une carte des plages avec la journée en frise.
  */
 function TariffEditorView({ vehicleName, draft, tariffs, currency, canDelete, onChange, onSave, onDelete, onBack }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
     const theme = useTheme();
+    const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
 
@@ -82,15 +83,22 @@ function TariffEditorView({ vehicleName, draft, tariffs, currency, canDelete, on
     const cardHeader = (title: string, caption?: string, badgeElement?: React.ReactNode) => (
         <View style={styles.cardHeader}>
             <View style={styles.cardTitle}>
-                <Text style={textBody}>{title}</Text>
-                {!!caption && <Text style={[subTitle2, { color: NEUTRAL_300 }]}>{caption}</Text>}
+                <Text style={[surfaces.sectionTitle, { color: colours.text }]}>{title}</Text>
+                {!!caption && <Text style={[subTitle2, { color: colours.secondaryText }]}>{caption}</Text>}
             </View>
             {badgeElement}
         </View>
     );
 
     const timeButton = (testID: string, value: string, onTimeChange: (time: string) => void) => (
-        <PickerButton mode="time" testID={testID} value={timeAsDate(value)} label={value} onChange={date => onTimeChange(timeOfDayFromDate(date))} />
+        <PickerButton
+            mode="time"
+            testID={testID}
+            value={timeAsDate(value)}
+            label={value}
+            onChange={date => onTimeChange(timeOfDayFromDate(date))}
+            onSurface
+        />
     );
 
     return (
@@ -111,11 +119,11 @@ function TariffEditorView({ vehicleName, draft, tariffs, currency, canDelete, on
             )}
         >
             <View style={styles.content}>
-                <View testID="tariffPeriod" style={styles.period}>
+                <SectionCard testID="tariffPeriod">
                     <View style={styles.periodRow}>
-                        <Text style={[subTitle2, styles.periodLabel]}>{t("applicationPeriod").toUpperCase()}</Text>
+                        <Text style={[surfaces.sectionTitle, styles.periodLabel, { color: colours.text }]}>{t("applicationPeriod")}</Text>
                         {draft.validFrom === null ? (
-                            <Text style={textBody}>{t("sinceTheBeginning")}</Text>
+                            <Text style={[textBody, { color: colours.secondaryText }]}>{t("sinceTheBeginning")}</Text>
                         ) : (
                             <PickerButton
                                 mode="date"
@@ -126,115 +134,114 @@ function TariffEditorView({ vehicleName, draft, tariffs, currency, canDelete, on
                             />
                         )}
                     </View>
-                    {periodEnd !== null && <Text style={[subTitle2, styles.periodEnd]}>{`${t("untilDate")} ${formatLocalDate(periodEnd)}`}</Text>}
-                </View>
+                    {periodEnd !== null && (
+                        <Text style={[subTitle2, styles.periodEnd, { color: colours.secondaryText }]}>
+                            {`${t("untilDate")} ${formatLocalDate(periodEnd)}`}
+                        </Text>
+                    )}
+                    <ChoicePills choices={kindChoices} selected={draft.kind} onSelect={kind => onChange({ kind })} />
+                </SectionCard>
 
-                <ChoicePills choices={kindChoices} selected={draft.kind} onSelect={kind => onChange({ kind })} />
-
-                <KelecCard>
-                    <View style={styles.card}>
-                        {cardHeader(t("pricePerKwh"), undefined, draft.kind === 'peakOffPeak' && saving !== null
-                            ? <Badge testID="offPeakSavingBadge" text={t("offPeakSaving").replace('{percent}', String(saving))} />
-                            : undefined)}
-                        {draft.kind === 'flat' ? (
+                <SectionCard>
+                    {cardHeader(t("pricePerKwh"), undefined, draft.kind === 'peakOffPeak' && saving !== null
+                        ? <Badge testID="offPeakSavingBadge" text={t("offPeakSaving").replace('{percent}', String(saving))} />
+                        : undefined)}
+                    {draft.kind === 'flat' ? (
+                        <PriceRow
+                            testID="priceInputpricePerKwh"
+                            icon="bolt"
+                            iconColour={PRIMARY_COLOUR}
+                            label={t("flatRate")}
+                            value={draft.pricePerKwh}
+                            onChangeText={pricePerKwh => onChange({ pricePerKwh })}
+                            unit={unit}
+                        />
+                    ) : (
+                        <>
                             <PriceRow
-                                testID="priceInputpricePerKwh"
-                                icon="bolt"
-                                iconColour={PRIMARY_COLOUR}
-                                label={t("flatRate")}
-                                value={draft.pricePerKwh}
-                                onChangeText={pricePerKwh => onChange({ pricePerKwh })}
+                                testID="priceInputpeakPrice"
+                                icon="wb-sunny"
+                                iconColour={ORANGE_ONE}
+                                label={t("peakPrice")}
+                                value={draft.peakPrice}
+                                onChangeText={peakPrice => onChange({ peakPrice })}
                                 unit={unit}
                             />
-                        ) : (
-                            <>
-                                <PriceRow
-                                    testID="priceInputpeakPrice"
-                                    icon="wb-sunny"
-                                    iconColour={ORANGE_ONE}
-                                    label={t("peakPrice")}
-                                    value={draft.peakPrice}
-                                    onChangeText={peakPrice => onChange({ peakPrice })}
-                                    unit={unit}
-                                />
-                                <View style={styles.separator} />
-                                <PriceRow
-                                    testID="priceInputoffPeakPrice"
-                                    icon="nightlight-round"
-                                    iconColour={PRIMARY_COLOUR}
-                                    label={t("offPeakPrice")}
-                                    value={draft.offPeakPrice}
-                                    onChangeText={offPeakPrice => onChange({ offPeakPrice })}
-                                    unit={unit}
-                                />
-                            </>
-                        )}
-                    </View>
-                </KelecCard>
+                            <View style={[surfaces.divider, { backgroundColor: colours.separator }]} />
+                            <PriceRow
+                                testID="priceInputoffPeakPrice"
+                                icon="nightlight-round"
+                                iconColour={PRIMARY_COLOUR}
+                                label={t("offPeakPrice")}
+                                value={draft.offPeakPrice}
+                                onChangeText={offPeakPrice => onChange({ offPeakPrice })}
+                                unit={unit}
+                            />
+                        </>
+                    )}
+                </SectionCard>
 
                 {draft.kind === 'peakOffPeak' && (
-                    <KelecCard>
-                        <View style={styles.card}>
-                            {cardHeader(
-                                t("offPeakSlots"),
-                                sameEveryDay
-                                    ? t("offPeakTotalPerDay").replace('{duration}', formatDuration(rangesMinutes(schedules[0].ranges)))
-                                    : t("offPeakTotalPerWeek").replace('{duration}', formatDuration(offPeakMinutesPerWeek(draft.offPeakSlots))),
-                            )}
-                            {sameEveryDay ? (
-                                <OffPeakTimeline ranges={schedules[0].ranges} />
-                            ) : (
-                                <View style={styles.schedules}>
-                                    {schedules.map((schedule, index) => (
-                                        <View key={schedule.days.join()} testID={'offPeakSchedule' + index} style={styles.schedule}>
-                                            <View style={styles.scheduleHeader}>
-                                                <Text style={[subTitle2, styles.scheduleDays]}>{formatDays(schedule.days)}</Text>
-                                                <Text style={[subTitle2, { color: NEUTRAL_300 }]}>
-                                                    {formatDuration(rangesMinutes(schedule.ranges))}
-                                                </Text>
-                                            </View>
-                                            <OffPeakTimeline
-                                                testID={'offPeakTimeline' + index}
-                                                ranges={schedule.ranges}
-                                                showHours={index === schedules.length - 1}
-                                            />
+                    <SectionCard>
+                        {cardHeader(
+                            t("offPeakSlots"),
+                            sameEveryDay
+                                ? t("offPeakTotalPerDay").replace('{duration}', formatDuration(rangesMinutes(schedules[0].ranges)))
+                                : t("offPeakTotalPerWeek").replace('{duration}', formatDuration(offPeakMinutesPerWeek(draft.offPeakSlots))),
+                        )}
+                        {sameEveryDay ? (
+                            <OffPeakTimeline ranges={schedules[0].ranges} />
+                        ) : (
+                            <View style={styles.schedules}>
+                                {schedules.map((schedule, index) => (
+                                    <View key={schedule.days.join()} testID={'offPeakSchedule' + index} style={styles.schedule}>
+                                        <View style={styles.scheduleHeader}>
+                                            <Text style={[subTitle2, styles.scheduleDays, { color: colours.text }]}>{formatDays(schedule.days)}</Text>
+                                            <Text style={[subTitle2, { color: colours.secondaryText }]}>
+                                                {formatDuration(rangesMinutes(schedule.ranges))}
+                                            </Text>
                                         </View>
-                                    ))}
-                                </View>
-                            )}
-                            {draft.offPeakSlots.map((slot, index) => (
-                                <View key={slotKeys.current[index]} style={[styles.slotRow, { backgroundColor: theme.colors.background }]}>
-                                    <View style={styles.slotTimes}>
-                                        {timeButton('slotStart' + index, slot.start, start => updateSlot(index, current => ({ ...current, start })))}
-                                        <Icon name="arrow-forward" size={spacerL} color={NEUTRAL_300} />
-                                        {timeButton('slotEnd' + index, slot.end, end => updateSlot(index, current => ({ ...current, end })))}
-                                        <View style={styles.spacer} />
-                                        <TouchableOpacity
-                                            testID={'removeSlot' + index}
-                                            accessibilityRole="button"
-                                            onPress={() => removeSlot(index)}
-                                        >
-                                            <Icon name="delete-outline" size={spacerXL} color={BLACK_COLOUR(isDarkMode)} />
-                                        </TouchableOpacity>
+                                        <OffPeakTimeline
+                                            testID={'offPeakTimeline' + index}
+                                            ranges={schedule.ranges}
+                                            showHours={index === schedules.length - 1}
+                                        />
                                     </View>
-                                    <DayPicker
-                                        testID={'slotDay' + index + '-'}
-                                        selected={slotDays(slot)}
-                                        onChange={days => updateSlot(index, current => withDays(current, days))}
-                                    />
+                                ))}
+                            </View>
+                        )}
+                        {draft.offPeakSlots.map((slot, index) => (
+                            <View key={slotKeys.current[index]} style={[styles.slotRow, { backgroundColor: colours.surface }]}>
+                                <View style={styles.slotTimes}>
+                                    {timeButton('slotStart' + index, slot.start, start => updateSlot(index, current => ({ ...current, start })))}
+                                    <Icon name="arrow-forward" size={spacerL} color={colours.secondaryText} />
+                                    {timeButton('slotEnd' + index, slot.end, end => updateSlot(index, current => ({ ...current, end })))}
+                                    <View style={styles.spacer} />
+                                    <TouchableOpacity
+                                        testID={'removeSlot' + index}
+                                        accessibilityRole="button"
+                                        onPress={() => removeSlot(index)}
+                                    >
+                                        <Icon name="delete-outline" size={spacerXL} color={colours.secondaryText} />
+                                    </TouchableOpacity>
                                 </View>
-                            ))}
-                            <TouchableOpacity
-                                testID="addOffPeakSlotButton"
-                                accessibilityRole="button"
-                                onPress={() => onChange({ offPeakSlots: [...draft.offPeakSlots, DEFAULT_OFF_PEAK_SLOT] })}
-                                style={styles.addSlot}
-                            >
-                                <Icon name="add" size={spacerXL} color={PRIMARY_COLOUR} />
-                                <Text style={[textBody, styles.addSlotText]}>{t("addOffPeakSlot")}</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </KelecCard>
+                                <DayPicker
+                                    testID={'slotDay' + index + '-'}
+                                    selected={slotDays(slot)}
+                                    onChange={days => updateSlot(index, current => withDays(current, days))}
+                                />
+                            </View>
+                        ))}
+                        <TouchableOpacity
+                            testID="addOffPeakSlotButton"
+                            accessibilityRole="button"
+                            onPress={() => onChange({ offPeakSlots: [...draft.offPeakSlots, DEFAULT_OFF_PEAK_SLOT] })}
+                            style={[styles.addSlot, { borderColor: colours.border }]}
+                        >
+                            <Icon name="add" size={spacerXL} color={PRIMARY_COLOUR} />
+                            <Text style={[textBody, styles.addSlotText, { color: colours.text }]}>{t("addOffPeakSlot")}</Text>
+                        </TouchableOpacity>
+                    </SectionCard>
                 )}
 
             </View>
@@ -244,10 +251,7 @@ function TariffEditorView({ vehicleName, draft, tariffs, currency, canDelete, on
 
 const styles = StyleSheet.create({
     content: {
-        gap: spacerXL,
-    },
-    period: {
-        gap: spacerS,
+        gap: cardSpacing.gap,
     },
     periodRow: {
         flexDirection: 'row',
@@ -257,18 +261,10 @@ const styles = StyleSheet.create({
         gap: spacerM,
     },
     periodLabel: {
-        color: NEUTRAL_300,
-        letterSpacing: 1,
         flexShrink: 1,
     },
     periodEnd: {
-        color: NEUTRAL_300,
         textAlign: 'right',
-    },
-    card: {
-        flex: 1,
-        gap: spacerL,
-        padding: spacerS,
     },
     cardHeader: {
         flexDirection: 'row',
@@ -280,10 +276,6 @@ const styles = StyleSheet.create({
     cardTitle: {
         flexShrink: 1,
         gap: 2,
-    },
-    separator: {
-        height: StyleSheet.hairlineWidth,
-        backgroundColor: NEUTRAL_200,
     },
     schedules: {
         gap: spacerM,
@@ -303,7 +295,7 @@ const styles = StyleSheet.create({
     slotRow: {
         gap: spacerM,
         padding: spacerM,
-        borderRadius: spacerM,
+        ...surfaces.inset,
     },
     slotTimes: {
         flexDirection: 'row',
@@ -322,8 +314,7 @@ const styles = StyleSheet.create({
         padding: spacerM,
         borderWidth: 1,
         borderStyle: 'dashed',
-        borderColor: NEUTRAL_200,
-        borderRadius: spacerM,
+        ...surfaces.inset,
     },
     addSlotText: {
         flexShrink: 1,

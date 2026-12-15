@@ -1,5 +1,4 @@
 import * as sharedPlatformsData from '../../src/lib/storage/sharedPlatformsData';
-import { getTopDarkColour } from "../../src/lib/graphics/utils";
 import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Account, { CarMaker } from '../../src/lib/clients/accounts/account';
@@ -569,8 +568,8 @@ test('should select a timezone offset', async () => {
     // la valeur choisie est bien celle affichée à la réouverture
     await user.press(screen.getByTestId('testSettingRowaccess-time'));
     await waitFor(() => {
-        expect(screen.getByTestId('timezoneOffsetButton2').props.style).toMatchObject({ backgroundColor: getTopDarkColour(false) });
-        expect(screen.getByTestId('timezoneOffsetButton0').props.style).not.toMatchObject({ backgroundColor: getTopDarkColour(false) });
+        expect(screen.getByTestId('timezoneOffsetButton2').props.accessibilityState).toMatchObject({ checked: true });
+        expect(screen.getByTestId('timezoneOffsetButton0').props.accessibilityState).toMatchObject({ checked: false });
     });
 });
 
@@ -586,7 +585,7 @@ test('should select a colour theme', async () => {
     await waitFor(() => expect(screen.getByTestId('settingsView')).toBeDefined());
 
     await user.press(screen.getByTestId('testSettingRowdark-mode'));
-    await waitFor(() => expect(screen.getByTestId('colorThemeButtonauto').props.style).toMatchObject({ backgroundColor: getTopDarkColour(false) }));
+    await waitFor(() => expect(screen.getByTestId('colorThemeButtonauto').props.accessibilityState).toMatchObject({ checked: true }));
 
     await user.press(screen.getByTestId('colorThemeButtondark'));
 

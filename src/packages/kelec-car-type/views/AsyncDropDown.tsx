@@ -1,12 +1,12 @@
 import { subTitle } from "../../kelec-model/view/Titles";
-import { ActivityIndicator, StyleSheet, useColorScheme, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
 import CustomDropDown, { DropDownData, DropDownType } from "../../../screen/Common/DropDown";
 import { useContext, useEffect, useEffectEvent, useState } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { spacerM } from "../../kelec-model/view/Spacers";
 
-import { BLACK_COLOUR } from "../../kelec-model/lib/colours";
+import { useSurfaceColours } from "../../kelec-model/view/surfaces";
 
 type DropDownViewProps = {
     title: string;
@@ -29,7 +29,7 @@ enum ViewState {
 const AsyncDropDown = (props: DropDownViewProps) => {
     const { languageHandler } = useContext(MainContext);
 
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
 
     const [viewState, setViewState] = useState<ViewState>(ViewState.LOADING);
 
@@ -83,7 +83,7 @@ const AsyncDropDown = (props: DropDownViewProps) => {
             }}
         >
             <Text
-                style={[subTitle, { color: BLACK_COLOUR(isDarkMode) }, error && value === null && styles.error]}
+                style={[subTitle, { color: colours.text }, error && value === null && styles.error]}
                 testID={title + "Text"}
             >
                 {languageHandler.getTranslation(title)}

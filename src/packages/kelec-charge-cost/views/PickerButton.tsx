@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Platform, StyleSheet, TouchableOpacity, useColorScheme, View } from "react-native";
+import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import Icon from "react-native-vector-icons/MaterialIcons";
 import Text from "../../../screen/Common/CustomText";
-import { BLACK_COLOUR, NEUTRAL_200 } from "../../kelec-model/lib/colours";
 import { spacerL, spacerM, spacerS } from "../../kelec-model/view/Spacers";
 import { textBody } from "../../kelec-model/view/Titles";
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 
 type Props = {
     readonly mode: 'date' | 'time';
@@ -14,11 +14,13 @@ type Props = {
     readonly label: string;
     readonly onChange: (value: Date) => void;
     readonly testID: string;
+    /** Bouton posé sur un bloc interne (`colours.surface`) plutôt que sur une carte. */
+    readonly onSurface?: boolean;
 };
 
 /** Date ou heure : bouton qui ouvre le sélecteur du système. */
-function PickerButton({ mode, value, label, onChange, testID }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+function PickerButton({ mode, value, label, onChange, testID, onSurface = false }: Props): React.JSX.Element {
+    const colours = useSurfaceColours();
     const [isPickerVisible, setIsPickerVisible] = useState(false);
 
     const open = () => {
@@ -36,9 +38,9 @@ function PickerButton({ mode, value, label, onChange, testID }: Props): React.JS
 
     return (
         <View>
-            <TouchableOpacity testID={testID} onPress={open} style={styles.button}>
-                <Text style={textBody}>{label}</Text>
-                {mode === 'date' && <Icon name="expand-more" size={spacerL} color={BLACK_COLOUR(isDarkMode)} />}
+            <TouchableOpacity testID={testID} onPress={open} style={[styles.button, { backgroundColor: onSurface ? colours.card : colours.surface }]}>
+                <Text style={[textBody, { color: colours.text }]}>{label}</Text>
+                {mode === 'date' && <Icon name="expand-more" size={spacerL} color={colours.secondaryText} />}
             </TouchableOpacity>
             {isPickerVisible && (
                 <DateTimePicker
@@ -61,9 +63,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacerS,
-        borderWidth: 1,
-        borderColor: NEUTRAL_200,
-        borderRadius: 999,
+        ...surfaces.pill,
         paddingVertical: spacerM,
         paddingHorizontal: spacerL,
     },

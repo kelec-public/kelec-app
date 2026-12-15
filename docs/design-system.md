@@ -36,6 +36,7 @@ Appliquer `colours.background` au conteneur de l'écran. Choisir un seul propri�
 | --- | --- | --- |
 | Liste pleine largeur | `surfaces.listCard` inclut les marges horizontales et l'espace sous chaque carte | [Bilan annuel](../src/packages/kelec-charge-history/views/summary/ChargesYearSummaryCard.tsx) |
 | Grille ou parent avec marges | `surfaces.card` sur les enfants, `cardSpacing.inset` et `cardSpacing.gap` sur le parent | [Détail](../src/packages/kelec-charge-history/views/detail/ChargeDetailGrid.tsx), [profil](../src/packages/kelec-profile/views/ProfileView.tsx) |
+| Section titrée | `surfaces.sectionTitle` au-dessus d'une carte `surfaces.card` | [Tarifs](../src/packages/kelec-charge-cost/views/SectionCard.tsx) |
 | Lignes regroupées | `surfaces.divider` avec `colours.separator`, aligné sur le texte | [Réglages](../src/packages/kelec-settings/views/SettingsSection.tsx) |
 | Champ ou bloc interne | `surfaces.inset` avec `colours.surface` | [Identifiants](../src/packages/kelec-model/view/Field.tsx) |
 | Badge, action compacte | `surfaces.pill` | [Actions du profil](../src/packages/kelec-profile/views/CarActions.tsx) |

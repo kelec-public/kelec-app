@@ -1,9 +1,10 @@
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import Text from "../../../screen/Common/CustomText";
-import { BLACK_COLOUR, NEUTRAL_100, NEUTRAL_200, NEUTRAL_450, PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
-import { spacerM, spacerS, spacerXL } from "../../kelec-model/view/Spacers";
-import { subTitle2, title2 } from "../../kelec-model/view/Titles";
+import { PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
+import { spacerS, spacerXL } from "../../kelec-model/view/Spacers";
+import { subTitle2 } from "../../kelec-model/view/Titles";
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 
 type Props = {
     /** Textes déjà traduits. */
@@ -17,17 +18,23 @@ type Props = {
 
 /** Zone pour choisir le fichier à importer. */
 function ImportFilePickerCard({ title, subtitle, fileName, isLoading, onPress }: Props): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
 
     return (
-        <TouchableOpacity testID="filePickerCard" onPress={onPress} disabled={isLoading} style={styles.card}>
-            <View style={[styles.iconCircle, { backgroundColor: isDarkMode ? NEUTRAL_450 : NEUTRAL_100 }]}>
+        <TouchableOpacity
+            testID="filePickerCard"
+            onPress={onPress}
+            disabled={isLoading}
+            accessibilityRole="button"
+            style={[styles.card, { backgroundColor: colours.card, borderColor: colours.border }]}
+        >
+            <View style={[styles.iconCircle, { backgroundColor: colours.surface }]}>
                 {isLoading
                     ? <ActivityIndicator color={PRIMARY_COLOUR} />
                     : <Icon name={fileName ? "description" : "upload-file"} size={26} color={PRIMARY_COLOUR} />}
             </View>
-            <Text style={[title2, styles.centered]}>{title}</Text>
-            <Text style={[subTitle2, styles.centered, { color: BLACK_COLOUR(isDarkMode) }]} testID="filePickerCardSubtitle">
+            <Text style={[surfaces.sectionTitle, styles.centered, { color: colours.text }]}>{title}</Text>
+            <Text style={[subTitle2, styles.centered, { color: fileName ? colours.text : colours.secondaryText }]} testID="filePickerCardSubtitle">
                 {fileName ?? subtitle}
             </Text>
         </TouchableOpacity>
@@ -39,15 +46,15 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: spacerS,
         padding: spacerXL,
-        borderWidth: 1,
+        ...surfaces.card,
+        // zone de dépôt : le contour pointillé invite à choisir un fichier
+        borderWidth: 1.5,
         borderStyle: 'dashed',
-        borderColor: NEUTRAL_200,
-        borderRadius: spacerM,
     },
     iconCircle: {
         width: 64,
         height: 64,
-        borderRadius: 32,
+        ...surfaces.pill,
         alignItems: 'center',
         justifyContent: 'center',
         marginBottom: spacerS,

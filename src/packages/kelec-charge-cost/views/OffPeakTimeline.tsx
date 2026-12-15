@@ -1,8 +1,9 @@
-import { StyleSheet, useColorScheme, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Text from "../../../screen/Common/CustomText";
-import { NEUTRAL_100, NEUTRAL_300, NEUTRAL_450, PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
+import { PRIMARY_COLOUR } from "../../kelec-model/lib/colours";
 import { spacerS } from "../../kelec-model/view/Spacers";
 import { subTitle3 } from "../../kelec-model/view/Titles";
+import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 
 const DAY_MINUTES = 24 * 60;
 const HOURS = ['00h', '06h', '12h', '18h', '24h'];
@@ -15,10 +16,10 @@ function OffPeakTimeline({ ranges, testID = "offPeakTimeline", showHours = true 
     /** Heures sous la frise (00h … 24h) : seulement sous la dernière quand il y a une frise par groupe de jours. */
     readonly showHours?: boolean;
 }): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const colours = useSurfaceColours();
     return (
         <View testID={testID} style={styles.container}>
-            <View style={[styles.bar, { backgroundColor: isDarkMode ? NEUTRAL_450 : NEUTRAL_100 }]}>
+            <View style={[styles.bar, { backgroundColor: colours.surface }]}>
                 {ranges.map(([start, end]) => (
                     <View
                         key={`${start}-${end}`}
@@ -28,7 +29,7 @@ function OffPeakTimeline({ ranges, testID = "offPeakTimeline", showHours = true 
             </View>
             {showHours && (
                 <View style={styles.hours}>
-                    {HOURS.map(hour => <Text key={hour} style={[subTitle3, { color: NEUTRAL_300 }]}>{hour}</Text>)}
+                    {HOURS.map(hour => <Text key={hour} style={[subTitle3, { color: colours.secondaryText }]}>{hour}</Text>)}
                 </View>
             )}
         </View>
@@ -43,7 +44,7 @@ const styles = StyleSheet.create({
     },
     bar: {
         height: BAR_HEIGHT,
-        borderRadius: BAR_HEIGHT / 2,
+        ...surfaces.pill,
         overflow: 'hidden',
     },
     range: {

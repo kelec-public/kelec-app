@@ -7,11 +7,11 @@ import CarMakerSelectView from "./Steps/Step1/CarMakerSelectView";
 import Account from "../../../lib/clients/accounts/account";
 import CredentialsView from "./Steps/Step2/CredentialsView";
 import SelectACarView from "./Steps/Step3/SelectACarView";
-import { useColorScheme, View } from "react-native";
+import { View } from "react-native";
 import { useState } from "react";
 import { CAR_TYPE_ROUTE, CarTypeRouteParams, CarTypeScreen } from "../../kelec-car-type";
 import { TFA_ROUTE, TfaRouteParams, TfaView } from "../../kelec-tfa";
-import { Palette } from "../../../../theme/_palette";
+import { useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { useAddCarFlow } from "../controllers/useAddCarFlow";
 
 export type LoginEntryParamList = {
@@ -30,14 +30,14 @@ export type LoginEntryParamList = {
 const LoginEntryView = () => {
   const Stack = createNativeStackNavigator<LoginEntryParamList>();
 
-  // this navigator should be background white
+  // même fond que les étapes (StepLayout « surface ») : pas d'éclair blanc pendant les transitions
   const theme = useTheme();
-  const isDarkMode = useColorScheme() === 'dark';
+  const colours = useSurfaceColours();
   const loginNavigationTheme = {
     ...theme,
     colors: {
       ...theme.colors,
-      background: isDarkMode ? Palette.black : Palette.white,
+      background: colours.background,
     },
   };
 
