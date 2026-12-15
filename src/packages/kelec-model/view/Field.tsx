@@ -1,5 +1,6 @@
 import {
   KeyboardTypeOptions,
+  Pressable,
   TextInput,
   TextInputProps,
   StyleSheet,
@@ -11,6 +12,7 @@ import { subTitle } from './Titles';
 import { PRIMARY_COLOUR } from '../lib/colours';
 import { cardSpacing, surfaces, useSurfaceColours } from './surfaces';
 import { RefObject, useState } from 'react';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 type FieldTypeConfig = {
   textContentType: TextInputProps['textContentType'];
@@ -53,6 +55,9 @@ type FieldProps = {
   fieldType?: FieldTypeConfig;
   testID?: string;
   ref?: RefObject<any>;
+  /** Textes d'accessibilité du bouton œil (champs mot de passe), déjà traduits. */
+  showPasswordLabel?: string;
+  hidePasswordLabel?: string;
 };
 
 const Field = (props: FieldProps) => {
@@ -65,37 +70,60 @@ const Field = (props: FieldProps) => {
     fieldType = FieldType.Default,
     testID,
     ref,
+    showPasswordLabel,
+    hidePasswordLabel,
   } = props;
 
   const colours = useSurfaceColours();
   const [focused, setFocused] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const isPassword = fieldType.isPassword;
   return (
     <View style={styles.group}>
       {label && <Text style={[subTitle, { color: colours.text }]}>{label}</Text>}
-      <TextInput
-        ref={ref}
-        importantForAutofill="yes"
-        placeholder={placeholder}
-        placeholderTextColor={colours.secondaryText}
-        value={value}
-        onChangeText={onChangeText}
-        textContentType={fieldType.textContentType}
-        autoComplete={fieldType.autoComplete}
-        secureTextEntry={fieldType.isPassword}
-        keyboardType={fieldType.keyboardType}
-        autoCapitalize={fieldType.autoCapitalize}
-        testID={testID}
-        onFocus={() => {
-          setFocused(true);
-          onFocus?.(ref);
-        }}
-        onBlur={() => setFocused(false)}
-        style={[
-          styles.input,
-          { color: colours.text, backgroundColor: colours.surface },
-          focused && styles.focused,
-        ]}
-      />
+      <View>
+        <TextInput
+          ref={ref}
+          importantForAutofill="yes"
+          placeholder={placeholder}
+          placeholderTextColor={colours.secondaryText}
+          value={value}
+          onChangeText={onChangeText}
+          textContentType={fieldType.textContentType}
+          autoComplete={fieldType.autoComplete}
+          secureTextEntry={isPassword && !passwordVisible}
+          keyboardType={fieldType.keyboardType}
+          autoCapitalize={fieldType.autoCapitalize}
+          testID={testID}
+          onFocus={() => {
+            setFocused(true);
+            onFocus?.(ref);
+          }}
+          onBlur={() => setFocused(false)}
+          style={[
+            styles.input,
+            { color: colours.text, backgroundColor: colours.surface },
+            focused && styles.focused,
+            isPassword && styles.inputWithToggle,
+          ]}
+        />
+        {isPassword && (
+          <Pressable
+            testID={testID ? `${testID}VisibilityToggle` : undefined}
+            onPress={() => setPasswordVisible(visible => !visible)}
+            hitSlop={spacerS}
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? hidePasswordLabel : showPasswordLabel}
+            style={styles.toggle}
+          >
+            <Icon
+              name={passwordVisible ? 'eye-off-outline' : 'eye-outline'}
+              size={22}
+              color={colours.secondaryText}
+            />
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 };
@@ -112,6 +140,14 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   focused: { borderColor: PRIMARY_COLOUR },
+  inputWithToggle: { paddingRight: cardSpacing.inset + 22 + spacerM },
+  toggle: {
+    position: 'absolute',
+    right: cardSpacing.inset,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+  },
 });
 
 export default Field;
