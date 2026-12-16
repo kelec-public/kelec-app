@@ -7,11 +7,16 @@ import MainContext from "../../../../lib/Contexts/MainContext";
 import { ALL_YEARS, ChargesSummary, ChargesSummaryMetric } from "../../models/ChargesYearSummary";
 import { formatAxisValue, getChartScale, getMetricValue } from "../../services/chargesYearSummary";
 import { useHistoryColours } from "../historyColours";
+import { useCardScale, useScaledStyles } from "../cardScale";
 
-/** Hauteur de la zone des barres, de la ligne 0 à la graduation la plus haute. */
-const PLOT_HEIGHT = 162;
+/** Hauteur de la zone des barres, de la ligne 0 à la graduation la plus haute (graphique en grand ; `height` sinon). */
+export const PLOT_HEIGHT = 162;
+/** Graphique en moyen : plus bas, avec moins de graduations. */
+export const MEDIUM_PLOT_HEIGHT = 90;
 const GRID_LINE_HEIGHT = 2;
 const AXIS_LABEL_HEIGHT = 12;
+/** Largeur des graduations (à la taille des textes des cartes). */
+const AXIS_WIDTH = 24;
 const BAR_WIDTH = 14;
 /** Au-delà, les années sont abrégées sous les barres (« '24 ») pour tenir dans leur colonne. */
 const MAX_FULL_YEAR_LABELS = 6;
@@ -34,29 +39,34 @@ type Props = {
     readonly metric: ChargesSummaryMetric;
     /** Colonne touchée (une période avec des charges) : `key` de la barre (mois 0-11, ou année). */
     readonly onPressBar: (key: number) => void;
+    /** Hauteur de la zone des barres (par défaut : `PLOT_HEIGHT`). */
+    readonly height?: number;
 }
 
 /** Graphique du bilan : une barre par mois ou par année (dégradé vert), axe gradué de 0 à une valeur ronde. */
-function ChargesYearChart({ summary, metric, onPressBar }: Props): React.JSX.Element {
+function ChargesYearChart({ summary, metric, onPressBar, height = PLOT_HEIGHT }: Props): React.JSX.Element {
     const theme = useTheme();
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
+    const { scale: textScale } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
 
     const monthInitials = useMemo(() => getMonthInitials(languageHandler.getLanguage()), [languageHandler]);
     const labels = getBarLabels(summary, monthInitials);
     const values = summary.bars.map(bar => getMetricValue(bar, metric));
-    const scale = getChartScale(Math.max(...values));
+    // plus bas : moitié moins de graduations, pour que leurs libellés ne se touchent pas
+    const scale = getChartScale(Math.max(...values), height < PLOT_HEIGHT ? 4 : undefined);
     const ticks = Array.from({ length: scale.max / scale.step + 1 }, (_, index) => index * scale.step);
-    const toHeight = (value: number) => value / scale.max * PLOT_HEIGHT;
+    const toHeight = (value: number) => value / scale.max * height;
 
     return (
         <View testID="yearChart" style={styles.container}>
-            <View style={styles.axis}>
+            <View style={{ width: AXIS_WIDTH * textScale, height }}>
                 {ticks.map(tick => (
                     <Text
                         key={tick}
                         numberOfLines={1}
-                        style={[styles.axisLabel, { color: colours.secondaryText, bottom: toHeight(tick) - AXIS_LABEL_HEIGHT / 2 }]}
+                        style={[scaledStyles.axisLabel, { color: colours.secondaryText, bottom: toHeight(tick) - AXIS_LABEL_HEIGHT * textScale / 2 }]}
                     >
                         {formatAxisValue(tick, languageHandler.getLanguage())}
                     </Text>
@@ -64,7 +74,7 @@ function ChargesYearChart({ summary, metric, onPressBar }: Props): React.JSX.Ele
             </View>
 
             <View style={styles.plotColumn}>
-                <View style={styles.plot}>
+                <View style={{ height }}>
                     {ticks.map(tick => (
                         <View
                             key={tick}
@@ -98,7 +108,7 @@ function ChargesYearChart({ summary, metric, onPressBar }: Props): React.JSX.Ele
                 </View>
                 <View style={styles.monthLabels}>
                     {labels.map((label, index) => (
-                        <Text key={summary.bars[index].key} testID={`yearChartLabel${index}`} style={[styles.monthLabel, { color: colours.text }]} numberOfLines={1}>
+                        <Text key={summary.bars[index].key} testID={`yearChartLabel${index}`} style={[scaledStyles.monthLabel, { color: colours.text }]} numberOfLines={1} adjustsFontSizeToFit>
                             {label}
                         </Text>
                     ))}
@@ -113,10 +123,6 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         gap: 6,
     },
-    axis: {
-        width: 24,
-        height: PLOT_HEIGHT,
-    },
     axisLabel: {
         position: 'absolute',
         right: 0,
@@ -126,9 +132,6 @@ const styles = StyleSheet.create({
     },
     plotColumn: {
         flex: 1,
-    },
-    plot: {
-        height: PLOT_HEIGHT,
     },
     gridLine: {
         position: 'absolute',

@@ -6,6 +6,7 @@ import Text from "../../../../screen/Common/CustomText";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import { ChargeMonthDay } from "../../models/ChargeMonth";
 import { useHistoryColours } from "../historyColours";
+import { useScaledStyles } from "../cardScale";
 
 type Props = {
     readonly days: ChargeMonthDay[];
@@ -19,6 +20,7 @@ function ChargeMonthBars({ days }: Props): React.JSX.Element {
     const theme = useTheme();
     const colours = useHistoryColours();
     const { appPreferences } = useContext(MainContext);
+    const scaledStyles = useScaledStyles(styles);
 
     const getBarColour = (day: ChargeMonthDay): string => {
         if (appPreferences.highlightDCCharges && day.hasDCCharge) return theme.colors.chargeStart;
@@ -35,8 +37,8 @@ function ChargeMonthBars({ days }: Props): React.JSX.Element {
                 ))}
             </View>
             <View style={styles.dayNumbers}>
-                <Text style={styles.dayNumber}>1</Text>
-                <Text style={styles.dayNumber}>{days.length}</Text>
+                <Text style={scaledStyles.dayNumber}>1</Text>
+                <Text style={scaledStyles.dayNumber}>{days.length}</Text>
             </View>
         </View>
     );

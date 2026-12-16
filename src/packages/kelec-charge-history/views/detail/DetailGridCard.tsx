@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import { LayoutChangeEvent, Pressable, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
 import Animated, {
     cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
 } from "react-native-reanimated";
@@ -7,13 +7,15 @@ import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { NEUTRAL_300, NEUTRAL_400 } from "../../../kelec-model/lib/colours";
-import { DetailCardId } from "../../models/ChargeDetailLayout";
-import { GridRect } from "../../services/detailGrid";
+import SizeHandle, { SizeHandleProps } from "./SizeHandle";
 
-type Props = {
-    readonly id: DetailCardId;
+/** Un rectangle, en points, dans la grille. */
+type Rect = { x: number; y: number; width: number; height: number };
+
+type Props<T extends string> = {
+    readonly id: T;
     /** Place dans la grille ; `null` tant que la largeur de la grille n'est pas connue (carte posée l'une sous l'autre). */
-    readonly rect: GridRect | null;
+    readonly rect: Rect | null;
     /** Rang dans la grille : décale le départ du tremblement d'une carte à l'autre. */
     readonly index: number;
     readonly isLarge: boolean;
@@ -22,12 +24,25 @@ type Props = {
     readonly animate: boolean;
     /** Libellé du bouton « masquer » (déjà traduit). */
     readonly hideLabel: string;
-    readonly onMeasure: (id: DetailCardId, height: number, width: number) => void;
+    readonly onMeasure: (id: T, height: number, width: number) => void;
     readonly onDragStart: () => void;
-    /** Centre de la carte glissée, dans la grille. */
-    readonly onDragMove: (id: DetailCardId, centerX: number, centerY: number) => void;
+    /** Centre de la carte glissée, dans la grille, à sa taille au moment de la saisie (il suit le doigt sans dépendre de sa largeur). */
+    readonly onDragMove: (id: T, centerX: number, centerY: number) => void;
     readonly onDrop: () => void;
-    readonly onHide: (id: DetailCardId) => void;
+    readonly onHide: (id: T) => void;
+    /** En mode disposition, toucher la carte (ex. ouvrir ses réglages). */
+    readonly onPress?: (id: T) => void;
+    /** Tremblement en mode disposition (par défaut). */
+    readonly jiggle?: boolean;
+    /** Bouton de taille en bas à droite, en mode disposition (testID `size<Prefix>Card<id>`) : il ouvre le menu des tailles. */
+    readonly sizeHandle?: SizeHandleProps;
+    /**
+     * Hauteur minimale de la carte placée (la hauteur de sa ligne) : ses boutons et sa zone touchable vont jusqu'en bas
+     * de la ligne. La hauteur mesurée (`onMeasure`) reste celle de son contenu.
+     */
+    readonly minHeight?: number;
+    /** Préfixe des testID : `<prefix>Card<id>`, `hide<Prefix>Card<id>` (par défaut `detail`). */
+    readonly testIDPrefix?: string;
     readonly children: React.ReactNode;
 };
 
@@ -44,12 +59,17 @@ const REMOVE_SIZE = 24;
  * Une carte de la grille du détail : placée et animée par Reanimated (translation vers sa place),
  * glissée après un appui long en mode disposition (elle suit le doigt, les autres se décalent), et masquée par « – ».
  */
-function DetailGridCard(props: Props): React.JSX.Element {
-    const { id, rect, index, isLarge, isArranging, animate, hideLabel, onMeasure, onDragStart, onDragMove, onDrop, onHide, children } = props;
+function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
+    const { id, rect, index, isLarge, isArranging, animate, hideLabel, onMeasure, onDragStart, onDragMove, onDrop, onHide, onPress, children } = props;
+    const { jiggle = true, testIDPrefix = 'detail', sizeHandle, minHeight } = props;
+    const prefixUpper = testIDPrefix.charAt(0).toUpperCase() + testIDPrefix.slice(1);
     const isDarkMode = useColorScheme() === 'dark';
+    // le contenu est mesuré, pas la carte : étirée à `minHeight`, elle ne grandit pas d'elle-même
+    const measure = (event: LayoutChangeEvent) => onMeasure(id, event.nativeEvent.layout.height, event.nativeEvent.layout.width);
 
     const x = useSharedValue(rect?.x ?? 0);
     const y = useSharedValue(rect?.y ?? 0);
+    const cardWidth = useSharedValue(rect?.width ?? 0);
     // place visée (mise à jour à chaque rendu), lue au dépôt sur le thread UI
     const targetX = useSharedValue(rect?.x ?? 0);
     const targetY = useSharedValue(rect?.y ?? 0);
@@ -60,6 +80,11 @@ function DetailGridCard(props: Props): React.JSX.Element {
     const startY = useSharedValue(0);
     const translationX = useSharedValue(0);
     const translationY = useSharedValue(0);
+    // point saisi : à une fraction de la largeur (la carte peut changer de largeur sous le doigt)
+    const grabX = useSharedValue(0);
+    const grabWidth = useSharedValue(0);
+    const grabHeight = useSharedValue(0);
+    const grabFraction = useSharedValue(0.5);
     const rotation = useSharedValue(0);
     const wasAnimated = useRef(false);
 
@@ -69,7 +94,12 @@ function DetailGridCard(props: Props): React.JSX.Element {
         targetY.value = rect.y;
         halfWidth.value = rect.width / 2;
         halfHeight.value = rect.height / 2;
-        if (dragging.value) return;
+        // la largeur change en douceur, même pour la carte glissée (elle prend la taille de sa nouvelle place)
+        cardWidth.value = animate && wasAnimated.current ? withSpring(rect.width, SPRING) : rect.width;
+        if (dragging.value) {
+            wasAnimated.current = animate;
+            return;
+        }
         if (animate && wasAnimated.current) {
             x.value = withSpring(rect.x, SPRING);
             y.value = withSpring(rect.y, SPRING);
@@ -79,10 +109,10 @@ function DetailGridCard(props: Props): React.JSX.Element {
             y.value = rect.y;
         }
         wasAnimated.current = animate;
-    }, [rect, animate, x, y, targetX, targetY, halfWidth, halfHeight, dragging]);
+    }, [rect, animate, x, y, cardWidth, targetX, targetY, halfWidth, halfHeight, dragging]);
 
     useEffect(() => {
-        if (isArranging) {
+        if (isArranging && jiggle) {
             const angle = isLarge ? JIGGLE_LARGE : JIGGLE_SMALL;
             rotation.value = withDelay(
                 (index % 3) * 40,
@@ -92,35 +122,58 @@ function DetailGridCard(props: Props): React.JSX.Element {
             cancelAnimation(rotation);
             rotation.value = withTiming(0, { duration: JIGGLE_MS });
         }
-    }, [isArranging, isLarge, index, rotation]);
+    }, [isArranging, jiggle, isLarge, index, rotation]);
 
+    // bord gauche de la carte glissée : le point saisi reste sous le doigt, même quand la carte s'élargit ou se réduit
+    const draggedX = () => {
+        'worklet';
+        return startX.value + grabX.value + translationX.value - grabFraction.value * cardWidth.value;
+    };
+
+    // le doigt est sur le bouton de taille : tenu, il ouvre le menu des tailles et ne saisit pas la carte
+    const isHandleTouched = useSharedValue(false);
+    const isIgnored = useSharedValue(false);
     const pan = usePanGesture({
         enabled: isArranging && rect !== null,
         activateAfterLongPress: LONG_PRESS_MS,
-        onActivate: () => {
+        onActivate: event => {
             'worklet';
+            isIgnored.value = isHandleTouched.value;
+            if (isIgnored.value) return;
             startX.value = x.value;
             startY.value = y.value;
             translationX.value = 0;
             translationY.value = 0;
+            const width = cardWidth.value > 0 ? cardWidth.value : halfWidth.value * 2;
+            grabFraction.value = width > 0 ? Math.min(1, Math.max(0, event.x / width)) : 0.5;
+            grabX.value = grabFraction.value * width;
+            grabWidth.value = width;
+            grabHeight.value = halfHeight.value * 2;
             dragging.value = true;
             scheduleOnRN(onDragStart);
         },
         onUpdate: event => {
             'worklet';
+            if (isIgnored.value) return;
             translationX.value = event.translationX;
             translationY.value = event.translationY;
+            // centre à la largeur de la saisie : il ne bouge pas quand la carte change de largeur (sinon sa place change
+            // sa largeur, qui change son centre, qui change sa place : la carte faisait des allers-retours)
             scheduleOnRN(
                 onDragMove,
                 id,
-                startX.value + event.translationX + halfWidth.value,
-                startY.value + event.translationY + halfHeight.value,
+                startX.value + grabWidth.value / 2 + event.translationX,
+                startY.value + grabHeight.value / 2 + event.translationY,
             );
         },
         onDeactivate: () => {
             'worklet';
+            if (isIgnored.value) {
+                isIgnored.value = false;
+                return;
+            }
             // la carte part de là où le doigt l'a lâchée, vers sa nouvelle place
-            x.value = startX.value + translationX.value;
+            x.value = draggedX();
             y.value = startY.value + translationY.value;
             dragging.value = false;
             x.value = withSpring(targetX.value, SPRING);
@@ -130,8 +183,9 @@ function DetailGridCard(props: Props): React.JSX.Element {
     });
 
     const animatedStyle = useAnimatedStyle(() => ({
+        width: cardWidth.value,
         transform: [
-            { translateX: dragging.value ? startX.value + translationX.value : x.value },
+            { translateX: dragging.value ? draggedX() : x.value },
             { translateY: dragging.value ? startY.value + translationY.value : y.value },
             { rotate: `${dragging.value ? 0 : rotation.value}deg` },
             { scale: withSpring(dragging.value ? 1.04 : 1, SPRING) },
@@ -143,15 +197,20 @@ function DetailGridCard(props: Props): React.JSX.Element {
     return (
         <GestureDetector gesture={pan}>
             <Animated.View
-                testID={'detailCard' + id}
-                onLayout={event => onMeasure(id, event.nativeEvent.layout.height, event.nativeEvent.layout.width)}
-                style={rect ? [styles.placed, { width: rect.width }, animatedStyle] : undefined}
+                testID={testIDPrefix + 'Card' + id}
+                style={rect ? [styles.placed, animatedStyle, minHeight !== undefined && { minHeight }] : undefined}
             >
-                {/* en mode disposition, le contenu de la carte (champs, boutons) ne réagit plus */}
-                <View pointerEvents={isArranging ? 'none' : 'auto'}>{children}</View>
+                {/* en mode disposition, le contenu de la carte (champs, boutons) ne réagit plus ; la carte entière peut être touchée */}
+                {isArranging && onPress ? (
+                    <Pressable testID={'press' + prefixUpper + 'Card' + id} accessibilityRole="button" onPress={() => onPress(id)} style={styles.content}>
+                        <View pointerEvents="none" onLayout={measure}>{children}</View>
+                    </Pressable>
+                ) : (
+                    <View pointerEvents={isArranging ? 'none' : 'auto'} onLayout={measure}>{children}</View>
+                )}
                 {isArranging && (
                     <TouchableOpacity
-                        testID={'hideDetailCard' + id}
+                        testID={'hide' + prefixUpper + 'Card' + id}
                         accessibilityRole="button"
                         accessibilityLabel={hideLabel}
                         hitSlop={10}
@@ -160,6 +219,13 @@ function DetailGridCard(props: Props): React.JSX.Element {
                     >
                         <Icon name="remove" size={18} color="white" />
                     </TouchableOpacity>
+                )}
+                {isArranging && sizeHandle && (
+                    <SizeHandle
+                        {...sizeHandle}
+                        testID={'size' + prefixUpper + 'Card' + id}
+                        onTouchChange={touched => { isHandleTouched.value = touched; }}
+                    />
                 )}
             </Animated.View>
         </GestureDetector>
@@ -174,6 +240,9 @@ const styles = StyleSheet.create({
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 8 },
         shadowRadius: 16,
+    },
+    content: {
+        flexGrow: 1,
     },
     remove: {
         position: 'absolute',

@@ -1,22 +1,21 @@
-import { Alert, LayoutChangeEvent, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import { ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
 import { memo, useContext, useState } from "react";
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import CommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Text from "../../../screen/Common/CustomText";
 import Charge from "../models/Charge";
 import MainContext from "../../../lib/Contexts/MainContext";
 import CarsViewContext from "../../../lib/Contexts/CarsViewContext";
-import { formatNumberWithSpaces, getDistance } from "../../../lib/graphics/utils";
-import { fontFamilyBold, fontWeightBold } from "../../kelec-model/lib/fonts";
 import BottomSheet from "../../../screen/Common/bottomSheet/BottomSheet";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
 import OpenChargeContext from "../controllers/OpenChargeContext";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
-import { formatChargePeriod } from "../services/chargePeriod";
-import { statsFitOnOneLine } from "../services/statsRow";
 import ChargeLevelRing from "./ChargeLevelRing";
-import BatteryPlusIcon from "./BatteryPlusIcon";
 import { useHistoryColours } from "./historyColours";
+import { useCardScale, useScaledStyles } from "./cardScale";
+import { useChargesLayout } from "../controllers/ChargesLayoutContext";
+import { ChargeBlockId } from "../models/ChargesHistoryLayout";
+import { CardRow, cardBlocks, cardRows, showsRing } from "../services/chargeCardGrid";
+import { LargeBlock, MediumBlocksRow, SmallBlocksRow } from "./card/ChargeCardBlocks";
 
 type ChargeCardProps = {
     readonly charge: Charge;
@@ -24,105 +23,31 @@ type ChargeCardProps = {
     readonly onBeforeOpen?: () => void;
 }
 
-const STAT_ICON_SIZE = 14;
-
-type StatProps = {
-    readonly icon: React.ReactNode;
-    /** Les stats ne tiennent pas sur une ligne : elles passent en grille de deux colonnes, sans séparateurs. */
-    readonly inGrid: boolean;
-    /** Largeur du contenu de la stat (icône et valeur), qui ne dépend pas de la grille. */
-    readonly onMeasure: (width: number) => void;
-    readonly testID: string;
-    readonly children: React.ReactNode;
-};
-
-/** Une colonne de la ligne des stats : icône au-dessus, valeur en dessous. */
-function Stat({ icon, inGrid, onMeasure, testID, children }: StatProps): React.JSX.Element {
-    return (
-        <View style={[styles.stat, inGrid && styles.statInGrid]}>
-            <View testID={testID} style={styles.stat} onLayout={(event: LayoutChangeEvent) => onMeasure(event.nativeEvent.layout.width)}>
-                <View style={styles.statIcon}>{icon}</View>
-                {children}
-            </View>
-        </View>
-    );
-}
-
-function StatSeparator({ hidden }: { readonly hidden: boolean }): React.JSX.Element | null {
-    const colours = useHistoryColours();
-    if (hidden) return null;
-    return <View testID="statSeparator" style={[styles.statSeparator, { backgroundColor: colours.separator }]} />;
-}
-
 /**
- * Les stats tiennent-elles sur une ligne ? Avec une grande police, elles passent à la ligne : un séparateur resterait alors
- * en bout de ligne, et la grille de deux colonnes est plus lisible.
- * Les largeurs mesurées sont celles du contenu des stats, qui ne changent pas avec la grille (pas d'aller-retour).
+ * Blocs que cette charge peut afficher : pas d'énergie ni de puissance pour une session V2G (ni d'éléments V2G pour une charge),
+ * coût et kilométrage s'ils sont connus.
  */
-function useStatsFitOnOneLine(keys: readonly string[]) {
-    const [rowWidth, setRowWidth] = useState(0);
-    const [widths, setWidths] = useState<Record<string, number>>({});
-    const measure = (key: string) => (width: number) =>
-        setWidths(current => current[key] === width ? current : { ...current, [key]: width });
-    return {
-        fits: statsFitOnOneLine(keys.map(key => widths[key]), rowWidth),
-        measure,
-        onRowLayout: (event: LayoutChangeEvent) => setRowWidth(event.nativeEvent.layout.width),
-    };
+function availableBlocks(charge: Charge, hasCost: boolean): ChargeBlockId[] {
+    const blocks: ChargeBlockId[] = ['gauge', 'period', 'levels', 'length', 'levelDelta'];
+    if (charge.isV2G) blocks.push('v2gCharged', 'v2gDischarged', 'v2gBalance');
+    else blocks.push('energy', 'power');
+    if (hasCost) blocks.push('cost');
+    if (charge.getMileageAtStart() !== undefined) blocks.push('mileage');
+    return blocks;
 }
 
-/**
- * Ligne d'infos sous les stats : coût (s'il est connu) et kilométrage au début (s'il est connu).
- * Même texte et mêmes séparateurs que les stats ; chaque info est centrée dans sa part de la largeur.
- */
-function ChargeInfoRow({ charge }: { readonly charge: Charge }): React.JSX.Element | null {
-    const colours = useHistoryColours();
-    const { appPreferences, languageHandler } = useContext(MainContext);
-    const costs = useContext(ChargeCostsContext);
-    const cost = costs?.costOf(charge) ?? null;
-    const mileage = charge.getMileageAtStart();
-
-    const showCost = costs !== null && cost !== null;
-    if (!showCost && mileage === undefined) return null;
-
-    const textStyle = [styles.statText, { color: colours.text }];
-    return (
-        <View style={styles.infoRow}>
-            {/* coût : prix saisi à la main, ou tarif de la maison */}
-            {showCost && (
-                <View style={[styles.inlineItem, styles.infoItem]}>
-                    <Icon name="payments" size={STAT_ICON_SIZE} color={colours.text} />
-                    <Text testID={'chargeCostText'} style={textStyle}>{costs.format(cost)}</Text>
-                    {/* prix saisi à la main (pour une charge fusionnée : pour une de ses sous-charges) */}
-                    {costs.isManual(charge) && <Icon testID={'manualCostIcon'} name="edit" size={STAT_ICON_SIZE} color={colours.text} />}
-                </View>
-            )}
-            {showCost && mileage !== undefined && <StatSeparator hidden={false} />}
-            {mileage !== undefined && (
-                <View style={[styles.inlineItem, styles.infoItem]}>
-                    <Icon name="speed" size={STAT_ICON_SIZE} color={colours.text} />
-                    <Text style={textStyle}>{formatNumberWithSpaces(getDistance(mileage, appPreferences))} {appPreferences.distanceUnits}</Text>
-                    {charge.getIsInaccurateMileage() && (
-                        <TouchableOpacity
-                            testID="inaccurateMileageButton"
-                            hitSlop={10}
-                            onPress={() => {
-                                Alert.alert(languageHandler.getTranslation('inaccurate_mileage'), languageHandler.getTranslation('inaccurate_mileage_alert'));
-                            }}
-                        >
-                            <Icon name="warning" size={14} color="red" />
-                        </TouchableOpacity>
-                    )}
-                </View>
-            )}
-        </View>
-    );
+/** Une ligne de blocs de la carte : petits (ligne de stats), moyens (deux au plus) ou un grand. */
+export function ChargeCardRowView({ charge, row }: { readonly charge: Charge; readonly row: CardRow }): React.JSX.Element {
+    if (row.size === 'small') return <SmallBlocksRow charge={charge} ids={row.ids} />;
+    if (row.size === 'medium') return <MediumBlocksRow charge={charge} ids={row.ids} />;
+    return <LargeBlock charge={charge} id={row.ids[0]} />;
 }
 
 /**
  * Une charge de l'historique : anneau de niveau à gauche ; à droite la période, la prise (AC / DC) et les niveaux,
  * les stats (durée, énergie, %, puissance moyenne ; pour une session V2G : énergie chargée, rendue à la maison et bilan),
  * le coût et le kilométrage, puis le détail d'une charge fusionnée.
+ * Blocs, tailles et jauge (anneau ou barre) : ceux de la personnalisation (`cardRows`).
  */
 function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
@@ -131,7 +56,11 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
     const { appPreferences, languageHandler } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
     const openCharge = useContext(OpenChargeContext);
-    const { dcThresholdKw, edits } = useChargesHistory();
+    const { dcThresholdKw } = useChargesHistory();
+    const costs = useContext(ChargeCostsContext);
+    const { charge: cardLayout } = useChargesLayout();
+    const { size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
     const isDC = charge.isDCCharge(dcThresholdKw);
 
     const getBackgroundColour = () => {
@@ -158,14 +87,8 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
 
     const startLevel = charge.getStartPercentage();
     const endLevel = charge.getEndPercentage();
-    const levelDelta = endLevel - startLevel;
-    const statTextStyle = [styles.statText, { color: colours.text }];
-    const statKeys = charge.isV2G
-        ? ['length', 'levelDelta', 'v2gCharged', 'v2gDischarged', 'v2gBalance']
-        : ['length', 'energy', 'levelDelta', 'power'];
-    const statsLayout = useStatsFitOnOneLine(statKeys);
-    const inGrid = !statsLayout.fits;
-    const statProps = (key: string) => ({ inGrid, onMeasure: statsLayout.measure(key), testID: 'chargeStat' + key });
+    const hasCost = costs !== null && costs.costOf(charge) !== null;
+    const rows = cardRows(cardBlocks(cardLayout, availableBlocks(charge, hasCost)));
 
     return (
         // toute la carte ouvre le détail de la charge (les boutons qu'elle contient gardent leur action)
@@ -200,67 +123,14 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                 </BottomSheet>
             )}
             <View style={styles.row}>
-                <ChargeLevelRing size={62} startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
+                {/* l'anneau, centré sur la hauteur des blocs */}
+                {showsRing(cardLayout) && (
+                    <View style={styles.ring}>
+                        <ChargeLevelRing size={scaled(62)} startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
+                    </View>
+                )}
                 <View style={styles.details}>
-                    <View style={styles.inlineItem}>
-                        <Text testID={'chargePeriod'} style={[styles.caption, { color: colours.secondaryText }]}>
-                            {formatChargePeriod(charge.getStartDate(), charge.getEndDate())}
-                        </Text>
-                        {/* corrigée à la main (pour une charge fusionnée : une de ses sous-charges) */}
-                        {edits.isEdited(charge) && <Icon testID={'editedChargeIcon'} name="edit-note" size={14} color={colours.text} />}
-                    </View>
-
-                    <View style={styles.levelsRow}>
-                        {/* prise Type 2 en AC, CCS2 en DC */}
-                        <View testID={'chargeCurrentType'} accessible={true} accessibilityLabel={isDC ? 'DC' : 'AC'}>
-                            <CommunityIcon name={isDC ? 'ev-plug-ccs2' : 'ev-plug-type2'} size={18} color={colours.text} />
-                        </View>
-                        <Text testID={'chargeStartLevelText'} style={[styles.levelText, { color: colours.text }]}>{startLevel}%</Text>
-                        <Icon name="arrow-forward" size={17} color={colours.secondaryText} />
-                        <Text testID={'endPercentage'} style={[styles.levelText, styles.endLevel, { color: colours.text }]}>{endLevel}%</Text>
-                    </View>
-
-                    <View testID="chargeStats" style={[styles.stats, inGrid && styles.statsGrid]} onLayout={statsLayout.onRowLayout}>
-                        <Stat {...statProps('length')} icon={<Icon name="schedule" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                            <Text testID={'chargeLengthText'} style={statTextStyle}>{charge.getChargeLength()}</Text>
-                        </Stat>
-                        <StatSeparator hidden={inGrid} />
-                        {!charge.isV2G && (
-                            <>
-                                <Stat {...statProps('energy')} icon={<Icon testID={'batteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                                    <Text testID={'kwhChargedText'} style={statTextStyle}>{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
-                                </Stat>
-                                <StatSeparator hidden={inGrid} />
-                            </>
-                        )}
-                        <Stat {...statProps('levelDelta')} icon={<BatteryPlusIcon color={colours.secondaryText} />}>
-                            <Text testID={'batteryPercentageCharged'} style={statTextStyle}>{levelDelta >= 0 ? '+' : ''}{levelDelta}%</Text>
-                        </Stat>
-                        <StatSeparator hidden={inGrid} />
-                        {charge.isV2G ? (
-                            <>
-                                <Stat {...statProps('v2gCharged')} icon={<Icon testID={'V2GbatteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                                    <Text testID={'V2GTotalkWhChargedText'} style={statTextStyle}>+{charge.getV2GEnergyCharged().toFixed(2)} kWh</Text>
-                                </Stat>
-                                <StatSeparator hidden={inGrid} />
-                                <Stat {...statProps('v2gDischarged')} icon={<Icon testID={'v2gChargedIcon'} name="house" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                                    <Text testID={'V2GDischargedkWhText'} style={statTextStyle}>-{charge.getV2GEnergyDischarged().toFixed(2)} kWh</Text>
-                                </Stat>
-                                <StatSeparator hidden={inGrid} />
-                                <Stat {...statProps('v2gBalance')} icon={<Icon name="electric-car" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                                    <Text testID={'V2GEnergyRecoveredText'} style={statTextStyle}>{charge.getV2GEnergyCharged() >= 0 ? '+' : ''}{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
-                                </Stat>
-                            </>
-                        ) : (
-                            // pas de puissance moyenne pour une session V2G
-                            // icône plutôt qu'un « ø » écrit : elle ne grossit pas avec la police (le texte débordait de la place de l'icône)
-                            <Stat {...statProps('power')} icon={<CommunityIcon name="diameter-variant" size={STAT_ICON_SIZE + 2} color={colours.secondaryText} />}>
-                                <Text testID={'averagePowerText'} style={statTextStyle}>{charge.getAverageChargeSpeed().toFixed(2)} kW</Text>
-                            </Stat>
-                        )}
-                    </View>
-
-                    <ChargeInfoRow charge={charge} />
+                    {rows.map(row => <ChargeCardRowView key={row.size + row.ids.join('-')} charge={charge} row={row} />)}
 
                     {charge.getIsAMergeCharge() && (
                         <TouchableOpacity
@@ -269,10 +139,10 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                             hitSlop={8}
                             onPress={openSubCharges}
                         >
-                            <Icon testID={'mergeChargeIcon'} name="merge" size={13} color={colours.text} />
-                            <Text testID={'mergeChargeCount'} style={[styles.caption, { color: colours.secondaryText }]}>{charge.getSubCharges().length}</Text>
-                            <Text style={[styles.caption, { color: colours.secondaryText }]}>{languageHandler.getTranslation('mergedChargesLabel')}</Text>
-                            <Icon name="arrow-forward-ios" size={11} color={colours.text} />
+                            <Icon testID={'mergeChargeIcon'} name="merge" size={scaled(13)} color={colours.text} />
+                            <Text testID={'mergeChargeCount'} style={[scaledStyles.caption, { color: colours.secondaryText }]}>{charge.getSubCharges().length}</Text>
+                            <Text style={[scaledStyles.caption, { color: colours.secondaryText }]}>{languageHandler.getTranslation('mergedChargesLabel')}</Text>
+                            <Icon name="arrow-forward-ios" size={scaled(11)} color={colours.text} />
                         </TouchableOpacity>
                     )}
                 </View>
@@ -298,6 +168,9 @@ const styles = StyleSheet.create({
         alignItems: 'flex-start',
         gap: 13,
     },
+    ring: {
+        alignSelf: 'center',
+    },
     details: {
         flex: 1,
         gap: 6,
@@ -305,55 +178,6 @@ const styles = StyleSheet.create({
     caption: {
         flexShrink: 1,
         fontSize: 12,
-    },
-    endLevel: {
-        fontFamily: fontFamilyBold,
-        fontWeight: fontWeightBold,
-    },
-    levelsRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    levelText: {
-        fontSize: 20,
-    },
-    stats: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        rowGap: 6,
-    },
-    // grande police : deux colonnes, sans séparateurs
-    statsGrid: {
-        justifyContent: 'flex-start',
-    },
-    stat: {
-        alignItems: 'center',
-        gap: 2,
-    },
-    statInGrid: {
-        minWidth: '50%',
-    },
-    statIcon: {
-        height: 16,
-        justifyContent: 'flex-end',
-    },
-    statText: {
-        fontSize: 11,
-    },
-    statSeparator: {
-        width: 1,
-        height: 18,
-    },
-    infoRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    infoItem: {
-        flex: 1,
-        justifyContent: 'center',
     },
     inlineItem: {
         flexDirection: 'row',

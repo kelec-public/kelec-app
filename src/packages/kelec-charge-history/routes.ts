@@ -7,3 +7,6 @@ export const CHARGE_DETAIL_ROUTE = 'ChargeDetail' as const;
 export type ChargeDetailRouteParams = {
     chargeStartDate: string;
 };
+
+/** Page de personnalisation de l'historique (cartes affichées et leurs éléments). */
+export const CHARGES_HISTORY_LAYOUT_ROUTE = 'ChargesHistoryLayout' as const;

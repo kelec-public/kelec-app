@@ -65,11 +65,11 @@ export const getMetricValue = (bar: ChargesSummaryBar, metric: ChargesSummaryMet
 const MAX_TICKS = 7;
 const NICE_FACTORS = [1, 2, 5];
 
-/** Échelle « ronde » qui contient `maxValue` : le plus petit pas de 1, 2 ou 5 × 10ⁿ (au moins 1) qui tient en 7 graduations. */
-export const getChartScale = (maxValue: number): ChargesChartScale => {
+/** Échelle « ronde » qui contient `maxValue` : le plus petit pas de 1, 2 ou 5 × 10ⁿ (au moins 1) qui tient en 7 graduations (ou `maxTicks`). */
+export const getChartScale = (maxValue: number, maxTicks: number = MAX_TICKS): ChargesChartScale => {
     for (let magnitude = 1; ; magnitude *= 10) {
         const step = NICE_FACTORS.map(factor => factor * magnitude)
-            .find(candidate => Math.ceil(maxValue / candidate) <= MAX_TICKS);
+            .find(candidate => Math.ceil(maxValue / candidate) <= maxTicks);
         if (step !== undefined) return { step, max: Math.max(step, Math.ceil(maxValue / step) * step) };
     }
 };

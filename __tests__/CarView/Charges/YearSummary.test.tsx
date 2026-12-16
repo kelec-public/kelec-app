@@ -101,6 +101,24 @@ test('year summary: chart and totals of the displayed charges, metric and year c
     expect(screen.queryByTestId('summaryYearSheetChoiceall')).toBeNull();
 });
 
+test('year summary: the chosen metric is saved and shown again at the next opening', async () => {
+    const user = await openHistory();
+    await screen.findByTestId('yearSummary');
+    const countTitle = screen.getByTestId('summaryMetricTitle').props.children;
+
+    await user.press(screen.getByTestId('summaryMetricButton'));
+    await user.press(await screen.findByTestId('summaryMetricSheetChoiceenergy'));
+    await waitFor(async () => expect(await AsyncStorage.getItem('chargesSummaryMetric')).toBe('energy'));
+    const energyTitle = screen.getByTestId('summaryMetricTitle').props.children;
+    expect(energyTitle).not.toBe(countTitle);
+
+    // réouverture de l'app
+    screen.unmount();
+    await openHistory();
+    await screen.findByTestId('yearSummary');
+    await waitFor(() => expect(screen.getByTestId('summaryMetricTitle').props.children).toBe(energyTitle));
+});
+
 const monthTitles = () => screen.queryAllByTestId('chargeIndexTitle').map(title => title.props.children);
 const expandedMonthsEnergies = () => screen.queryAllByTestId('kwhChargedText').map(text => text.props.children[0]);
 

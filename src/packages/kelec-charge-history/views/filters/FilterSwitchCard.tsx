@@ -1,4 +1,5 @@
-import { Switch } from "react-native";
+import { StyleSheet, Switch } from "react-native";
+import { PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
 import { Filter, getExclusiveFilter } from "../../models/Filter";
 import { useChargesFilters } from "../../controllers/ChargesFiltersContext";
 
@@ -30,8 +31,17 @@ function FilterSwitchCard({ filter, filterValue }: Props): React.JSX.Element {
             testID={"filterSwitch" + filter.filterName}
             value={filterValue ?? false}
             onValueChange={onValueChange}
+            trackColor={{ true: PRIMARY_COLOUR }}
+            // iOS : Switch s'aligne en haut par défaut (alignSelf: 'flex-start' dans React Native)
+            style={styles.switch}
         />
     )
 }
+
+const styles = StyleSheet.create({
+    switch: {
+        alignSelf: 'center',
+    },
+});
 
 export default FilterSwitchCard;

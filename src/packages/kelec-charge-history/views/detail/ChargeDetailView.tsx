@@ -8,6 +8,7 @@ import commonStyles from "../../../../lib/graphics/commonStyle";
 import Text from "../../../../screen/Common/CustomText";
 import { PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
 import PageHeader, { PageHeaderAction } from "../../../kelec-model/view/PageHeader";
+import { LAYOUT_ICON } from "../layoutIcon";
 import Button from "../../../kelec-model/view/Button";
 import { spacerM, spacerXXL } from "../../../kelec-model/view/Spacers";
 import { subTitle2 } from "../../../kelec-model/view/Titles";
@@ -16,7 +17,7 @@ import { ChargeDetailController, useChargeDetail } from "../../controllers/useCh
 import { useChargeDetailLayout } from "../../controllers/useChargeDetailLayout";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import Charge from "../../models/Charge";
-import { DEFAULT_DETAIL_ORDER, DetailCardId } from "../../models/ChargeDetailLayout";
+import { DEFAULT_DETAIL_ORDER, DETAIL_CARD_SIZES, DetailCardId } from "../../models/ChargeDetailLayout";
 import { useHistoryColours } from "../historyColours";
 import ChargeDetailHero from "./ChargeDetailHero";
 import ChargeDetailGrid from "./ChargeDetailGrid";
@@ -127,7 +128,7 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
         ];
     } else {
         headerActions = [
-            { icon: "view-dashboard-edit-outline", iconFamily: "community", onPress: layout.startArranging, testID: "arrangeDetailButton" },
+            { icon: LAYOUT_ICON, iconFamily: "community", onPress: layout.startArranging, testID: "arrangeDetailButton" },
             { icon: "pencil-outline", iconFamily: "community", onPress: () => setIsEditing(true), testID: "editChargeButton" },
         ];
     }
@@ -155,7 +156,9 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
             {isEditing ? <ChargeEditView chargeStartDate={chargeStartDate} onDone={() => setIsEditing(false)} /> : (
                 <>
                     <ScrollView
-                        contentInsetAdjustmentBehavior="automatic"
+                        // « always » et non « automatic » : iOS n'ajoute la marge de la barre d'onglets que si la liste peut défiler ;
+                        // le défilement coupé pendant un glissement la retirait, et tout le contenu sautait vers le bas
+                        contentInsetAdjustmentBehavior="always"
                         automaticallyAdjustKeyboardInsets
                         keyboardShouldPersistTaps="handled"
                         scrollEnabled={!isDragging}
@@ -194,14 +197,17 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
                 labelOf={cardLabel}
                 renderCard={renderCard}
                 title={t("addDetailCard")}
-                resetLabel={t("resetDetailLayout")}
+                isLarge={id => DETAIL_CARD_SIZES[id] === 'large'}
                 onShow={id => {
                     layout.show(id);
                     if (layout.hidden.length <= 1) closeAddSheet();
                 }}
-                onReset={() => {
-                    layout.reset();
-                    closeAddSheet();
+                reset={{
+                    label: t("resetDetailLayout"),
+                    onPress: () => {
+                        layout.reset();
+                        closeAddSheet();
+                    },
                 }}
                 onClose={closeAddSheet}
             />
