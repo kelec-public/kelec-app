@@ -33,6 +33,7 @@ kelec-garage/                         (domaine partagé, importé via index.ts)
 │   ├── carTypeRepository.ts    Modèle technique de la voiture (<vin>/carType)
 │   ├── carImageRepository.ts   Image de la voiture : get / save (+ envoi aux widgets natifs), peek (copie en mémoire), toImageUri,
 │   │                           photo de l'utilisateur (saveCustom / restoreOriginal / hasCustom), subscribe (vues prévenues d'un changement)
+│   ├── carPhotoSource.ts       Photo d'origine de l'image de l'utilisateur (fichier) et son cadrage (<vin>/customImageSource)
 │   ├── connectedStatusRepository.ts   Connectivité Renault (connectedStatus) : get / save / date de dernière vérification
 │   ├── connectedStatusRefresh.ts      Rafraîchissement du connectedStatus, au plus tous les 3 jours (couvre les voitures ajoutées avant)
 │   ├── carChargingLimitRepository.ts  Limite de charge lue dans la voiture (<vin>/carChargingLimit) : get / save / clear
@@ -104,7 +105,12 @@ Si une photo est déjà affichée, une alerte propose [annuler, image d'origine,
 - L'image enregistrée fait 640 px de côté, car elle est stockée en base64 et envoyée aux widgets.
 - Les gestes (gesture-handler 3, `useSimultaneousGestures` pan + pinch) gardent toujours l'image sur tout le cadre (`clampOffset`).
   La fenêtre est un `Modal` : le contenu est dans son propre `GestureHandlerRootView` (nécessaire sur Android).
-- Pour reprendre le cadrage, il faut rechoisir la photo : seule l'image recadrée est gardée.
+- **Reprendre le recadrage** : un appui sur l'image (page compte, `carImage-<vin>`) rouvre la fenêtre avec la photo d'origine
+  et le dernier cadrage (zoom, décalage, forme). `saveCustom` les garde : la photo dans un fichier
+  (`<Documents>/carPhotos/<vin>.jpg`, trop grande pour AsyncStorage sur Android), les dimensions et le cadrage sous `<vin>/customImageSource`.
+  Le décalage est enregistré en fraction du côté du cadre, pour ne pas dépendre de la taille de l'écran.
+  Sans source (image du constructeur, ou photo enregistrée avant), l'appui fait comme le bouton « Image ».
+  `restoreOriginal` efface la source.
 
 ## Suppression d'une voiture
 
@@ -118,6 +124,7 @@ Si une photo est déjà affichée, une alerte propose [annuler, image d'origine,
 |---|---|---|
 | `<vin>/image` | Image de la voiture (base64 JPEG), aussi envoyée aux widgets natifs | `kelec-garage` (`CarImageRepository`) |
 | `<vin>/originalImage` | Image du constructeur, mise de côté tant que l'utilisateur affiche sa propre photo (absente sinon, `''` si la voiture n'avait pas d'image) | `kelec-garage` (`CarImageRepository`) |
+| `<vin>/customImageSource` | Dimensions et cadrage (`{ width, height, crop: { zoom, x, y, shape } }`) de la photo d'origine de l'image de l'utilisateur ; la photo est dans `<Documents>/carPhotos/<vin>.jpg` | `kelec-garage` (`CarPhotoSourceStore`) |
 | `<vin>/connectedStatus` | `connectedStatus` Renault de la liste des véhicules, brut, enregistré à l'ajout puis rafraîchi tous les 3 jours | `kelec-garage` (`ConnectedStatusRepository`) |
 | `<vin>/connectedStatusCheckedAt` | Date (ms) de la dernière réponse de l'API pour ce VIN, avec ou sans `connectedStatus` | `kelec-garage` (`ConnectedStatusRepository`) |
 | `account` | `UserAccount` (liste des voitures), **sans mot de passe**. L'ancien champ `selectedCar` (voiture par défaut) n'est plus écrit ni lu | `kelec-garage` (`AccountRepository`) |

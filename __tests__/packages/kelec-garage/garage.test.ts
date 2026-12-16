@@ -176,6 +176,27 @@ describe("CarImageRepository : photo de l'utilisateur", () => {
         expect(await CarImageRepository.get('VIN1')).toBe('constructeur');
     });
 
+    test("garde la photo d'origine et son cadrage pour reprendre le recadrage", async () => {
+        const source = { photo: 'grandePhoto', width: 4000, height: 3000, crop: { zoom: 2, x: 0.1, y: -0.05, shape: 'round' as const } };
+        await CarImageRepository.save('VIN1', 'constructeur');
+        expect(await CarImageRepository.getCustomSource('VIN1')).toBeNull();
+
+        await CarImageRepository.saveCustom('VIN1', 'recadrée', source);
+        expect(await CarImageRepository.get('VIN1')).toBe('recadrée');
+        expect(await CarImageRepository.getCustomSource('VIN1')).toEqual(source);
+        // la photo d'origine n'est pas dans AsyncStorage (trop grande), seulement ses dimensions et le cadrage
+        expect(await AsyncStorage.getItem('VIN1/customImageSource')).not.toContain('grandePhoto');
+
+        // une photo sans source (ancienne version) efface la source précédente
+        await CarImageRepository.saveCustom('VIN1', 'autre');
+        expect(await CarImageRepository.getCustomSource('VIN1')).toBeNull();
+
+        await CarImageRepository.saveCustom('VIN1', 'recadrée', source);
+        await CarImageRepository.restoreOriginal('VIN1');
+        expect(await CarImageRepository.getCustomSource('VIN1')).toBeNull();
+        expect(await AsyncStorage.getItem('VIN1/customImageSource')).toBeNull();
+    });
+
     test('useCarImage suit la nouvelle image', async () => {
         await CarImageRepository.save('VIN7', 'constructeur');
         const { result } = renderHook(() => useCarImage('VIN7'));

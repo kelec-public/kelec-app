@@ -1,8 +1,7 @@
 import { ComponentRef, RefObject } from "react";
 import { View } from "react-native";
 import { captureRef } from "react-native-view-shot";
-
-export type CarPhotoShape = 'square' | 'round';
+import { CarPhotoShape } from "../../kelec-garage";
 
 /** Côté de l'image enregistrée, en pixels (la grande carte du compte l'affiche sur ~140 pt de haut). */
 const OUTPUT_SIZE = 640;

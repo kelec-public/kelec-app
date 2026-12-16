@@ -107,6 +107,36 @@ test("remplace l'image de la voiture par une photo de l'utilisateur, puis revien
     expect(await AsyncStorage.getItem('vin1/originalImage')).toBeNull();
 });
 
+test("un appui sur l'image reprend le recadrage avec la photo d'origine et le dernier cadrage", async () => {
+    const userSetup = userEvent.setup();
+    await openProfile();
+
+    // sans photo de l'utilisateur, l'image fait comme le bouton « Image » : galerie
+    mockLaunchImageLibrary.mockResolvedValueOnce(pickedPhoto);
+    await userSetup.press(screen.getByTestId('carImage-vin1'));
+    await waitFor(() => expect(screen.getByTestId('carPhotoShapeRound')).toBeDefined());
+    expect(mockLaunchImageLibrary).toHaveBeenCalledTimes(1);
+    await userSetup.press(screen.getByTestId('carPhotoShapeRound'));
+    mockCaptureRef.mockResolvedValueOnce('iVBORw0KGgoround');
+    await userSetup.press(screen.getByTestId('carPhotoCropConfirm'));
+    await waitFor(() => expect(displayedImage()).toBe('data:image/png;base64,iVBORw0KGgoround'));
+
+    // photo de l'utilisateur : l'appui rouvre le recadrage, sans la galerie, avec la forme choisie
+    await userSetup.press(screen.getByTestId('carImage-vin1'));
+    await waitFor(() => expect(screen.getByTestId('carPhotoCropFrame')).toBeDefined());
+    expect(mockLaunchImageLibrary).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('carPhotoShapeRound').props.accessibilityState).toEqual({ selected: true });
+
+    // on repasse en carré : nouvelle capture, la photo d'origine est toujours gardée
+    await userSetup.press(screen.getByTestId('carPhotoShapeSquare'));
+    await userSetup.press(screen.getByTestId('carPhotoCropConfirm'));
+    await waitFor(() => expect(displayedImage()).toBe('data:image/jpeg;base64,cropped'));
+    expect(mockCaptureRef).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ format: 'jpg' }));
+    expect(JSON.parse((await AsyncStorage.getItem('vin1/customImageSource'))!)).toEqual({
+        width: 4000, height: 3000, crop: { zoom: 1, x: 0, y: 0, shape: 'square' },
+    });
+});
+
 test("une photo ronde est enregistrée en PNG (coins transparents)", async () => {
     const userSetup = userEvent.setup();
     await openProfile();

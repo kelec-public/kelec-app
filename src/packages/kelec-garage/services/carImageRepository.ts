@@ -1,5 +1,6 @@
 import { VinStorage } from "../../kelec-storage/vinStorage";
 import { saveNativeImage } from "../../../lib/storage/sharedPlatformsData";
+import { CarPhotoSource, CarPhotoSourceStore } from "./carPhotoSource";
 
 /** Image affichée (celle du constructeur, ou la photo choisie par l'utilisateur), aussi lue par les widgets natifs. */
 const KEY = 'image';
@@ -54,13 +55,24 @@ export const CarImageRepository = {
         await show(vin, image);
     },
 
-    /** Affiche la photo choisie par l'utilisateur, en mettant de côté l'image du constructeur (la première fois). */
-    async saveCustom(vin: string, image: string): Promise<void> {
+    /**
+     * Affiche la photo choisie par l'utilisateur (déjà recadrée), en mettant de côté l'image du constructeur (la première fois).
+     * `source` (photo d'origine et cadrage) permet de reprendre le recadrage plus tard (`getCustomSource`).
+     */
+    async saveCustom(vin: string, image: string, source?: CarPhotoSource): Promise<void> {
         if (!(await this.hasCustom(vin))) {
             const original = await VinStorage.getString(vin, KEY);
             await VinStorage.setString(vin, ORIGINAL_KEY, original ?? '');
         }
+        if (source) await CarPhotoSourceStore.save(vin, source);
+        else await CarPhotoSourceStore.remove(vin);
         await show(vin, image);
+    },
+
+    /** Photo d'origine et cadrage de l'image de l'utilisateur ; null si elle n'en a pas (ou si ce n'est pas une photo de l'utilisateur). */
+    async getCustomSource(vin: string): Promise<CarPhotoSource | null> {
+        if (!(await this.hasCustom(vin))) return null;
+        return CarPhotoSourceStore.get(vin);
     },
 
     /** Revient à l'image du constructeur. Ne fait rien si l'utilisateur n'a pas mis sa propre photo. */
@@ -69,6 +81,7 @@ export const CarImageRepository = {
         if (original === null) return;
         await show(vin, original);
         await VinStorage.remove(vin, ORIGINAL_KEY);
+        await CarPhotoSourceStore.remove(vin);
     },
 
     /** true si l'image affichée est une photo choisie par l'utilisateur. */

@@ -52,9 +52,20 @@ jest.mock('react-native-watch-connectivity', () => {
 
 
 jest.mock('react-native-fs', () => {
+    // fichiers en mémoire (ex. photo d'origine de la voiture) ; readFile renvoie undefined pour un fichier inconnu
+    const files = new Map();
     return {
-        writeFile: jest.fn(() => Promise.resolve(true)),
-        readFile: jest.fn(),
+        writeFile: jest.fn((path, content) => {
+            files.set(path, content);
+            return Promise.resolve(true);
+        }),
+        readFile: jest.fn(path => Promise.resolve(files.get(path))),
+        exists: jest.fn(path => Promise.resolve(files.has(path))),
+        mkdir: jest.fn(() => Promise.resolve()),
+        unlink: jest.fn(path => {
+            files.delete(path);
+            return Promise.resolve();
+        }),
         DocumentDirectoryPath: 'ExternalStorageDirectoryPath',
     };
 });

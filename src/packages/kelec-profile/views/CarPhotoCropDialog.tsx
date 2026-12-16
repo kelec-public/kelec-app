@@ -7,16 +7,19 @@ import Text from "../../../screen/Common/CustomText";
 import MainContext from "../../../lib/Contexts/MainContext";
 import Button from "../../kelec-model/view/Button";
 import Dialog from "../../kelec-model/view/Dialog";
+import { CarPhotoCrop, CarPhotoShape } from "../../kelec-garage";
 import { CarPhoto } from "../services/pickCarPhoto";
-import { captureCarPhoto, CarPhotoShape } from "../services/captureCarPhoto";
+import { captureCarPhoto } from "../services/captureCarPhoto";
 import { clampOffset, clampZoom, coverSize, zoomAround } from "../services/cropGeometry";
 
 type Props = {
     /** Photo à recadrer ; la fenêtre est fermée sans photo. */
     readonly photo: CarPhoto | undefined;
+    /** Cadrage de départ (photo déjà recadrée qu'on ajuste) ; sinon centrée, sans zoom, carrée. */
+    readonly initialCrop?: CarPhotoCrop;
     readonly onCancel: () => void;
-    /** Photo recadrée (base64). */
-    readonly onConfirm: (image: string) => void;
+    /** Photo recadrée (base64) et cadrage, pour pouvoir le reprendre. */
+    readonly onConfirm: (image: string, crop: CarPhotoCrop) => void;
     readonly onError: () => void;
 }
 
@@ -24,7 +27,7 @@ type Props = {
  * Recadrage de la photo choisie pour une voiture : on la déplace (glisser) et on zoome (pincer) dans un cadre carré,
  * puis on choisit la forme, carrée ou ronde. L'image enregistrée est le contenu du cadre, avec sa forme.
  */
-function CarPhotoCropDialog({ photo, onCancel, onConfirm, onError }: Props): React.JSX.Element {
+function CarPhotoCropDialog({ photo, initialCrop, onCancel, onConfirm, onError }: Props): React.JSX.Element {
     const colours = useSurfaceColours();
     const { languageHandler } = useContext(MainContext);
     const frameRef = useRef<ComponentRef<typeof View>>(null);
@@ -41,15 +44,22 @@ function CarPhotoCropDialog({ photo, onCancel, onConfirm, onError }: Props): Rea
 
     const displayed = photo ? coverSize(photo, frame) : { width: 0, height: 0 };
 
-    // chaque photo repart centrée, sans zoom, en forme carrée
+    // chaque ouverture repart du cadrage donné (ou centrée, sans zoom, carrée)
     useEffect(() => {
         if (!photo) return;
-        zoom.value = 1;
-        offsetX.value = 0;
-        offsetY.value = 0;
-        setShape('square');
+        setShape(initialCrop?.shape ?? 'square');
         setIsSaving(false);
-    }, [photo, zoom, offsetX, offsetY]);
+    }, [photo, initialCrop]);
+
+    // le décalage est enregistré en fraction du cadre : il ne s'applique qu'une fois le cadre mesuré
+    useEffect(() => {
+        if (!photo || frame <= 0) return;
+        const size = coverSize(photo, frame);
+        const nextZoom = clampZoom(initialCrop?.zoom ?? 1);
+        zoom.value = nextZoom;
+        offsetX.value = clampOffset((initialCrop?.x ?? 0) * frame, size.width, nextZoom, frame);
+        offsetY.value = clampOffset((initialCrop?.y ?? 0) * frame, size.height, nextZoom, frame);
+    }, [photo, initialCrop, frame, zoom, offsetX, offsetY]);
 
     useEffect(() => {
         frameSize.value = frame;
@@ -90,7 +100,13 @@ function CarPhotoCropDialog({ photo, onCancel, onConfirm, onError }: Props): Rea
     const confirm = async () => {
         setIsSaving(true);
         const image = await captureCarPhoto(frameRef, shape);
-        if (image) onConfirm(image);
+        const crop: CarPhotoCrop = {
+            zoom: zoom.value,
+            x: frame > 0 ? offsetX.value / frame : 0,
+            y: frame > 0 ? offsetY.value / frame : 0,
+            shape,
+        };
+        if (image) onConfirm(image, crop);
         else onError();
     };
 

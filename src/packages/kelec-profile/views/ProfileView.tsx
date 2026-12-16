@@ -63,6 +63,7 @@ function ProfileView(): React.JSX.Element {
                             onRename={name => controller.renameCar(featured.carModel.getVin(), name)}
                             onDelete={() => controller.deleteCar(featured)}
                             onChangeImage={() => controller.changeCarImage(featured.carModel.getVin())}
+                            onPressImage={() => controller.adjustCarImage(featured.carModel.getVin())}
                             imageRef={image => { imageSlots.current[0] = image; }}
                             hideImage={imagesAway}
                             onImageShownChange={onImageShown(0, featured.carModel.getVin())}
@@ -81,6 +82,7 @@ function ProfileView(): React.JSX.Element {
                                             onRename={name => controller.renameCar(vin, name)}
                                             onDelete={() => controller.deleteCar(car)}
                                             onChangeImage={() => controller.changeCarImage(vin)}
+                                            onPressImage={() => controller.adjustCarImage(vin)}
                                             imageRef={image => { imageSlots.current[index + 1] = image; }}
                                             hideImage={imagesAway}
                                             onImageShownChange={onImageShown(index + 1, vin)}
@@ -120,6 +122,7 @@ function ProfileView(): React.JSX.Element {
             />
             <CarPhotoCropDialog
                 photo={controller.photoCrop?.photo}
+                initialCrop={controller.photoCrop?.crop}
                 onCancel={controller.cancelPhotoCrop}
                 onConfirm={controller.saveCroppedPhoto}
                 onError={controller.failPhotoCrop}

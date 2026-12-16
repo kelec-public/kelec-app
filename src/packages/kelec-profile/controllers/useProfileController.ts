@@ -4,13 +4,14 @@ import MainContext from "../../../lib/Contexts/MainContext";
 import Account from "../../../lib/clients/accounts/account";
 import CarModel from "../../../lib/clients/cars/carModel";
 import { ViewsAvailable } from "../../../Main";
-import { CarImageRepository, GarageService } from "../../kelec-garage";
+import { CarImageRepository, CarPhotoCrop, GarageService } from "../../kelec-garage";
 import { CarPhoto, pickCarPhoto } from "../services/pickCarPhoto";
 
-/** Photo choisie pour une voiture, en cours de recadrage. */
-export type CarPhotoCrop = {
+/** Photo d'une voiture en cours de recadrage, avec son cadrage précédent (photo déjà recadrée qu'on ajuste). */
+export type CarPhotoEdit = {
     readonly vin: string;
     readonly photo: CarPhoto;
+    readonly crop?: CarPhotoCrop;
 };
 
 export type GarageCar = {
@@ -23,7 +24,7 @@ export function useProfileController() {
     const { currentUser, reloadUser, setCurrentView, languageHandler } = useContext(MainContext);
 
     const [isReordering, setIsReordering] = useState(false);
-    const [photoCrop, setPhotoCrop] = useState<CarPhotoCrop>();
+    const [photoCrop, setPhotoCrop] = useState<CarPhotoEdit>();
 
     const cars = useMemo<GarageCar[]>(
         () => currentUser.getCars().flatMap(account => {
@@ -70,11 +71,25 @@ export function useProfileController() {
         ]);
     }, [languageHandler, showImageError]);
 
-    /** Recadrage confirmé : la photo recadrée devient l'image de la voiture. */
-    const saveCroppedPhoto = useCallback(async (image: string) => {
-        const vin = photoCrop?.vin;
+    /**
+     * Appui sur l'image : reprend le recadrage de la photo de l'utilisateur (photo d'origine et cadrage enregistrés).
+     * Sans photo à reprendre (image du constructeur, ou photo enregistrée avant cette fonctionnalité), fait comme le bouton « Image ».
+     */
+    const adjustCarImage = useCallback(async (vin: string) => {
+        const source = await CarImageRepository.getCustomSource(vin);
+        if (!source) {
+            await changeCarImage(vin);
+            return;
+        }
+        setPhotoCrop({ vin, photo: { image: source.photo, width: source.width, height: source.height }, crop: source.crop });
+    }, [changeCarImage]);
+
+    /** Recadrage confirmé : la photo recadrée devient l'image de la voiture ; la photo d'origine et le cadrage sont gardés. */
+    const saveCroppedPhoto = useCallback(async (image: string, crop: CarPhotoCrop) => {
         setPhotoCrop(undefined);
-        if (vin !== undefined) await CarImageRepository.saveCustom(vin, image);
+        if (!photoCrop) return;
+        const { vin, photo } = photoCrop;
+        await CarImageRepository.saveCustom(vin, image, { photo: photo.image, width: photo.width, height: photo.height, crop });
     }, [photoCrop]);
 
     const saveOrder = useCallback(async (vins: string[]) => {
@@ -96,6 +111,7 @@ export function useProfileController() {
         renameCar: (vin: string, name: string) => run(() => garage.renameCar(vin, name)),
         deleteCar,
         changeCarImage,
+        adjustCarImage,
 
         /** Photo à recadrer (écran de recadrage ouvert), sinon undefined. */
         photoCrop,
