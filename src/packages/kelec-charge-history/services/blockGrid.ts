@@ -26,8 +26,8 @@ export function gridRows<T extends string>(blocks: readonly GridBlock<T>[], limi
     return rows;
 }
 
-/** Un rectangle, en points, dans la grille. */
-export type GridRect = { x: number; y: number; width: number; height: number };
+/** Un rectangle, en points, dans la grille : `height` celle du bloc, `rowHeight` celle de sa ligne (son plus haut bloc). */
+export type GridRect = { x: number; y: number; width: number; height: number; rowHeight: number };
 
 /**
  * Position de chaque bloc : les blocs d'une ligne se partagent la largeur, la hauteur d'une ligne est
@@ -46,7 +46,7 @@ export function gridRects<T extends string>(
         const cellWidth = (width - gap * (count - 1)) / count;
         const rowHeight = row.ids.reduce((max, id) => Math.max(max, heights[id] ?? 0), 0);
         row.ids.forEach((id, column) => {
-            rects[id] = { x: column * (cellWidth + gap), y: top, width: cellWidth, height: heights[id] ?? 0 };
+            rects[id] = { x: column * (cellWidth + gap), y: top, width: cellWidth, height: heights[id] ?? 0, rowHeight };
         });
         top += rowHeight + gap;
     });

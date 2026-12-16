@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Pressable, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import { LayoutChangeEvent, Pressable, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
 import Animated, {
     cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
 } from "react-native-reanimated";
@@ -36,6 +36,11 @@ type Props<T extends string> = {
     readonly jiggle?: boolean;
     /** Bouton de taille en bas à droite, en mode disposition (testID `size<Prefix>Card<id>`) : il ouvre le menu des tailles. */
     readonly sizeHandle?: SizeHandleProps;
+    /**
+     * Hauteur minimale de la carte placée (la hauteur de sa ligne) : ses boutons et sa zone touchable vont jusqu'en bas
+     * de la ligne. La hauteur mesurée (`onMeasure`) reste celle de son contenu.
+     */
+    readonly minHeight?: number;
     /** Préfixe des testID : `<prefix>Card<id>`, `hide<Prefix>Card<id>` (par défaut `detail`). */
     readonly testIDPrefix?: string;
     readonly children: React.ReactNode;
@@ -56,9 +61,11 @@ const REMOVE_SIZE = 24;
  */
 function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
     const { id, rect, index, isLarge, isArranging, animate, hideLabel, onMeasure, onDragStart, onDragMove, onDrop, onHide, onPress, children } = props;
-    const { jiggle = true, testIDPrefix = 'detail', sizeHandle } = props;
+    const { jiggle = true, testIDPrefix = 'detail', sizeHandle, minHeight } = props;
     const prefixUpper = testIDPrefix.charAt(0).toUpperCase() + testIDPrefix.slice(1);
     const isDarkMode = useColorScheme() === 'dark';
+    // le contenu est mesuré, pas la carte : étirée à `minHeight`, elle ne grandit pas d'elle-même
+    const measure = (event: LayoutChangeEvent) => onMeasure(id, event.nativeEvent.layout.height, event.nativeEvent.layout.width);
 
     const x = useSharedValue(rect?.x ?? 0);
     const y = useSharedValue(rect?.y ?? 0);
@@ -191,16 +198,15 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
         <GestureDetector gesture={pan}>
             <Animated.View
                 testID={testIDPrefix + 'Card' + id}
-                onLayout={event => onMeasure(id, event.nativeEvent.layout.height, event.nativeEvent.layout.width)}
-                style={rect ? [styles.placed, animatedStyle] : undefined}
+                style={rect ? [styles.placed, animatedStyle, minHeight !== undefined && { minHeight }] : undefined}
             >
                 {/* en mode disposition, le contenu de la carte (champs, boutons) ne réagit plus ; la carte entière peut être touchée */}
                 {isArranging && onPress ? (
-                    <Pressable testID={'press' + prefixUpper + 'Card' + id} accessibilityRole="button" onPress={() => onPress(id)}>
-                        <View pointerEvents="none">{children}</View>
+                    <Pressable testID={'press' + prefixUpper + 'Card' + id} accessibilityRole="button" onPress={() => onPress(id)} style={styles.content}>
+                        <View pointerEvents="none" onLayout={measure}>{children}</View>
                     </Pressable>
                 ) : (
-                    <View pointerEvents={isArranging ? 'none' : 'auto'}>{children}</View>
+                    <View pointerEvents={isArranging ? 'none' : 'auto'} onLayout={measure}>{children}</View>
                 )}
                 {isArranging && (
                     <TouchableOpacity
@@ -234,6 +240,9 @@ const styles = StyleSheet.create({
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 8 },
         shadowRadius: 16,
+    },
+    content: {
+        flexGrow: 1,
     },
     remove: {
         position: 'absolute',

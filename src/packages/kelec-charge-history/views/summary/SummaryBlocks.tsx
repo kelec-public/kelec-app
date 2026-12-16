@@ -166,17 +166,20 @@ function AcDcBar({ acShare }: { readonly acShare: number }): React.JSX.Element {
 type StatProps = {
     readonly content: StatContent;
     readonly size: BlockSize;
+    /** Fond des tuiles (moyennes et petites) ; sans fond, l'éditeur en dessine un à la hauteur de la ligne. */
+    readonly filled: boolean;
 };
 
 /**
  * Un bloc chiffré : en grand, une ligne (icône, libellé, valeur à droite) ; en moyen, une tuile (icône et libellé,
  * puis la valeur) ; en petit, une tuile compacte centrée (icône, valeur, libellé).
  */
-function SummaryStat({ content, size }: StatProps): React.JSX.Element {
+function SummaryStat({ content, size, filled }: StatProps): React.JSX.Element {
     const colours = useHistoryColours();
     const isDarkMode = useColorScheme() === 'dark';
     const valueColour = isDarkMode ? NEUTRAL_ZERO : NEUTRAL_500;
     const unit = [styles.unit, { color: colours.secondaryText }];
+    const background = filled && { backgroundColor: colours.surface };
 
     if (size === 'large') {
         return (
@@ -190,7 +193,7 @@ function SummaryStat({ content, size }: StatProps): React.JSX.Element {
     }
     if (size === 'medium') {
         return (
-            <View style={[styles.tile, { backgroundColor: colours.surface }]}>
+            <View style={[styles.tile, background]}>
                 <View style={styles.tileHeader}>
                     {content.icon(15, colours.secondaryText)}
                     <Text style={[styles.tileLabel, { color: colours.secondaryText }]} numberOfLines={2}>{content.label}</Text>
@@ -204,7 +207,7 @@ function SummaryStat({ content, size }: StatProps): React.JSX.Element {
         );
     }
     return (
-        <View style={[styles.tile, styles.smallTile, { backgroundColor: colours.surface }]}>
+        <View style={[styles.tile, styles.smallTile, background]}>
             {content.icon(15, colours.secondaryText)}
             {content.value({ value: [styles.smallValue, { color: valueColour }], unit: [styles.smallUnit, { color: colours.secondaryText }] })}
             <Text style={[styles.smallLabel, { color: colours.secondaryText }]} numberOfLines={2}>{content.label}</Text>
@@ -218,10 +221,12 @@ type BlockProps = {
     readonly size: BlockSize;
     /** Colonne du graphique touchée (voir `ChargesYearChart`). */
     readonly onPressBar: (key: number) => void;
+    /** Fond des tuiles (par défaut) : voir `SummaryStat`. */
+    readonly filled?: boolean;
 };
 
 /** Un bloc du bilan à sa taille : le graphique (grand ou plus bas), ou un chiffre. `null` s'il n'a rien à montrer. */
-export function SummaryBlock({ controller, id, size, onPressBar }: BlockProps): React.JSX.Element | null {
+export function SummaryBlock({ controller, id, size, onPressBar, filled = true }: BlockProps): React.JSX.Element | null {
     const contentOf = useStatContent(controller);
     if (id === 'chart') {
         return (
@@ -234,7 +239,7 @@ export function SummaryBlock({ controller, id, size, onPressBar }: BlockProps): 
         );
     }
     const content = contentOf(id);
-    return content && <SummaryStat content={content} size={size} />;
+    return content && <SummaryStat content={content} size={size} filled={filled} />;
 }
 
 type BlocksProps = {

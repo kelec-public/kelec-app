@@ -167,9 +167,9 @@ describe('charge card grid', () => {
     test('rects: blocks of a row share its width, rows are as tall as their tallest block', () => {
         const rows = cardRows([{ id: 'period', size: 'large' }, { id: 'length', size: 'small' }, { id: 'energy', size: 'small' }]);
         const { rects, height } = cardRects(rows, { period: 20, length: 30, energy: 40 }, 210, 10);
-        expect(rects.period).toEqual({ x: 0, y: 0, width: 210, height: 20 });
-        expect(rects.length).toEqual({ x: 0, y: 30, width: 100, height: 30 });
-        expect(rects.energy).toEqual({ x: 110, y: 30, width: 100, height: 40 });
+        expect(rects.period).toEqual({ x: 0, y: 0, width: 210, height: 20, rowHeight: 20 });
+        expect(rects.length).toEqual({ x: 0, y: 30, width: 100, height: 30, rowHeight: 40 });
+        expect(rects.energy).toEqual({ x: 110, y: 30, width: 100, height: 40, rowHeight: 40 });
         expect(height).toBe(70);
     });
 

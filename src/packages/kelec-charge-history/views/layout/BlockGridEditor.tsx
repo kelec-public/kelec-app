@@ -47,8 +47,12 @@ type Props<T extends string, L extends BlocksLayout<T>> = {
     /** Tailles permises d'un bloc dans la grille (la première est celle par défaut). */
     readonly sizesOf: (id: T) => readonly BlockSize[];
     readonly labelOf: (id: T) => string;
-    /** Le contenu d'un bloc à cette taille, tel qu'il s'affichera (avec un fond pour voir ce qui se déplace). */
-    readonly renderBlock: (id: T, size: BlockSize) => React.ReactNode;
+    /**
+     * Le contenu d'un bloc à cette taille, tel qu'il s'affichera. Dans la grille, `rowHeight` est la hauteur de sa ligne
+     * (son plus haut bloc) : un fond peut s'y étirer, comme dans la vraie carte, sans changer la hauteur mesurée du bloc.
+     * Absente dans la feuille d'ajout.
+     */
+    readonly renderBlock: (id: T, size: BlockSize, rowHeight?: number) => React.ReactNode;
     /** Modèles de départ (libellés traduits) ; `isPreset` : la carte est exactement ce modèle. */
     readonly presets: readonly { id: string; label: string; layout: () => L }[];
     readonly isPreset: (layout: L, preset: L) => boolean;
@@ -62,6 +66,11 @@ type Props<T extends string, L extends BlocksLayout<T>> = {
     readonly onChange: (layout: L) => void;
     /** Début / fin d'un glissement (la page ne doit pas défiler pendant ce temps). */
     readonly onDraggingChange: (dragging: boolean) => void;
+    /**
+     * Les blocs d'une ligne prennent tous sa hauteur (boutons et zone touchable jusqu'en bas), comme les tuiles de la vraie
+     * carte ; le fond étiré est dessiné par `renderBlock` (avec `rowHeight`).
+     */
+    readonly stretchRows?: boolean;
     /** Au-dessus des blocs, dans la carte (ex. l'en-tête du bilan). */
     readonly header?: React.ReactNode;
     /** À gauche des blocs, dans la carte (l'anneau de la jauge). */
@@ -233,8 +242,9 @@ function BlockGridEditor<T extends string, L extends BlocksLayout<T>>(props: Pro
                                 onHide={hide}
                                 onPress={openSheet}
                                 sizeHandle={sizeHandleOf(id)}
+                                minHeight={props.stretchRows ? grid?.rects[id]?.rowHeight : undefined}
                             >
-                                {renderBlock(id, size)}
+                                {renderBlock(id, size, grid?.rects[id]?.rowHeight)}
                             </DetailGridCard>
                         ))}
                     </Animated.View>
