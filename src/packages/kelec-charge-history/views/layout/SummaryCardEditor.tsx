@@ -1,5 +1,4 @@
 import { useCallback, useContext, useMemo } from "react";
-import { StyleSheet, View } from "react-native";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import {
     BlockSize, SUMMARY_BLOCK_SIZES, SUMMARY_CARD_PRESETS, SUMMARY_CARD_PRESET_IDS, SummaryCardLayout, SummaryItemId,
@@ -7,7 +6,6 @@ import {
 import { useChargesYearSummary } from "../../controllers/useChargesYearSummary";
 import { isSameBlocks } from "../../services/blockGrid";
 import { SUMMARY_ROW_LIMITS, summaryBlocks } from "../../services/summaryCard";
-import { useHistoryColours } from "../historyColours";
 import { SummaryBlock } from "../summary/SummaryBlocks";
 import { SummaryHeader } from "../summary/ChargesYearSummaryCard";
 import BlockGridEditor, { SIZE_KEYS } from "./BlockGridEditor";
@@ -28,7 +26,6 @@ const noop = () => undefined;
 
 /** Éditeur du bilan (`BlockGridEditor`), sur le bilan de l'année la plus récente, sous son en-tête. */
 function SummaryCardEditor({ summary, layout, shown, labelOf, onChange, onDraggingChange }: Props): React.JSX.Element {
-    const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
 
     const blocksOf = useCallback((card: SummaryCardLayout) => summaryBlocks(card, shown), [shown]);
@@ -47,10 +44,8 @@ function SummaryCardEditor({ summary, layout, shown, labelOf, onChange, onDraggi
             sizesOf={id => SUMMARY_BLOCK_SIZES[id]}
             labelOf={labelOf}
             renderBlock={(id, size) => (
-                // les tuiles ont déjà leur fond ; les lignes et le graphique en prennent un, pour voir ce qui se déplace
-                <View style={size === 'large' && [styles.block, { backgroundColor: colours.surface }]}>
-                    <SummaryBlock controller={summary} id={id} size={size} onPressBar={noop} />
-                </View>
+                // tel que sur la carte : les tuiles ont leur fond, les lignes et le graphique n'en ont pas
+                <SummaryBlock controller={summary} id={id} size={size} onPressBar={noop} />
             )}
             presets={presets}
             isPreset={(card, preset) => isSameBlocks(card, preset, shown)}
@@ -70,12 +65,5 @@ function SummaryCardEditor({ summary, layout, shown, labelOf, onChange, onDraggi
 
 const visibleChart = (layout: SummaryCardLayout, shown: readonly SummaryItemId[]) =>
     summaryBlocks(layout, shown).some(block => block.id === 'chart');
-
-const styles = StyleSheet.create({
-    block: {
-        borderRadius: 14,
-        paddingHorizontal: 8,
-    },
-});
 
 export default SummaryCardEditor;
