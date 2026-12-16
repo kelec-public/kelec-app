@@ -19,7 +19,8 @@ export function useChargesYearSummary(
     dcThresholdKw: number = Charge.DC_THRESHOLD_KW,
 ) {
     const [chosenPeriod, setChosenPeriod] = useState<ChargesSummaryPeriod | null>(null);
-    const [metric, setStoredMetric] = useState<ChargesSummaryMetric>('count');
+    // donnée tracée : celle enregistrée, puis celle choisie (`setMetric`)
+    const [shownMetric, setShownMetric] = useState<ChargesSummaryMetric>('count');
     // l'utilisateur a choisi avant la fin de la lecture : la valeur enregistrée ne l'écrase pas
     const [hasChosenMetric, setHasChosenMetric] = useState(false);
 
@@ -27,7 +28,7 @@ export function useChargesYearSummary(
         if (hasChosenMetric) return;
         let isMounted = true;
         ChargesSummaryMetricRepository.get().then(stored => {
-            if (isMounted && stored !== null) setStoredMetric(stored);
+            if (isMounted && stored !== null) setShownMetric(stored);
         });
         return () => {
             isMounted = false;
@@ -36,7 +37,7 @@ export function useChargesYearSummary(
 
     const setMetric = useCallback((next: ChargesSummaryMetric) => {
         setHasChosenMetric(true);
-        setStoredMetric(next);
+        setShownMetric(next);
         ChargesSummaryMetricRepository.save(next);
     }, []);
 
@@ -60,5 +61,5 @@ export function useChargesYearSummary(
         [charges, period, costOf, dcThresholdKw],
     );
 
-    return { periods, period, setPeriod: setChosenPeriod, metric, setMetric, summary, stats };
+    return { periods, period, setPeriod: setChosenPeriod, metric: shownMetric, setMetric, summary, stats };
 }
