@@ -22,8 +22,8 @@ type Props = {
     /** État tenu par l'écran : le premier mois est déplié, une barre du bilan ne déplie que son mois. */
     readonly expanded: boolean;
     readonly onToggle: (monthYear: string) => void;
-    /** Aperçu (page de personnalisation) : seulement les premières charges du mois. */
-    readonly maxCharges?: number;
+    /** Aperçu (page de personnalisation) : la carte sans ses charges (ni le titre de leur liste). */
+    readonly withoutCharges?: boolean;
 }
 
 /**
@@ -31,7 +31,7 @@ type Props = {
  * et la liste des charges. En vue calendrier, toucher un jour ne garde que ses charges ; le retoucher les remet toutes.
  * La personnalisation peut retirer la vue du mois (seulement les charges) ou le choix calendrier / liste (vue des préférences).
  */
-function ChargeMonthSection({ month, expanded, onToggle, maxCharges }: Props): React.JSX.Element {
+function ChargeMonthSection({ month, expanded, onToggle, withoutCharges = false }: Props): React.JSX.Element {
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
     const { dcThresholdKw } = useChargesHistory();
@@ -43,7 +43,7 @@ function ChargeMonthSection({ month, expanded, onToggle, maxCharges }: Props): R
 
     const days = useMemo(() => getMonthDays(month, new Date(), dcThresholdKw), [month, dcThresholdKw]);
     const isCalendar = monthContent.showDays && view === 'calendar';
-    const charges = (isCalendar && selectedDay !== null ? getChargesOfDay(month, selectedDay) : month.charges).slice(0, maxCharges);
+    const charges = (isCalendar && selectedDay !== null ? getChargesOfDay(month, selectedDay) : month.charges);
 
     const toggleDay = useCallback((day: number) => {
         setSelectedDay(current => current === day ? null : day);
@@ -72,15 +72,15 @@ function ChargeMonthSection({ month, expanded, onToggle, maxCharges }: Props): R
             {expanded && (
                 <>
                     {monthContent.showDays && (
-                        <View style={styles.content}>
+                        <View style={[styles.content, withoutCharges && styles.contentEnd]}>
                             {monthContent.showToggle && <ChargeMonthViewToggle view={view} onChange={changeView} />}
                             {isCalendar
                                 ? <ChargeMonthCalendar month={month} days={days} selectedDay={selectedDay} onPressDay={toggleDay} />
                                 : <ChargeMonthBars days={days} />}
-                            <Text testID="chargesListTitle" style={[styles.listTitle, { color: colours.text }]}>{languageHandler.getTranslation("chargesList")}</Text>
+                            {!withoutCharges && <Text testID="chargesListTitle" style={[styles.listTitle, { color: colours.text }]}>{languageHandler.getTranslation("chargesList")}</Text>}
                         </View>
                     )}
-                    {charges.map((charge, index) => (
+                    {!withoutCharges && charges.map((charge, index) => (
                         <View key={charge.getStartDate().toISOString()}>
                             <ChargeCard charge={charge} />
                             {index !== charges.length - 1 && <View style={[separatorStyle, styles.chargeSeparator]} />}
@@ -109,6 +109,9 @@ const styles = StyleSheet.create({
         fontFamily: fontFamilyBold,
         fontWeight: fontWeightBold,
         marginTop: 6,
+    },
+    contentEnd: {
+        paddingBottom: cardSpacing.inset,
     },
     chargeSeparator: {
         marginHorizontal: cardSpacing.inset,

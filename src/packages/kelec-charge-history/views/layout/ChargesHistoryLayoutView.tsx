@@ -190,9 +190,31 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
 
                     {layout.groupByMonth && (
                         <Section title={t("monthCardSettings")} testID="layoutMonthSection">
+                            <View style={[styles.card, styles.cardContent, { backgroundColor: colours.card }]}>
+                                <Text style={[textBody, { color: colours.text }]}>{t("monthView")}</Text>
+                                <MonthViewChoices
+                                    value={monthViewChoice}
+                                    onChange={chooseMonthView}
+                                    labels={{ calendar: t("calendarView"), list: t("listView"), none: t("noMonthView") }}
+                                />
+                            </View>
+                            {layout.monthContent.showDays && (
+                                <View style={[styles.card, { backgroundColor: colours.card }]}>
+                                    <SwitchRow
+                                        testID="layoutMonthToggle"
+                                        icon="swap-horiz"
+                                        label={t("showMonthViewToggle")}
+                                        value={layout.monthContent.showToggle}
+                                        onValueChange={value => update(current => ({
+                                            ...current,
+                                            monthContent: { ...current.monthContent, showToggle: value },
+                                        }))}
+                                    />
+                                </View>
+                            )}
                             {latestMonth && (
                                 <Preview bleed>
-                                    <ChargeMonthSection month={latestMonth} expanded onToggle={() => { }} maxCharges={1} />
+                                    <ChargeMonthSection month={latestMonth} expanded onToggle={() => { }} withoutCharges />
                                 </Preview>
                             )}
                             <View style={[styles.card, { backgroundColor: colours.card }]}>
@@ -222,29 +244,6 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
                                 }))}
                                 buttonStyle={theme.buttons.neutral}
                             />
-
-                            <View style={[styles.card, styles.cardContent, { backgroundColor: colours.card }]}>
-                                <Text style={[textBody, { color: colours.text }]}>{t("monthView")}</Text>
-                                <MonthViewChoices
-                                    value={monthViewChoice}
-                                    onChange={chooseMonthView}
-                                    labels={{ calendar: t("calendarView"), list: t("listView"), none: t("noMonthView") }}
-                                />
-                            </View>
-                            {layout.monthContent.showDays && (
-                                <View style={[styles.card, { backgroundColor: colours.card }]}>
-                                    <SwitchRow
-                                        testID="layoutMonthToggle"
-                                        icon="swap-horiz"
-                                        label={t("showMonthViewToggle")}
-                                        value={layout.monthContent.showToggle}
-                                        onValueChange={value => update(current => ({
-                                            ...current,
-                                            monthContent: { ...current.monthContent, showToggle: value },
-                                        }))}
-                                    />
-                                </View>
-                            )}
                         </Section>
                     )}
 
