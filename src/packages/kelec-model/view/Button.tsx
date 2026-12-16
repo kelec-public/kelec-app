@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import Text from '../../../screen/Common/CustomText';
 import { ActivityIndicator, Animated, Pressable, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import CommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { spacerL, spacerM, spacerS, spacerXL } from './Spacers';
 import { useTheme } from '@react-navigation/native';
 import { ButtonStyle, Gradient } from '../../../../theme/buttonStyles';
@@ -15,6 +16,8 @@ type ButtonProps = {
     readonly isLoading?: boolean;
     readonly testID?: string;
     readonly icon?: string;
+    /** Famille de l'icône : MaterialIcons par défaut, ou MaterialCommunityIcons (comme `PageHeaderAction`). */
+    readonly iconFamily?: 'material' | 'community';
     /** Avec un texte : icône collée au bord droit (par défaut) ou juste avant le texte. */
     readonly iconPosition?: 'start' | 'end';
     readonly fillHeight?: boolean;
@@ -30,7 +33,8 @@ const getGradientProps = (gradient: Gradient) => ({
 });
 
 const Button = (props: ButtonProps): React.JSX.Element => {
-    const { buttonStyle, text, onPress, disabled, isLoading, testID, icon, iconPosition = 'end', fillHeight } = props;
+    const { buttonStyle, text, onPress, disabled, isLoading, testID, icon, iconFamily, iconPosition = 'end', fillHeight } = props;
+    const IconComponent = iconFamily === 'community' ? CommunityIcon : Icon;
 
     const theme = useTheme();
     const finalStyle = buttonStyle ?? theme.buttons.primary;
@@ -105,7 +109,7 @@ const Button = (props: ButtonProps): React.JSX.Element => {
         return (
             <>
                 {icon && (
-                    <Icon
+                    <IconComponent
                         testID={'buttonIcon'}
                         name={icon}
                         size={spacerL}

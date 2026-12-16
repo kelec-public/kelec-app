@@ -96,6 +96,15 @@ test('history layout: by default the history is unchanged and the page shows eve
     expect(screen.queryByTestId('chargeBlockCardgauge')).toBeNull();
 });
 
+test('history layout: the page also opens from the header button, next to the options', async () => {
+    const user = await openHistory();
+    await user.press(screen.getByTestId('customizeHistoryHeaderButton'));
+    await screen.findByTestId('chargesHistoryLayoutView');
+    await closeLayoutPage(user);
+    // les options gardent leur bouton « Personnaliser l'affichage »
+    await openLayoutPage(user);
+});
+
 test('history layout: hiding the summary and the month grouping', async () => {
     const user = await openHistory();
     await openLayoutPage(user);

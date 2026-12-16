@@ -12,6 +12,7 @@ import ChargesOptionsSheet from "./ChargesOptionsSheet";
 import ActiveFiltersRow from "./ActiveFiltersRow";
 import ChargesFiltersSheet from "./filters/ChargesFiltersSheet";
 import PageHeader from "../../kelec-model/view/PageHeader";
+import { LAYOUT_ICON } from "./layoutIcon";
 import { hasAnyTariff, useTariffSettings } from "../../kelec-charge-cost";
 import ChargeCostsContext from "../controllers/ChargeCostsContext";
 import { useChargeCosts } from "../controllers/useChargeCosts";
@@ -127,7 +128,11 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge,
                         <PageHeader
                             title={languageHandler.getTranslation("chargeHistory")}
                             onBack={() => navigation.goBack()}
-                            action={{ icon: "more-horiz", onPress: controller.openOptions, testID: "openModal" }}
+                            // « Personnaliser l'affichage » aussi dans l'en-tête, collé aux options (comme la disposition du détail)
+                            actions={[
+                                ...(onCustomize ? [{ icon: LAYOUT_ICON, iconFamily: 'community' as const, onPress: onCustomize, testID: "customizeHistoryHeaderButton" }] : []),
+                                { icon: "more-horiz", onPress: controller.openOptions, testID: "openModal" },
+                            ]}
                         />
                         <ActiveFiltersRow onOpenFilters={controller.openFilters} />
                     </View>

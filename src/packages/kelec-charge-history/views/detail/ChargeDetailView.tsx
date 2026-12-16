@@ -8,6 +8,7 @@ import commonStyles from "../../../../lib/graphics/commonStyle";
 import Text from "../../../../screen/Common/CustomText";
 import { PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
 import PageHeader, { PageHeaderAction } from "../../../kelec-model/view/PageHeader";
+import { LAYOUT_ICON } from "../layoutIcon";
 import Button from "../../../kelec-model/view/Button";
 import { spacerM, spacerXXL } from "../../../kelec-model/view/Spacers";
 import { subTitle2 } from "../../../kelec-model/view/Titles";
@@ -127,7 +128,7 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
         ];
     } else {
         headerActions = [
-            { icon: "view-dashboard-edit-outline", iconFamily: "community", onPress: layout.startArranging, testID: "arrangeDetailButton" },
+            { icon: LAYOUT_ICON, iconFamily: "community", onPress: layout.startArranging, testID: "arrangeDetailButton" },
             { icon: "pencil-outline", iconFamily: "community", onPress: () => setIsEditing(true), testID: "editChargeButton" },
         ];
     }

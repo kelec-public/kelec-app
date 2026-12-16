@@ -230,7 +230,8 @@ une grande (niveaux, prix) toute la largeur (`DETAIL_CARD_SIZES`).
 
 ### Personnalisation de l'historique
 
-Feuille « … » → « Personnaliser l'affichage » (`CHARGES_HISTORY_LAYOUT_ROUTE`). Par défaut, l'historique est celui d'avant la personnalisation.
+Bouton de l'en-tête, collé à « … » (`customizeHistoryHeaderButton`), ou feuille « … » → « Personnaliser l'affichage » (`CHARGES_HISTORY_LAYOUT_ROUTE`).
+Même icône que la disposition du détail (`LAYOUT_ICON`, `view-dashboard-edit-outline` : un tableau de bord et un crayon ; pas `tune`, des curseurs qui évoquent les réglages ou les filtres). Par défaut, l'historique est celui d'avant la personnalisation.
 
 - **Premier niveau** : bilan affiché ou non ; charges regroupées par mois, ou toutes à la suite (une carte par charge, sans en-tête ni séparation).
 - **Bilan** : graphique, nombre total, temps total, énergie totale (afficher, réordonner). Sans graphique, le titre est celui du bilan.

@@ -4,6 +4,7 @@ import { useTheme } from '@react-navigation/native';
 import MainContext from "../../../lib/Contexts/MainContext";
 import BottomSheet from "../../../screen/Common/bottomSheet/BottomSheet";
 import Button from '../../kelec-model/view/Button';
+import { LAYOUT_ICON } from "./layoutIcon";
 
 type Props = {
     readonly visible: boolean;
@@ -44,7 +45,9 @@ function ChargesOptionsSheet({ visible, onClose, sortDesc, onToggleSort, onExpor
                     <Button
                         testID={'customizeHistoryButton'}
                         onPress={onCustomize}
-                        icon={"tune"}
+                        // la même icône que la disposition du détail d'une charge (et que le bouton de l'en-tête)
+                        icon={LAYOUT_ICON}
+                        iconFamily="community"
                         text={languageHandler.getTranslation("customizeHistory")}
                         buttonStyle={theme.buttons.neutral}
                     />
