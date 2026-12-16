@@ -59,6 +59,7 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
 
     const x = useSharedValue(rect?.x ?? 0);
     const y = useSharedValue(rect?.y ?? 0);
+    const cardWidth = useSharedValue(rect?.width ?? 0);
     // place visée (mise à jour à chaque rendu), lue au dépôt sur le thread UI
     const targetX = useSharedValue(rect?.x ?? 0);
     const targetY = useSharedValue(rect?.y ?? 0);
@@ -78,7 +79,12 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
         targetY.value = rect.y;
         halfWidth.value = rect.width / 2;
         halfHeight.value = rect.height / 2;
-        if (dragging.value) return;
+        // la largeur change en douceur, même pour la carte glissée (elle prend la taille de sa nouvelle place)
+        cardWidth.value = animate && wasAnimated.current ? withSpring(rect.width, SPRING) : rect.width;
+        if (dragging.value) {
+            wasAnimated.current = animate;
+            return;
+        }
         if (animate && wasAnimated.current) {
             x.value = withSpring(rect.x, SPRING);
             y.value = withSpring(rect.y, SPRING);
@@ -88,7 +94,7 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
             y.value = rect.y;
         }
         wasAnimated.current = animate;
-    }, [rect, animate, x, y, targetX, targetY, halfWidth, halfHeight, dragging]);
+    }, [rect, animate, x, y, cardWidth, targetX, targetY, halfWidth, halfHeight, dragging]);
 
     useEffect(() => {
         if (isArranging && jiggle) {
@@ -139,6 +145,7 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
     });
 
     const animatedStyle = useAnimatedStyle(() => ({
+        width: cardWidth.value,
         transform: [
             { translateX: dragging.value ? startX.value + translationX.value : x.value },
             { translateY: dragging.value ? startY.value + translationY.value : y.value },
@@ -154,7 +161,7 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
             <Animated.View
                 testID={testIDPrefix + 'Card' + id}
                 onLayout={event => onMeasure(id, event.nativeEvent.layout.height, event.nativeEvent.layout.width)}
-                style={rect ? [styles.placed, { width: rect.width }, animatedStyle] : undefined}
+                style={rect ? [styles.placed, animatedStyle] : undefined}
             >
                 {/* en mode disposition, le contenu de la carte (champs, boutons) ne réagit plus ; la carte entière peut être touchée */}
                 {isArranging && onPress ? (

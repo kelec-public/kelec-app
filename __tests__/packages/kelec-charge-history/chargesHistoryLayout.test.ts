@@ -3,7 +3,7 @@ import {
 } from "../../../src/packages/kelec-charge-history/models/ChargesHistoryLayout";
 import { normalizeChargesHistoryLayout } from "../../../src/packages/kelec-charge-history/services/chargesHistoryLayout";
 import {
-    cardBlocks, cardDropIndex, cardRects, cardRows, isSameCard, showsRing,
+    cardBlocks, cardDropTarget, cardRects, cardRows, isSameCard, showsRing,
 } from "../../../src/packages/kelec-charge-history/services/chargeCardGrid";
 import { isDefaultItems, moveItem, normalizeItems, setItemVisible, visibleItems } from "../../../src/packages/kelec-charge-history/services/itemsLayout";
 
@@ -125,7 +125,7 @@ describe('charge card grid', () => {
         expect(height).toBe(70);
     });
 
-    test('drop index: the place whose center is the closest to the dragged block', () => {
+    test('drop target: the place whose center is the closest to the dragged block', () => {
         const blocks = [
             { id: 'period' as const, size: 'large' as const },
             { id: 'length' as const, size: 'small' as const },
@@ -133,10 +133,24 @@ describe('charge card grid', () => {
         ];
         const heights = { period: 20, length: 30, energy: 30 };
         // l'énergie glissée tout en haut : avant la période
-        expect(cardDropIndex(blocks, 'energy', { x: 105, y: 0 }, heights, 210, 10)).toBe(0);
+        expect(cardDropTarget(blocks, 'energy', 'small', { x: 105, y: 0 }, heights, 210, 10)).toEqual({ index: 0, size: 'small' });
         // la durée glissée à droite de sa ligne : après l'énergie
-        expect(cardDropIndex(blocks, 'length', { x: 200, y: 45 }, heights, 210, 10)).toBe(2);
-        expect(cardDropIndex(blocks, 'mileage', { x: 0, y: 0 }, heights, 210, 10)).toBe(-1);
+        expect(cardDropTarget(blocks, 'length', 'small', { x: 200, y: 45 }, heights, 210, 10)).toEqual({ index: 2, size: 'small' });
+        expect(cardDropTarget(blocks, 'mileage', 'medium', { x: 0, y: 0 }, heights, 210, 10)).toBeNull();
+    });
+
+    test('drop target: next to a block of another size, the dragged block takes its size to share its line', () => {
+        // le coût (moyen) seul sur sa ligne, l'énergie (petite) en dessous
+        const blocks = [{ id: 'cost' as const, size: 'medium' as const }, { id: 'energy' as const, size: 'small' as const }];
+        const heights = { cost: 30, energy: 30 };
+        // glissée sur la moitié droite du coût : moyenne, à côté de lui
+        expect(cardDropTarget(blocks, 'energy', 'small', { x: 160, y: 15 }, heights, 210, 10)).toEqual({ index: 1, size: 'medium' });
+        // ramenée sous le coût, seule sur sa ligne : elle reprend sa taille
+        const joined = [{ id: 'cost' as const, size: 'medium' as const }, { id: 'energy' as const, size: 'medium' as const }];
+        expect(cardDropTarget(joined, 'energy', 'small', { x: 105, y: 55 }, heights, 210, 10)).toEqual({ index: 1, size: 'small' });
+        // un bloc qui n'a qu'une taille (la période) ne la change pas
+        const withPeriod = [{ id: 'cost' as const, size: 'medium' as const }, { id: 'period' as const, size: 'large' as const }];
+        expect(cardDropTarget(withPeriod, 'period', 'large', { x: 160, y: 15 }, { cost: 30, period: 30 }, 210, 10)).toEqual({ index: 0, size: 'large' });
     });
 
     test('same card as a preset: blocks not offered (V2G without V2G sessions) do not count', () => {

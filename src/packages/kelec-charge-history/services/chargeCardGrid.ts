@@ -1,4 +1,4 @@
-import { ChargeBlockId, ChargeBlockSize, ChargeCardLayout } from "../models/ChargesHistoryLayout";
+import { CHARGE_BLOCK_SIZES, ChargeBlockId, ChargeBlockSize, ChargeCardLayout } from "../models/ChargesHistoryLayout";
 import { visibleItems } from "./itemsLayout";
 
 /** Un bloc affiché dans la carte d'une charge. */
@@ -61,31 +61,46 @@ export function cardRects(
     return { rects, height: Math.max(0, top - gap) };
 }
 
+/** Où déposer le bloc glissé : sa position parmi les blocs de la grille, et sa taille. */
+export type CardDropTarget = { index: number; size: ChargeBlockSize };
+
+/** Écart (en points) à vaincre pour que le bloc glissé change de taille : il ne la change pas pour quelques points. */
+const SIZE_CHANGE_PENALTY = 16;
+
 /**
- * Position, parmi les blocs de la grille, où déposer le bloc glissé : celle où le centre de sa place est le plus proche
- * du centre du bloc sous le doigt.
+ * Où déposer le bloc glissé : la place dont le centre est le plus proche du centre du bloc sous le doigt.
+ * Posé à côté d'un bloc d'une autre taille (ex. un petit bloc à côté d'un bloc moyen seul sur sa ligne), il prend sa taille
+ * si elle lui est permise, pour partager sa ligne : le bloc en place se réduit pour lui laisser la moitié.
+ * Seul sur sa ligne, il garde sa taille enregistrée (`ownSize`). `null` si le bloc n'est pas dans la grille.
  */
-export function cardDropIndex(
+export function cardDropTarget(
     blocks: readonly CardBlock[],
     id: ChargeBlockId,
+    ownSize: ChargeBlockSize,
     center: { x: number; y: number },
     heights: Partial<Record<ChargeBlockId, number>>,
     width: number,
     gap: number,
-): number {
+): CardDropTarget | null {
     const dragged = blocks.find(block => block.id === id);
-    if (!dragged) return -1;
+    if (!dragged) return null;
     const others = blocks.filter(block => block.id !== id);
-    let best = blocks.indexOf(dragged);
+    let best: CardDropTarget = { index: blocks.indexOf(dragged), size: dragged.size };
     let bestDistance = Infinity;
     for (let index = 0; index <= others.length; index++) {
-        const candidate = [...others];
-        candidate.splice(index, 0, dragged);
-        const rect = cardRects(cardRows(candidate), heights, width, gap).rects[id]!;
-        const distance = Math.hypot(rect.x + rect.width / 2 - center.x, rect.y + rect.height / 2 - center.y);
-        if (distance < bestDistance) {
-            bestDistance = distance;
-            best = index;
+        for (const size of CHARGE_BLOCK_SIZES[id]) {
+            const candidate = [...others];
+            candidate.splice(index, 0, { id, size });
+            const rows = cardRows(candidate);
+            // une autre taille, seulement pour rejoindre la ligne d'un voisin
+            if (size !== ownSize && rows.find(row => row.ids.includes(id))!.ids.length < 2) continue;
+            const rect = cardRects(rows, heights, width, gap).rects[id]!;
+            const distance = Math.hypot(rect.x + rect.width / 2 - center.x, rect.y + rect.height / 2 - center.y)
+                + (size === ownSize ? 0 : SIZE_CHANGE_PENALTY);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = { index, size };
+            }
         }
     }
     return best;

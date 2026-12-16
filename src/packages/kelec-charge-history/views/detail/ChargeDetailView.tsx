@@ -155,7 +155,9 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
             {isEditing ? <ChargeEditView chargeStartDate={chargeStartDate} onDone={() => setIsEditing(false)} /> : (
                 <>
                     <ScrollView
-                        contentInsetAdjustmentBehavior="automatic"
+                        // « always » et non « automatic » : iOS n'ajoute la marge de la barre d'onglets que si la liste peut défiler ;
+                        // le défilement coupé pendant un glissement la retirait, et tout le contenu sautait vers le bas
+                        contentInsetAdjustmentBehavior="always"
                         automaticallyAdjustKeyboardInsets
                         keyboardShouldPersistTaps="handled"
                         scrollEnabled={!isDragging}

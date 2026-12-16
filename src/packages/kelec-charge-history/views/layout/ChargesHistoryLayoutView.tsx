@@ -144,7 +144,9 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
             <ChargeCostsContext.Provider value={costs}>
               <ChargesLayoutContext.Provider value={layout}>
                 <ScrollView
-                    contentInsetAdjustmentBehavior="automatic"
+                    // « always » et non « automatic » : iOS n'ajoute la marge de la barre d'onglets que si la liste peut défiler ;
+                    // le défilement coupé pendant un glissement la retirait, et tout le contenu sautait vers le bas
+                    contentInsetAdjustmentBehavior="always"
                     scrollEnabled={!isDragging}
                     contentContainerStyle={styles.content}
                 >

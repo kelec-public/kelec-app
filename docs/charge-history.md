@@ -212,8 +212,10 @@ une grande (niveaux, prix) toute la largeur (`DETAIL_CARD_SIZES`).
 - **Mode disposition** : bouton à gauche du crayon (les deux collés, `PageHeader` `actions`). Les cartes tremblent ;
   leur contenu ne réagit plus. Un **appui long** (150 ms, un glissement plus rapide fait défiler) saisit une carte, qui suit le doigt
   (`react-native-gesture-handler` + `react-native-reanimated`, sur le thread UI) ; les autres se décalent vers leur nouvelle place
-  (`dropIndex` : la place dont le centre est le plus proche de la carte). La page ne défile pas pendant le glissement.
-  La disposition est enregistrée au dépôt.
+  (`dropIndex` : la place dont le centre est le plus proche de la carte). La page ne défile pas pendant le glissement
+  (`scrollEnabled`) : sa liste a donc `contentInsetAdjustmentBehavior="always"`, car avec « automatic » iOS retire la marge de la barre
+  d'onglets d'une liste qui ne défile plus, et tout le contenu sautait vers le bas. La place et la largeur des cartes changent en douceur
+  (ressort) ; une fois affichée, la grille ne redevient pas invisible pendant ces changements. La disposition est enregistrée au dépôt.
 - **Masquer** : « – » en haut à gauche de chaque carte, en mode disposition. **Remettre** : « + » de l'en-tête, feuille
   « Ajouter une carte » (les cartes masquées que la charge peut afficher ; une carte remise retrouve sa place dans l'ordre),
   avec « Disposition par défaut ». Le cadre « toutes les cartes sont masquées » ouvre directement cette feuille. Sans carte masquée, « + » n'a rien à proposer : il devient « Disposition par défaut »
@@ -237,11 +239,14 @@ Feuille « … » → « Personnaliser l'affichage » (`CHARGES_HISTORY_LAYOUT_R
   et une touche ouvre les réglages du bloc : taille (seulement celles qui ont du sens : `CHARGE_BLOCK_SIZES`), style de la jauge, monter / descendre, masquer.
   - **Tailles** : les petits blocs qui se suivent forment une ligne de stats (séparateurs, grille de deux colonnes en grande police),
     les moyens vont par deux, un grand bloc prend toute la ligne (`cardRows`). La carte par défaut est donc celle d'avant la personnalisation.
+  - **Glisser à côté d'un bloc d'une autre taille** (`cardDropTarget`) : le bloc glissé prend la taille de son voisin (si elle lui est permise)
+    pour partager sa ligne, et le bloc en place se réduit en douceur pendant que le doigt est encore posé ; seul sur sa ligne, il reprend sa taille.
+    Ordre et taille sont enregistrés au dépôt.
   - **Jauge** : anneau à gauche de la carte (hors de la grille), ou barre pleine largeur placée parmi les blocs.
   - **Modèles** : Détaillé (par défaut), Compact, Minimal, Barre. Le modèle est sélectionné tant que la carte lui est identique (`isSameCard`).
   - Les blocs V2G ne sont proposés que si l'historique a une session V2G, le coût que s'il y a des tarifs ou des prix saisis ;
     dans l'éditeur, une valeur que la dernière charge n'a pas est remplacée par un tiret.
-- **Réordonner** (bilan, mois) : poignée ≡ à glisser (`ReorderableList`, la page ne défile pas pendant le glissement) ; au lecteur d'écran, « monter » / « descendre ».
+- **Réordonner** (bilan, mois) : poignée ≡ à glisser (`ReorderableList`, la page ne défile pas pendant le glissement, marges « always » comme le détail) ; au lecteur d'écran, « monter » / « descendre ».
 - Chaque changement est enregistré aussitôt et appliqué aux écrans montés (`useChargesHistoryLayout`). « Disposition par défaut » par carte,
   seulement si elle a été changée. À la lecture, les valeurs invalides reprennent leur valeur par défaut et les éléments ajoutés depuis à l'app
   reviennent après leur voisin par défaut (`normalizeItems`).

@@ -1,5 +1,5 @@
 import { cardSpacing } from "../../../kelec-model/view/surfaces";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { DETAIL_CARD_SIZES, DetailCardId } from "../../models/ChargeDetailLayout";
 import { dropIndex, gridRects, packGrid } from "../../services/detailGrid";
@@ -51,6 +51,11 @@ function ChargeDetailGrid({ items, isArranging, hideLabel, onMove, onDrop, onHid
         const measure = measures[id];
         return measure !== undefined && Math.abs(measure.width - grid.rects[id].width) < 1;
     });
+    // une fois affichée, la grille le reste : pendant qu'une carte change de largeur (animée), ses mesures sont en retard
+    const [isReady, setIsReady] = useState(false);
+    useEffect(() => {
+        if (allMeasured) setIsReady(true);
+    }, [allMeasured]);
 
     const onMeasure = useCallback((id: DetailCardId, height: number, measuredWidth: number) => {
         setMeasures(current => {
@@ -75,7 +80,7 @@ function ChargeDetailGrid({ items, isArranging, hideLabel, onMove, onDrop, onHid
             testID="chargeDetailGrid"
             onLayout={event => setWidth(event.nativeEvent.layout.width)}
             // posées en absolu, les cartes ne donnent pas sa hauteur à la grille ; masquée tant qu'elles ne sont pas mesurées
-            style={grid ? [{ height: grid.height }, !allMeasured && styles.hidden] : styles.column}
+            style={grid ? [{ height: grid.height }, !isReady && styles.hidden] : styles.column}
         >
             {items.map((item, index) => (
                 <DetailGridCard
@@ -85,7 +90,7 @@ function ChargeDetailGrid({ items, isArranging, hideLabel, onMove, onDrop, onHid
                     index={index}
                     isLarge={DETAIL_CARD_SIZES[item.id] === 'large'}
                     isArranging={isArranging}
-                    animate={allMeasured}
+                    animate={isReady}
                     hideLabel={hideLabel}
                     onMeasure={onMeasure}
                     onDragStart={onDragStart}

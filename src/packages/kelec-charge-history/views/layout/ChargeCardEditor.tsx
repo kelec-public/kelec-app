@@ -1,5 +1,6 @@
-import { useCallback, useContext, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import CarsViewContext from "../../../../lib/Contexts/CarsViewContext";
@@ -13,7 +14,7 @@ import Charge from "../../models/Charge";
 import {
     CHARGE_BLOCK_SIZES, CHARGE_CARD_PRESETS, CHARGE_CARD_PRESET_IDS, ChargeBlockId, ChargeBlockSize, ChargeCardLayout, ChargeGaugeStyle,
 } from "../../models/ChargesHistoryLayout";
-import { cardBlocks, cardDropIndex, cardRects, cardRows, isSameCard, showsRing } from "../../services/chargeCardGrid";
+import { cardBlocks, cardDropTarget, cardRects, cardRows, isSameCard, showsRing } from "../../services/chargeCardGrid";
 import { moveItem, setItemVisible } from "../../services/itemsLayout";
 import { useHistoryColours } from "../historyColours";
 import ChargeLevelRing from "../ChargeLevelRing";
@@ -35,6 +36,7 @@ type Props = {
 
 const GAP = spacerS + 1;
 const RING_SIZE = 62;
+const GRID_SPRING = { damping: 18, stiffness: 220, mass: 0.6 };
 const PRESET_KEYS = { detailed: "presetDetailed", compact: "presetCompact", minimal: "presetMinimal", bar: "presetBar" } as const;
 const SIZE_KEYS: Record<ChargeBlockSize, string> = { small: "blockSizeSmall", medium: "blockSizeMedium", large: "blockSizeLarge" };
 const GAUGE_KEYS: Record<ChargeGaugeStyle, string> = { ring: "chargeLevelRing", bar: "chargeLevelBar" };
@@ -51,9 +53,12 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
     const { handleModalAnim } = useContext(CarsViewContext);
     const t = (key: string) => languageHandler.getTranslation(key);
 
-    // ordre pendant un glissement (enregistré au dépôt)
-    const [dragOrder, setDragOrder] = useState<ChargeBlockId[] | null>(null);
-    const current = useMemo(() => dragOrder ? { ...layout, order: dragOrder } : layout, [dragOrder, layout]);
+    // ordre et taille du bloc glissé pendant un glissement (enregistrés au dépôt)
+    const [drag, setDrag] = useState<{ id: ChargeBlockId; order: ChargeBlockId[]; size: ChargeBlockSize } | null>(null);
+    const current = useMemo(
+        () => drag ? { ...layout, order: drag.order, sizes: { ...layout.sizes, [drag.id]: drag.size } } : layout,
+        [drag, layout],
+    );
     const blocks = useMemo(() => cardBlocks(current, shown), [current, shown]);
     const blockIds = blocks.map(block => block.id);
     const hasRing = showsRing(current) && shown.includes('gauge');
@@ -73,6 +78,18 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
         const measure = measures[id];
         return measure !== undefined && Math.abs(measure.width - (grid.rects[id]?.width ?? 0)) < 1;
     });
+    // une fois affichée, la grille le reste : pendant qu'un bloc change de largeur (animée), ses mesures sont en retard
+    const [isReady, setIsReady] = useState(false);
+    useEffect(() => {
+        if (allMeasured) setIsReady(true);
+    }, [allMeasured]);
+    // hauteur de la grille (les blocs y sont posés en absolu) : elle suit les blocs en douceur, la page ne saute pas
+    const gridHeight = useSharedValue(0);
+    const targetHeight = grid?.height ?? 0;
+    useEffect(() => {
+        gridHeight.value = isReady && gridHeight.value > 0 ? withSpring(targetHeight, GRID_SPRING) : targetHeight;
+    }, [isReady, targetHeight, gridHeight]);
+    const gridStyle = useAnimatedStyle(() => ({ height: gridHeight.value }));
 
     const onMeasure = useCallback((id: ChargeBlockId, height: number, measuredWidth: number) => {
         setMeasures(previous => {
@@ -83,14 +100,15 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
     }, []);
 
     const onDragMove = (id: ChargeBlockId, centerX: number, centerY: number) => {
-        const toIndex = cardDropIndex(blocks, id, { x: centerX, y: centerY }, heights, width, GAP);
-        if (toIndex < 0 || blockIds.indexOf(id) === toIndex) return;
-        setDragOrder(moveItem(current.order, blockIds, id, toIndex));
+        const target = cardDropTarget(blocks, id, layout.sizes[id], { x: centerX, y: centerY }, heights, width, GAP);
+        if (!target) return;
+        if (blockIds.indexOf(id) === target.index && current.sizes[id] === target.size) return;
+        setDrag({ id, order: moveItem(current.order, blockIds, id, target.index), size: target.size });
     };
     const onDrop = () => {
         onDraggingChange(false);
-        if (dragOrder) onChange({ ...layout, order: dragOrder });
-        setDragOrder(null);
+        if (drag) onChange({ ...layout, order: drag.order, sizes: { ...layout.sizes, [drag.id]: drag.size } });
+        setDrag(null);
     };
 
     /* --------------------------------- RÉGLAGES --------------------------------- */
@@ -158,8 +176,8 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
                         <ChargeLevelRing size={RING_SIZE} startLevel={charge.getStartPercentage()} endLevel={charge.getEndPercentage()} isV2G={charge.isV2G} />
                     </Pressable>
                 )}
-                <View
-                    style={[styles.grid, grid ? [{ height: grid.height }, !allMeasured && styles.hidden] : styles.column]}
+                <Animated.View
+                    style={[styles.grid, grid ? [gridStyle, !isReady && styles.hidden] : styles.column]}
                     onLayout={event => setWidth(event.nativeEvent.layout.width)}
                 >
                     {blocks.map(({ id, size }, index) => (
@@ -171,7 +189,7 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
                             isLarge={size === 'large'}
                             isArranging
                             jiggle={false}
-                            animate={allMeasured}
+                            animate={isReady}
                             hideLabel={t("hideBlock")}
                             testIDPrefix="chargeBlock"
                             onMeasure={onMeasure}
@@ -184,7 +202,7 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
                             {renderBlock(id, size)}
                         </DetailGridCard>
                     ))}
-                </View>
+                </Animated.View>
             </View>
             <Text style={[subTitle2, { color: colours.secondaryText }]}>{t("chargeCardEditorHint")}</Text>
             <Button
