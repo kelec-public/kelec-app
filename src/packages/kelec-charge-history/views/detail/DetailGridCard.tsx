@@ -25,7 +25,7 @@ type Props<T extends string> = {
     readonly hideLabel: string;
     readonly onMeasure: (id: T, height: number, width: number) => void;
     readonly onDragStart: () => void;
-    /** Centre de la carte glissée, dans la grille. */
+    /** Centre de la carte glissée, dans la grille, à sa taille au moment de la saisie (il suit le doigt sans dépendre de sa largeur). */
     readonly onDragMove: (id: T, centerX: number, centerY: number) => void;
     readonly onDrop: () => void;
     readonly onHide: (id: T) => void;
@@ -70,6 +70,11 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
     const startY = useSharedValue(0);
     const translationX = useSharedValue(0);
     const translationY = useSharedValue(0);
+    // point saisi : à une fraction de la largeur (la carte peut changer de largeur sous le doigt)
+    const grabX = useSharedValue(0);
+    const grabWidth = useSharedValue(0);
+    const grabHeight = useSharedValue(0);
+    const grabFraction = useSharedValue(0.5);
     const rotation = useSharedValue(0);
     const wasAnimated = useRef(false);
 
@@ -109,15 +114,26 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
         }
     }, [isArranging, jiggle, isLarge, index, rotation]);
 
+    // bord gauche de la carte glissée : le point saisi reste sous le doigt, même quand la carte s'élargit ou se réduit
+    const draggedX = () => {
+        'worklet';
+        return startX.value + grabX.value + translationX.value - grabFraction.value * cardWidth.value;
+    };
+
     const pan = usePanGesture({
         enabled: isArranging && rect !== null,
         activateAfterLongPress: LONG_PRESS_MS,
-        onActivate: () => {
+        onActivate: event => {
             'worklet';
             startX.value = x.value;
             startY.value = y.value;
             translationX.value = 0;
             translationY.value = 0;
+            const width = cardWidth.value > 0 ? cardWidth.value : halfWidth.value * 2;
+            grabFraction.value = width > 0 ? Math.min(1, Math.max(0, event.x / width)) : 0.5;
+            grabX.value = grabFraction.value * width;
+            grabWidth.value = width;
+            grabHeight.value = halfHeight.value * 2;
             dragging.value = true;
             scheduleOnRN(onDragStart);
         },
@@ -125,17 +141,19 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
             'worklet';
             translationX.value = event.translationX;
             translationY.value = event.translationY;
+            // centre à la largeur de la saisie : il ne bouge pas quand la carte change de largeur (sinon sa place change
+            // sa largeur, qui change son centre, qui change sa place : la carte faisait des allers-retours)
             scheduleOnRN(
                 onDragMove,
                 id,
-                startX.value + event.translationX + halfWidth.value,
-                startY.value + event.translationY + halfHeight.value,
+                startX.value + grabWidth.value / 2 + event.translationX,
+                startY.value + grabHeight.value / 2 + event.translationY,
             );
         },
         onDeactivate: () => {
             'worklet';
             // la carte part de là où le doigt l'a lâchée, vers sa nouvelle place
-            x.value = startX.value + translationX.value;
+            x.value = draggedX();
             y.value = startY.value + translationY.value;
             dragging.value = false;
             x.value = withSpring(targetX.value, SPRING);
@@ -147,7 +165,7 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
     const animatedStyle = useAnimatedStyle(() => ({
         width: cardWidth.value,
         transform: [
-            { translateX: dragging.value ? startX.value + translationX.value : x.value },
+            { translateX: dragging.value ? draggedX() : x.value },
             { translateY: dragging.value ? startY.value + translationY.value : y.value },
             { rotate: `${dragging.value ? 0 : rotation.value}deg` },
             { scale: withSpring(dragging.value ? 1.04 : 1, SPRING) },

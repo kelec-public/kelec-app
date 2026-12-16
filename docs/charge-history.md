@@ -241,6 +241,8 @@ Feuille « … » → « Personnaliser l'affichage » (`CHARGES_HISTORY_LAYOUT_R
     les moyens vont par deux, un grand bloc prend toute la ligne (`cardRows`). La carte par défaut est donc celle d'avant la personnalisation.
   - **Glisser à côté d'un bloc d'une autre taille** (`cardDropTarget`) : le bloc glissé prend la taille de son voisin (si elle lui est permise)
     pour partager sa ligne, et le bloc en place se réduit en douceur pendant que le doigt est encore posé ; seul sur sa ligne, il reprend sa taille.
+    Le bloc glissé change de largeur autour du point saisi (il reste sous le doigt), et sa place se calcule avec sa taille
+    au moment de la saisie : sinon sa nouvelle largeur déplaçait son centre, qui changeait sa place, et il faisait des allers-retours.
     Ordre et taille sont enregistrés au dépôt.
   - **Jauge** : anneau à gauche de la carte (hors de la grille), ou barre pleine largeur placée parmi les blocs.
   - **Modèles** : Détaillé (par défaut), Compact, Minimal, Barre. Le modèle est sélectionné tant que la carte lui est identique (`isSameCard`).
