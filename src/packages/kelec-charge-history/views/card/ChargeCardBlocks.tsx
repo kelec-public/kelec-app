@@ -1,4 +1,4 @@
-import { Fragment, useContext, useState } from "react";
+import { Fragment, createElement, useContext, useState } from "react";
 import { Alert, LayoutChangeEvent, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useTheme } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/MaterialIcons";
@@ -8,7 +8,7 @@ import MainContext from "../../../../lib/Contexts/MainContext";
 import { formatNumberWithSpaces, getDistance } from "../../../../lib/graphics/utils";
 import { fontFamilyBold, fontWeightBold } from "../../../kelec-model/lib/fonts";
 import Charge from "../../models/Charge";
-import { ChargeBlockId, ChargeBlockSize } from "../../models/ChargesHistoryLayout";
+import { ChargeBlockId, BlockSize } from "../../models/ChargesHistoryLayout";
 import ChargeCostsContext from "../../controllers/ChargeCostsContext";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import { formatChargePeriod } from "../../services/chargePeriod";
@@ -28,6 +28,99 @@ type BlockContent = {
     accessory?: React.ReactNode;
 };
 
+/** Ce qu'il faut pour écrire un bloc d'une charge, à sa taille. */
+type BlockContext = {
+    charge: Charge;
+    placeholder: boolean;
+    costs: React.ContextType<typeof ChargeCostsContext>;
+    appPreferences: React.ContextType<typeof MainContext>['appPreferences'];
+    languageHandler: React.ContextType<typeof MainContext>['languageHandler'];
+    scaled: (base: number) => number;
+    /** Taille de base des icônes (avant la taille des textes des cartes). */
+    iconBase: number;
+    iconColour: string;
+    textStyle: object;
+};
+
+const iconOf = ({ scaled, iconBase, iconColour }: BlockContext, name: string, testID?: string) =>
+    <Icon testID={testID} name={name} size={scaled(iconBase)} color={iconColour} />;
+/** Valeur d'un bloc : ses morceaux restent des enfants séparés du texte (les tests les lisent : `props.children[1]`). */
+const textOf = ({ textStyle }: BlockContext, testID: string | undefined, ...parts: React.ReactNode[]) =>
+    createElement(Text, { testID, style: textStyle }, ...parts);
+const sign = (value: number) => value >= 0 ? '+' : '';
+/** Bloc d'une valeur que la charge n'a pas : un tiret dans l'éditeur (le bloc reste visible et déplaçable), sinon rien. */
+const missingValue = (context: BlockContext, icon: string): BlockContent | null =>
+    context.placeholder ? { icon: iconOf(context, icon), value: textOf(context, undefined, '–') } : null;
+
+function costContent(context: BlockContext): BlockContent | null {
+    // coût : prix saisi à la main, ou tarif de la maison
+    const { costs, charge } = context;
+    const cost = costs?.costOf(charge) ?? null;
+    if (!costs || cost === null) return missingValue(context, 'payments');
+    return {
+        icon: iconOf(context, 'payments'),
+        value: textOf(context, 'chargeCostText', costs.format(cost)),
+        // prix saisi à la main (pour une charge fusionnée : pour une de ses sous-charges)
+        accessory: costs.isManual(charge) && iconOf(context, 'edit', 'manualCostIcon'),
+    };
+}
+
+function mileageContent(context: BlockContext): BlockContent | null {
+    const { charge, appPreferences, languageHandler, scaled } = context;
+    const mileage = charge.getMileageAtStart();
+    if (mileage === undefined) return missingValue(context, 'speed');
+    return {
+        icon: iconOf(context, 'speed'),
+        value: textOf(context, undefined, formatNumberWithSpaces(getDistance(mileage, appPreferences)), ' ', appPreferences.distanceUnits),
+        accessory: charge.getIsInaccurateMileage() && (
+            <TouchableOpacity
+                testID="inaccurateMileageButton"
+                hitSlop={10}
+                onPress={() => {
+                    Alert.alert(languageHandler.getTranslation('inaccurate_mileage'), languageHandler.getTranslation('inaccurate_mileage_alert'));
+                }}
+            >
+                <Icon name="warning" size={scaled(14)} color="red" />
+            </TouchableOpacity>
+        ),
+    };
+}
+
+/** Contenu de chaque bloc de valeur d'une charge (les autres blocs : période, niveaux, jauge, ont leur propre vue). */
+const BLOCK_CONTENTS: Partial<Record<ChargeBlockId, (context: BlockContext) => BlockContent | null>> = {
+    length: context => ({ icon: iconOf(context, 'schedule'), value: textOf(context, 'chargeLengthText', context.charge.getChargeLength()) }),
+    energy: context => ({
+        icon: iconOf(context, 'battery-3-bar', 'batteryChargedIcon'),
+        value: textOf(context, 'kwhChargedText', context.charge.getEnergyRecovered().toFixed(2), ' kWh'),
+    }),
+    levelDelta: context => {
+        const delta = context.charge.getEndPercentage() - context.charge.getStartPercentage();
+        return {
+            icon: <BatteryPlusIcon color={context.iconColour} size={context.scaled(context.iconBase === LARGE_ICON_SIZE ? 15 : 10)} />,
+            value: textOf(context, 'batteryPercentageCharged', sign(delta), delta, '%'),
+        };
+    },
+    // icône plutôt qu'un « ø » écrit : elle ne grossit pas avec la police (le texte débordait de la place de l'icône)
+    power: context => ({
+        icon: <CommunityIcon name="diameter-variant" size={context.scaled(context.iconBase + 2)} color={context.iconColour} />,
+        value: textOf(context, 'averagePowerText', context.charge.getAverageChargeSpeed().toFixed(2), ' kW'),
+    }),
+    v2gCharged: context => ({
+        icon: iconOf(context, 'battery-3-bar', 'V2GbatteryChargedIcon'),
+        value: textOf(context, 'V2GTotalkWhChargedText', '+', context.charge.getV2GEnergyCharged().toFixed(2), ' kWh'),
+    }),
+    v2gDischarged: context => ({
+        icon: iconOf(context, 'house', 'v2gChargedIcon'),
+        value: textOf(context, 'V2GDischargedkWhText', '-', context.charge.getV2GEnergyDischarged().toFixed(2), ' kWh'),
+    }),
+    v2gBalance: context => ({
+        icon: iconOf(context, 'electric-car'),
+        value: textOf(context, 'V2GEnergyRecoveredText', sign(context.charge.getV2GEnergyCharged()), context.charge.getEnergyRecovered().toFixed(2), ' kWh'),
+    }),
+    cost: costContent,
+    mileage: mileageContent,
+};
+
 /**
  * Contenu des blocs de valeur d'une charge, à la taille demandée. `placeholder` : dans l'éditeur, une valeur que la charge
  * n'a pas (coût, kilométrage) est remplacée par un tiret, pour que le bloc reste visible et déplaçable.
@@ -39,89 +132,19 @@ function useBlockContent(charge: Charge, placeholder: boolean) {
     const { size: scaled } = useCardScale();
     const scaledStyles = useScaledStyles(styles);
 
-    return (id: ChargeBlockId, size: ChargeBlockSize): BlockContent | null => {
-        const iconColour = size === 'medium' ? colours.text : colours.secondaryText;
-        const iconBase = size === 'large' ? LARGE_ICON_SIZE : STAT_ICON_SIZE;
-        const iconSize = scaled(iconBase);
-        const textStyle = [size === 'large' ? scaledStyles.largeText : scaledStyles.statText, { color: colours.text }];
-        const icon = (name: string, testID?: string) => <Icon testID={testID} name={name} size={iconSize} color={iconColour} />;
-        const levelDelta = charge.getEndPercentage() - charge.getStartPercentage();
-
-        switch (id) {
-            case 'length':
-                return { icon: icon('schedule'), value: <Text testID={'chargeLengthText'} style={textStyle}>{charge.getChargeLength()}</Text> };
-            case 'energy':
-                return {
-                    icon: icon('battery-3-bar', 'batteryChargedIcon'),
-                    value: <Text testID={'kwhChargedText'} style={textStyle}>{charge.getEnergyRecovered().toFixed(2)} kWh</Text>,
-                };
-            case 'levelDelta':
-                return {
-                    icon: <BatteryPlusIcon color={iconColour} size={scaled(size === 'large' ? 15 : 10)} />,
-                    value: <Text testID={'batteryPercentageCharged'} style={textStyle}>{levelDelta >= 0 ? '+' : ''}{levelDelta}%</Text>,
-                };
-            case 'power':
-                // icône plutôt qu'un « ø » écrit : elle ne grossit pas avec la police (le texte débordait de la place de l'icône)
-                return {
-                    icon: <CommunityIcon name="diameter-variant" size={scaled(iconBase + 2)} color={iconColour} />,
-                    value: <Text testID={'averagePowerText'} style={textStyle}>{charge.getAverageChargeSpeed().toFixed(2)} kW</Text>,
-                };
-            case 'v2gCharged':
-                return {
-                    icon: icon('battery-3-bar', 'V2GbatteryChargedIcon'),
-                    value: <Text testID={'V2GTotalkWhChargedText'} style={textStyle}>+{charge.getV2GEnergyCharged().toFixed(2)} kWh</Text>,
-                };
-            case 'v2gDischarged':
-                return {
-                    icon: icon('house', 'v2gChargedIcon'),
-                    value: <Text testID={'V2GDischargedkWhText'} style={textStyle}>-{charge.getV2GEnergyDischarged().toFixed(2)} kWh</Text>,
-                };
-            case 'v2gBalance':
-                return {
-                    icon: icon('electric-car'),
-                    value: (
-                        <Text testID={'V2GEnergyRecoveredText'} style={textStyle}>
-                            {charge.getV2GEnergyCharged() >= 0 ? '+' : ''}{charge.getEnergyRecovered().toFixed(2)} kWh
-                        </Text>
-                    ),
-                };
-            case 'cost': {
-                // coût : prix saisi à la main, ou tarif de la maison
-                const cost = costs?.costOf(charge) ?? null;
-                if (!costs || cost === null) {
-                    return placeholder ? { icon: icon('payments'), value: <Text style={textStyle}>–</Text> } : null;
-                }
-                return {
-                    icon: icon('payments'),
-                    value: <Text testID={'chargeCostText'} style={textStyle}>{costs.format(cost)}</Text>,
-                    // prix saisi à la main (pour une charge fusionnée : pour une de ses sous-charges)
-                    accessory: costs.isManual(charge) && <Icon testID={'manualCostIcon'} name="edit" size={iconSize} color={iconColour} />,
-                };
-            }
-            case 'mileage': {
-                const mileage = charge.getMileageAtStart();
-                if (mileage === undefined) {
-                    return placeholder ? { icon: icon('speed'), value: <Text style={textStyle}>–</Text> } : null;
-                }
-                return {
-                    icon: icon('speed'),
-                    value: <Text style={textStyle}>{formatNumberWithSpaces(getDistance(mileage, appPreferences))} {appPreferences.distanceUnits}</Text>,
-                    accessory: charge.getIsInaccurateMileage() && (
-                        <TouchableOpacity
-                            testID="inaccurateMileageButton"
-                            hitSlop={10}
-                            onPress={() => {
-                                Alert.alert(languageHandler.getTranslation('inaccurate_mileage'), languageHandler.getTranslation('inaccurate_mileage_alert'));
-                            }}
-                        >
-                            <Icon name="warning" size={scaled(14)} color="red" />
-                        </TouchableOpacity>
-                    ),
-                };
-            }
-            default:
-                return null;
-        }
+    return (id: ChargeBlockId, size: BlockSize): BlockContent | null => {
+        const content = BLOCK_CONTENTS[id];
+        return content ? content({
+            charge,
+            placeholder,
+            costs,
+            appPreferences,
+            languageHandler,
+            scaled,
+            iconBase: size === 'large' ? LARGE_ICON_SIZE : STAT_ICON_SIZE,
+            iconColour: size === 'medium' ? colours.text : colours.secondaryText,
+            textStyle: [size === 'large' ? scaledStyles.largeText : scaledStyles.statText, { color: colours.text }],
+        }) : null;
     };
 }
 
@@ -233,7 +256,7 @@ export function MediumBlocksRow({ charge, ids }: RowProps): React.JSX.Element {
 /* ---------------------------------- GRANDS ---------------------------------- */
 
 /** Prise (AC / DC) et niveaux de début et de fin ; plus petits en bloc moyen. */
-function LevelsBlock({ charge, size }: { readonly charge: Charge; readonly size: ChargeBlockSize }): React.JSX.Element {
+function LevelsBlock({ charge, size }: { readonly charge: Charge; readonly size: BlockSize }): React.JSX.Element {
     const colours = useHistoryColours();
     const { dcThresholdKw } = useChargesHistory();
     const isDC = charge.isDCCharge(dcThresholdKw);
@@ -305,7 +328,7 @@ export function LargeBlock({ charge, id, placeholder = false }: { readonly charg
  * Un bloc seul, à sa taille (éditeur de la carte, aperçus) : petit centré, moyen centré, grand sur toute la largeur.
  * Les valeurs que la charge n'a pas sont remplacées par un tiret.
  */
-export function ChargeBlockPreview({ charge, id, size }: { readonly charge: Charge; readonly id: ChargeBlockId; readonly size: ChargeBlockSize }): React.JSX.Element | null {
+export function ChargeBlockPreview({ charge, id, size }: { readonly charge: Charge; readonly id: ChargeBlockId; readonly size: BlockSize }): React.JSX.Element | null {
     const contentOf = useBlockContent(charge, true);
     if (size === 'large') return <LargeBlock charge={charge} id={id} placeholder />;
     if (size === 'medium') return <View style={styles.mediumRow}><MediumBlock charge={charge} id={id} content={contentOf(id, 'medium')} /></View>;

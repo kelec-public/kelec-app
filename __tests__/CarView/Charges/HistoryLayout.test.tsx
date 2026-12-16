@@ -170,6 +170,34 @@ test('history layout: summary editor, blocks hidden, moved, added, resized, and 
         .toEqual(['summaryTotalCount', 'summaryTotalTime', 'summaryTotalEnergy']);
 });
 
+test('history layout: summary editor, blocks placed once measured, moved down and hidden from their settings', async () => {
+    const user = await openHistory();
+    await openLayoutPage(user);
+    const grid = screen.getByTestId('summaryCardGrid');
+    const layout = (width: number, height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width, height } } });
+
+    // tant que les blocs ne sont pas mesurés, la grille est cachée (pas de blocs empilés qui sautent à leur place)
+    fireEvent(grid, 'layout', layout(320, 0));
+    expect(StyleSheet.flatten(grid.props.style).opacity).toBe(0);
+    // un événement de mise en page sur un texte du bloc remonte jusqu'à la mesure de son contenu
+    fireEvent(screen.getByTestId('yearChart'), 'layout', layout(320, 180));
+    ['summaryTotalCount', 'summaryTotalTime', 'summaryTotalEnergy'].forEach(testID => fireEvent(screen.getByTestId(testID), 'layout', layout(320, 40)));
+    await waitFor(() => expect(StyleSheet.flatten(screen.getByTestId('summaryCardGrid').props.style).opacity).toBeUndefined());
+    // chaque bloc est posé à sa place
+    expect(StyleSheet.flatten(screen.getByTestId('summaryBlockCardenergy').props.style).position).toBe('absolute');
+
+    // le dernier bloc ne descend pas ; le nombre de charges descend d'une place, puis est masqué
+    await user.press(screen.getByTestId('pressSummaryBlockCardenergy'));
+    expect((await screen.findByTestId('summaryBlockMoveDown')).props.accessibilityState?.disabled).toBe(true);
+    await user.press(screen.getByTestId('summaryBlockSheetCloseButton'));
+    await user.press(screen.getByTestId('pressSummaryBlockCardcount'));
+    await user.press(await screen.findByTestId('summaryBlockMoveDown'));
+    await waitFor(async () => expect(visibleOf((await storedLayout())?.summary)).toEqual(['chart', 'time', 'count', 'energy']));
+    await user.press(screen.getByTestId('summaryBlockHide'));
+    await waitFor(async () => expect(visibleOf((await storedLayout())?.summary)).toEqual(['chart', 'time', 'energy']));
+    await waitFor(() => expect(screen.queryByTestId('summaryBlockCardcount')).toBeNull());
+});
+
 test('history layout: with a tariff, the total cost and the average price of the kWh can be added', async () => {
     await AsyncStorage.setItem('electricityTariffs', JSON.stringify({
         currency: 'EUR',
@@ -219,6 +247,17 @@ test('history layout: month header and month view', async () => {
     await closeLayoutPage(user);
     expect(screen.queryByTestId('chargesListTitle')).toBeNull();
     expect(screen.getAllByTestId('ChargeCard').length).toBeGreaterThan(0);
+
+    // vue liste ; la durée remonte avant l'énergie (action du lecteur d'écran), puis l'en-tête revient à sa disposition par défaut
+    await openLayoutPage(user);
+    await user.press(screen.getByTestId('layoutMonthViewlist'));
+    await waitFor(async () => expect((await storedLayout())?.monthContent.showDays).toBe(true));
+    fireEvent(screen.getByTestId('layoutMonthHandletime'), 'accessibilityAction', { nativeEvent: { actionName: 'moveUp' } });
+    await waitFor(async () => expect((await storedLayout())?.monthHeader.order.slice(0, 2)).toEqual(['time', 'energy']));
+    await user.press(screen.getByTestId('layoutMonthReset'));
+    await waitFor(async () => expect((await storedLayout())?.monthHeader).toEqual({ order: ['energy', 'time', 'cost'], hidden: [], showCount: true }));
+    await closeLayoutPage(user);
+    expect(screen.getAllByTestId('monthBars').length).toBeGreaterThan(0);
 });
 
 test('history layout: charge card editor, block settings, hidden blocks and presets', async () => {

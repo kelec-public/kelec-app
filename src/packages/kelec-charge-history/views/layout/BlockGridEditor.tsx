@@ -142,7 +142,11 @@ function BlockGridEditor<T extends string, L extends BlocksLayout<T>>(props: Pro
     }, []);
 
     const onDragMove = (id: T, centerX: number, centerY: number) => {
-        const target = gridDropTarget(blocks, id, layout.sizes[id], sizesOf(id), { x: centerX, y: centerY }, heights, width, EDITOR_GAP, limits);
+        const target = gridDropTarget(
+            blocks,
+            { id, ownSize: layout.sizes[id], allowed: sizesOf(id), center: { x: centerX, y: centerY } },
+            { heights, width, gap: EDITOR_GAP, limits },
+        );
         if (!target) return;
         if (blockIds.indexOf(id) === target.index && current.sizes[id] === target.size) return;
         setDrag({ id, order: moveItem(current.order, blockIds, id, target.index), size: target.size });
@@ -220,6 +224,7 @@ function BlockGridEditor<T extends string, L extends BlocksLayout<T>>(props: Pro
                 <View style={styles.row}>
                     {props.renderLeading?.({ current, openSheet, sizeHandleOf })}
                     <Animated.View
+                        testID={testIDs.card + 'Grid'}
                         style={[styles.grid, grid ? [gridStyle, !isReady && styles.hidden] : styles.column]}
                         onLayout={event => setWidth(event.nativeEvent.layout.width)}
                     >
@@ -291,7 +296,6 @@ function BlockGridEditor<T extends string, L extends BlocksLayout<T>>(props: Pro
             <BottomSheet testID={testIDs.block + 'Sheet'} title={openBlock ? labelOf(openBlock) : ''} visible={openBlock !== null} onClose={closeSheets}>
                 {openBlock !== null && (
                     <BlockSettings
-                        id={openBlock}
                         size={current.sizes[openBlock]}
                         sizes={sizesOf(openBlock)}
                         testIDPrefix={testIDs.block}
@@ -314,7 +318,6 @@ function BlockGridEditor<T extends string, L extends BlocksLayout<T>>(props: Pro
 }
 
 type BlockSettingsProps = {
-    readonly id: string;
     readonly size: BlockSize;
     readonly sizes: readonly BlockSize[];
     readonly testIDPrefix: string;

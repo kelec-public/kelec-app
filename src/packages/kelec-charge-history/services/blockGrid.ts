@@ -56,6 +56,22 @@ export function gridRects<T extends string>(
 /** Où déposer le bloc glissé : sa position parmi les blocs de la grille, et sa taille. */
 export type GridDropTarget = { index: number; size: BlockSize };
 
+/** Le bloc glissé : sa taille enregistrée, celles qui lui sont permises, et le centre du bloc sous le doigt. */
+export type DraggedBlock<T extends string> = {
+    id: T;
+    ownSize: BlockSize;
+    allowed: readonly BlockSize[];
+    center: { x: number; y: number };
+};
+
+/** La grille : hauteurs mesurées des blocs, largeur, écart entre les blocs, blocs par ligne. */
+export type GridMetrics<T extends string> = {
+    heights: Partial<Record<T, number>>;
+    width: number;
+    gap: number;
+    limits: RowLimits;
+};
+
 /** Écart (en points) à vaincre pour que le bloc glissé change de taille : il ne la change pas pour quelques points. */
 const SIZE_CHANGE_PENALTY = 16;
 
@@ -67,14 +83,8 @@ const SIZE_CHANGE_PENALTY = 16;
  */
 export function gridDropTarget<T extends string>(
     blocks: readonly GridBlock<T>[],
-    id: T,
-    ownSize: BlockSize,
-    allowed: readonly BlockSize[],
-    center: { x: number; y: number },
-    heights: Partial<Record<T, number>>,
-    width: number,
-    gap: number,
-    limits: RowLimits,
+    { id, ownSize, allowed, center }: DraggedBlock<T>,
+    { heights, width, gap, limits }: GridMetrics<T>,
 ): GridDropTarget | null {
     const dragged = blocks.find(block => block.id === id);
     if (!dragged) return null;

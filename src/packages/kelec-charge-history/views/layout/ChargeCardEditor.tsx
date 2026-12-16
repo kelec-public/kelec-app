@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import Charge from "../../models/Charge";
 import {
-    CHARGE_BLOCK_SIZES, CHARGE_CARD_PRESETS, CHARGE_CARD_PRESET_IDS, ChargeBlockId, ChargeBlockSize, ChargeCardLayout, ChargeGaugeStyle,
+    CHARGE_BLOCK_SIZES, CHARGE_CARD_PRESETS, CHARGE_CARD_PRESET_IDS, ChargeBlockId, BlockSize, ChargeCardLayout, ChargeGaugeStyle,
 } from "../../models/ChargesHistoryLayout";
 import {
     CHARGE_ROW_LIMITS, ResizeStep, applyResize, cardBlocks, currentStep, isSameCard, resizeSteps, showsRing,
@@ -48,7 +48,7 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
     );
     const stepLabel = (id: ChargeBlockId, step: string) => {
         if (id === 'gauge') return t(GAUGE_KEYS[step === 'ring' ? 'ring' : 'bar']);
-        return step === 'ring' ? '' : t(SIZE_KEYS[step as ChargeBlockSize]);
+        return step === 'ring' ? '' : t(SIZE_KEYS[step as BlockSize]);
     };
 
     return (

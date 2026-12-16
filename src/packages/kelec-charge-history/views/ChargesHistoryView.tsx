@@ -70,27 +70,15 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge,
     const listRef = useRef<FlatList<ChargeMonth>>(null);
     const onScrollToIndexFailed = useScrollToMonth(listRef, months, controller.focusRequest);
 
-    // L'import n'est proposé que si l'écran parent sait l'ouvrir et que la source sait enregistrer.
-    const openImport = onImport && importCharges
-        ? () => {
-            controller.closeOptions();
-            onImport();
-        }
-        : undefined;
-
-    const openTariffs = onOpenTariffs
-        ? () => {
-            controller.closeOptions();
-            onOpenTariffs();
-        }
-        : undefined;
-
-    const openCustomize = onCustomize
-        ? () => {
-            controller.closeOptions();
-            onCustomize();
-        }
-        : undefined;
+    /** Une action de la feuille d'options, qui la ferme d'abord ; absente si l'écran parent ne la fournit pas. */
+    const closingOptions = (action: (() => void) | undefined) => action && (() => {
+        controller.closeOptions();
+        action();
+    });
+    // l'import n'est proposé que si l'écran parent sait l'ouvrir et que la source sait enregistrer
+    const openImport = closingOptions(importCharges ? onImport : undefined);
+    const openTariffs = closingOptions(onOpenTariffs);
+    const openCustomize = closingOptions(onCustomize);
 
     // Aucun tarif : invitation à en définir un (pas pendant la lecture des tarifs). Les prix saisis à la main restent affichés.
     const shouldSuggestTariff = !!openTariffs && tariffSettings !== null && !hasAnyTariff(tariffSettings.profiles);

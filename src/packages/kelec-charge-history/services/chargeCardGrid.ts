@@ -1,4 +1,4 @@
-import { CHARGE_BLOCK_SIZES, ChargeBlockId, ChargeBlockSize, ChargeCardLayout } from "../models/ChargesHistoryLayout";
+import { CHARGE_BLOCK_SIZES, ChargeBlockId, BlockSize, ChargeCardLayout } from "../models/ChargesHistoryLayout";
 import { visibleItems } from "./itemsLayout";
 import { GridBlock, GridDropTarget, GridRect, GridRow, RowLimits, gridDropTarget, gridRects, gridRows, isSameBlocks } from "./blockGrid";
 
@@ -38,13 +38,13 @@ export const cardRects = gridRects<ChargeBlockId>;
 export function cardDropTarget(
     blocks: readonly CardBlock[],
     id: ChargeBlockId,
-    ownSize: ChargeBlockSize,
+    ownSize: BlockSize,
     center: { x: number; y: number },
     heights: Partial<Record<ChargeBlockId, number>>,
     width: number,
     gap: number,
 ): GridDropTarget | null {
-    return gridDropTarget(blocks, id, ownSize, CHARGE_BLOCK_SIZES[id], center, heights, width, gap, CHARGE_ROW_LIMITS);
+    return gridDropTarget(blocks, { id, ownSize, allowed: CHARGE_BLOCK_SIZES[id], center }, { heights, width, gap, limits: CHARGE_ROW_LIMITS });
 }
 
 /** La carte est exactement un modèle (blocs proposés `shown` seulement : un élément V2G absent de l'historique ne compte pas). */
@@ -55,7 +55,7 @@ export function isSameCard(layout: ChargeCardLayout, other: ChargeCardLayout, sh
 /* ------------------------------------ TAILLE ------------------------------------ */
 
 /** Taille d'un bloc dans son menu des tailles : la jauge va de l'anneau (à gauche de la carte) à la barre (un grand bloc). */
-export type ResizeStep = ChargeBlockSize | 'ring';
+export type ResizeStep = BlockSize | 'ring';
 
 /** Tailles proposées pour un bloc, de la plus petite à la plus grande (une seule : pas de bouton de taille). */
 export function resizeSteps(id: ChargeBlockId): ResizeStep[] {
@@ -63,8 +63,10 @@ export function resizeSteps(id: ChargeBlockId): ResizeStep[] {
     return (['small', 'medium', 'large'] as const).filter(size => CHARGE_BLOCK_SIZES[id].includes(size));
 }
 
-export const currentStep = (layout: ChargeCardLayout, id: ChargeBlockId): ResizeStep =>
-    id === 'gauge' ? (layout.gauge === 'ring' ? 'ring' : 'large') : layout.sizes[id];
+export function currentStep(layout: ChargeCardLayout, id: ChargeBlockId): ResizeStep {
+    if (id !== 'gauge') return layout.sizes[id];
+    return layout.gauge === 'ring' ? 'ring' : 'large';
+}
 
 /** La carte avec le bloc à cette taille (la jauge : en anneau ou en barre). */
 export function applyResize(layout: ChargeCardLayout, id: ChargeBlockId, step: ResizeStep): ChargeCardLayout {

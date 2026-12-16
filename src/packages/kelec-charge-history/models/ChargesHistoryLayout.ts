@@ -48,8 +48,6 @@ export type ChargeBlockId =
  */
 export type BlockSize = 'small' | 'medium' | 'large';
 
-export type ChargeBlockSize = BlockSize;
-
 export type ChargeGaugeStyle = 'ring' | 'bar';
 
 export type ItemsLayout<T extends string> = {
@@ -91,7 +89,7 @@ export type SummaryCardLayout = ItemsLayout<SummaryItemId> & {
 
 /** Carte d'une charge : blocs (ordre, masqués), taille de chacun, style de la jauge. */
 export type ChargeCardLayout = ItemsLayout<ChargeBlockId> & {
-    sizes: Record<ChargeBlockId, ChargeBlockSize>;
+    sizes: Record<ChargeBlockId, BlockSize>;
     gauge: ChargeGaugeStyle;
 };
 
@@ -153,7 +151,7 @@ export const CHARGE_BLOCKS: readonly ChargeBlockId[] = [
 ];
 
 /** Tailles qui ont du sens pour chaque bloc (la première est celle par défaut si la taille enregistrée n'est plus permise). */
-export const CHARGE_BLOCK_SIZES: Record<ChargeBlockId, readonly ChargeBlockSize[]> = {
+export const CHARGE_BLOCK_SIZES: Record<ChargeBlockId, readonly BlockSize[]> = {
     gauge: ['large'],
     period: ['large'],
     levels: ['large', 'medium'],
@@ -172,7 +170,7 @@ export const CHARGE_BLOCK_SIZES: Record<ChargeBlockId, readonly ChargeBlockSize[
 export const CHARGE_V2G_BLOCKS: readonly ChargeBlockId[] = ['v2gCharged', 'v2gDischarged', 'v2gBalance'];
 
 /** Tailles par défaut : la carte d'avant la personnalisation. */
-const DEFAULT_SIZES: Record<ChargeBlockId, ChargeBlockSize> = {
+const DEFAULT_SIZES: Record<ChargeBlockId, BlockSize> = {
     gauge: 'large',
     period: 'large',
     levels: 'large',
@@ -192,7 +190,7 @@ export type ChargeCardPresetId = 'detailed' | 'compact' | 'minimal' | 'bar';
 const preset = (
     visible: ChargeBlockId[],
     gauge: ChargeGaugeStyle,
-    sizes: Partial<Record<ChargeBlockId, ChargeBlockSize>> = {},
+    sizes: Partial<Record<ChargeBlockId, BlockSize>> = {},
 ): ChargeCardLayout => ({
     order: [...visible, ...CHARGE_BLOCKS.filter(id => !visible.includes(id))],
     hidden: CHARGE_BLOCKS.filter(id => !visible.includes(id)),

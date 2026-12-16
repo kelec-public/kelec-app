@@ -41,118 +41,135 @@ const FIT = { numberOfLines: 1, adjustsFontSizeToFit: true } as const;
 
 const formatDecimal = (value: number, language: string, digits = 1) => value.toLocaleString(language, { maximumFractionDigits: digits });
 
+/** Ce qu'il faut pour écrire les blocs chiffrés : traductions, thème, coûts, chiffres de la période. */
+type StatContext = {
+    t: (key: string) => string;
+    language: string;
+    chargeAdded: string;
+    costs: React.ContextType<typeof ChargeCostsContext>;
+    summary: Summary['summary'];
+    stats: Summary['stats'];
+};
+
+const material = (name: string, colour?: string) => (size: number, fallback: string) => <Icon name={name} size={size} color={colour ?? fallback} />;
+const community = (name: string) => (size: number, colour: string) => <CommunityIcon name={name} size={size} color={colour} />;
+const dash = (testID: string) => ({ value }: ValueStyles) => <Text testID={testID} style={value} {...FIT}>–</Text>;
+const plain = (text: string | number, testID: string) => ({ value }: ValueStyles) => <Text style={value} testID={testID} {...FIT}>{text}</Text>;
+const duration = (minutes: number, testID: string) => ({ value, unit }: ValueStyles) => (
+    <Text style={value} testID={testID} {...FIT}>
+        {Math.floor(minutes / 60)}
+        <Text style={unit}>{'h '}</Text>
+        {formatNumberWithLeadingZero(Math.floor(minutes % 60))}
+        <Text style={unit}>{'min'}</Text>
+    </Text>
+);
+const withUnit = (text: string, unitText: string, testID: string) => ({ value, unit }: ValueStyles) => (
+    <Text style={value} testID={testID} {...FIT}>
+        {text}
+        <Text style={unit}>{unitText}</Text>
+    </Text>
+);
+/** Une moyenne en décimales avec son unité, ou un tiret si la période n'en a pas. */
+const decimalOrDash = (value: number | null, unitText: string, testID: string, language: string) =>
+    value === null ? dash(testID) : withUnit(formatDecimal(value, language), unitText, testID);
+const signed = (value: number) => (value >= 0 ? '+' : '') + Math.round(value);
+
+function costContent({ t, costs, stats }: StatContext): StatContent | null {
+    if (!costs) return null;
+    const cost = stats.cost;
+    const missing = cost?.missing ?? 0;
+    return {
+        icon: material('payments'),
+        label: t("totalCost"),
+        value: cost ? plain(costs.format(cost.total), "summaryTotalCost") : dash("summaryTotalCost"),
+        detail: missing > 0 ? t("chargesWithoutPrice").replace('{count}', String(missing)) : undefined,
+    };
+}
+
+function kwhPriceContent({ t, costs, stats }: StatContext): StatContent | null {
+    if (!costs) return null;
+    const price = stats.kwhPrice;
+    if (!price) return { icon: material('local-offer'), label: t("averageKwhPrice"), value: dash("summaryKwhPrice") };
+    return {
+        icon: material('local-offer'),
+        label: t("averageKwhPrice"),
+        value: withUnit(costs.format(price.average), '/kWh', "summaryKwhPrice"),
+        // du kWh le moins cher au plus cher payé
+        detail: price.max > price.min ? `${costs.format(price.min)} – ${costs.format(price.max)}` : undefined,
+    };
+}
+
+function acDcContent({ t, stats }: StatContext): StatContent {
+    const { ac, dc } = stats.acDc;
+    const total = ac + dc;
+    const base = { icon: community('ev-plug-type2'), label: t("acDcSplit") };
+    if (total === 0) return { ...base, value: dash("summaryAcDc") };
+    const acPercent = Math.round(ac / total * 100);
+    return {
+        ...base,
+        value: withUnit(String(acPercent), ' % AC', "summaryAcDc"),
+        detail: `DC ${100 - acPercent} %`,
+        acShare: ac / total,
+    };
+}
+
 /**
- * Contenu des blocs chiffrés du bilan. `null` : le bloc n'a rien à montrer ici (coût sans tarif ni prix saisi).
+ * Contenu de chaque bloc chiffré du bilan. `null` : le bloc n'a rien à montrer ici (coût sans tarif ni prix saisi).
  * Une valeur que la période n'a pas est un tiret.
  */
+const STAT_CONTENTS: Record<StatId, (context: StatContext) => StatContent | null> = {
+    count: ({ t, chargeAdded, summary }) => ({
+        icon: material('bolt', chargeAdded),
+        label: t("totalChargesCount"),
+        value: plain(summary.totalCount, "summaryTotalCount"),
+    }),
+    time: ({ t, summary }) => ({ icon: material('schedule'), label: t("totalChargingTime"), value: duration(summary.totalMinutes, "summaryTotalTime") }),
+    energy: ({ t, language, summary }) => ({
+        icon: material('battery-full'),
+        label: t("totalEnergyCharged"),
+        value: withUnit(formatDecimal(summary.totalEnergy, language), ' kWh', "summaryTotalEnergy"),
+    }),
+    cost: costContent,
+    kwhPrice: kwhPriceContent,
+    acDc: acDcContent,
+    averageEnergy: ({ t, language, stats }) => ({
+        icon: material('battery-3-bar'),
+        label: t("averageChargeEnergy"),
+        value: decimalOrDash(stats.averageEnergy, ' kWh', "summaryAverageEnergy", language),
+    }),
+    averageTime: ({ t, stats }) => ({
+        icon: material('timelapse'),
+        label: t("averageChargeTime"),
+        value: stats.averageMinutes === null ? dash("summaryAverageTime") : duration(stats.averageMinutes, "summaryAverageTime"),
+    }),
+    averagePower: ({ t, language, stats }) => ({
+        icon: community('diameter-variant'),
+        label: t("averagePowerLabel"),
+        value: decimalOrDash(stats.averagePower, ' kW', "summaryAveragePower", language),
+    }),
+    averageLevelDelta: ({ t, stats }) => ({
+        icon: (size, colour) => <BatteryPlusIcon color={colour} size={size - 2} />,
+        label: t("averageLevelDelta"),
+        value: stats.averageLevelDelta === null
+            ? dash("summaryAverageLevelDelta")
+            : withUnit(signed(stats.averageLevelDelta), ' %', "summaryAverageLevelDelta"),
+    }),
+};
+
+/** Contenu des blocs chiffrés du bilan, pour la période choisie (voir `STAT_CONTENTS`). */
 function useStatContent(controller: Summary) {
     const theme = useTheme();
     const { languageHandler } = useContext(MainContext);
     const costs = useContext(ChargeCostsContext);
-    const t = (key: string) => languageHandler.getTranslation(key);
-    const language = languageHandler.getLanguage();
-    const { summary, stats } = controller;
-
-    const material = (name: string, colour?: string) => (size: number, fallback: string) => <Icon name={name} size={size} color={colour ?? fallback} />;
-    const dash = (testID: string) => ({ value }: ValueStyles) => <Text testID={testID} style={value} {...FIT}>–</Text>;
-    const duration = (minutes: number, testID: string) => ({ value, unit }: ValueStyles) => (
-        <Text style={value} testID={testID} {...FIT}>
-            {Math.floor(minutes / 60)}
-            <Text style={unit}>{'h '}</Text>
-            {formatNumberWithLeadingZero(Math.floor(minutes % 60))}
-            <Text style={unit}>{'min'}</Text>
-        </Text>
-    );
-    const withUnit = (text: string, unitText: string, testID: string) => ({ value, unit }: ValueStyles) => (
-        <Text style={value} testID={testID} {...FIT}>
-            {text}
-            <Text style={unit}>{unitText}</Text>
-        </Text>
-    );
-
-    return (id: StatId): StatContent | null => {
-        switch (id) {
-            case 'count':
-                return {
-                    icon: material('bolt', theme.colors.chargeAdded),
-                    label: t("totalChargesCount"),
-                    value: ({ value }) => <Text style={value} testID="summaryTotalCount" {...FIT}>{summary.totalCount}</Text>,
-                };
-            case 'time':
-                return { icon: material('schedule'), label: t("totalChargingTime"), value: duration(summary.totalMinutes, "summaryTotalTime") };
-            case 'energy':
-                return {
-                    icon: material('battery-full'),
-                    label: t("totalEnergyCharged"),
-                    value: withUnit(formatDecimal(summary.totalEnergy, language), ' kWh', "summaryTotalEnergy"),
-                };
-            case 'cost': {
-                if (!costs) return null;
-                const cost = stats.cost;
-                return {
-                    icon: material('payments'),
-                    label: t("totalCost"),
-                    value: cost ? ({ value }) => <Text style={value} testID="summaryTotalCost" {...FIT}>{costs.format(cost.total)}</Text> : dash("summaryTotalCost"),
-                    detail: cost && cost.missing > 0 ? t("chargesWithoutPrice").replace('{count}', String(cost.missing)) : undefined,
-                };
-            }
-            case 'kwhPrice': {
-                if (!costs) return null;
-                const price = stats.kwhPrice;
-                return {
-                    icon: material('local-offer'),
-                    label: t("averageKwhPrice"),
-                    value: price ? withUnit(costs.format(price.average), '/kWh', "summaryKwhPrice") : dash("summaryKwhPrice"),
-                    // du kWh le moins cher au plus cher payé
-                    detail: price && price.max > price.min ? `${costs.format(price.min)} – ${costs.format(price.max)}` : undefined,
-                };
-            }
-            case 'acDc': {
-                const { ac, dc } = stats.acDc;
-                const total = ac + dc;
-                const acPercent = total > 0 ? Math.round(ac / total * 100) : null;
-                return {
-                    icon: (size, colour) => <CommunityIcon name="ev-plug-type2" size={size} color={colour} />,
-                    label: t("acDcSplit"),
-                    value: acPercent !== null ? withUnit(String(acPercent), ' % AC', "summaryAcDc") : dash("summaryAcDc"),
-                    detail: acPercent !== null ? `DC ${100 - acPercent} %` : undefined,
-                    acShare: total > 0 ? ac / total : undefined,
-                };
-            }
-            case 'averageEnergy':
-                return {
-                    icon: material('battery-3-bar'),
-                    label: t("averageChargeEnergy"),
-                    value: stats.averageEnergy !== null
-                        ? withUnit(formatDecimal(stats.averageEnergy, language), ' kWh', "summaryAverageEnergy")
-                        : dash("summaryAverageEnergy"),
-                };
-            case 'averageTime':
-                return {
-                    icon: material('timelapse'),
-                    label: t("averageChargeTime"),
-                    value: stats.averageMinutes !== null ? duration(stats.averageMinutes, "summaryAverageTime") : dash("summaryAverageTime"),
-                };
-            case 'averagePower':
-                return {
-                    icon: (size, colour) => <CommunityIcon name="diameter-variant" size={size} color={colour} />,
-                    label: t("averagePowerLabel"),
-                    value: stats.averagePower !== null
-                        ? withUnit(formatDecimal(stats.averagePower, language), ' kW', "summaryAveragePower")
-                        : dash("summaryAveragePower"),
-                };
-            case 'averageLevelDelta': {
-                const delta = stats.averageLevelDelta;
-                return {
-                    icon: (size, colour) => <BatteryPlusIcon color={colour} size={size - 2} />,
-                    label: t("averageLevelDelta"),
-                    value: delta !== null
-                        ? withUnit((delta >= 0 ? '+' : '') + Math.round(delta), ' %', "summaryAverageLevelDelta")
-                        : dash("summaryAverageLevelDelta"),
-                };
-            }
-        }
+    const context: StatContext = {
+        t: (key: string) => languageHandler.getTranslation(key),
+        language: languageHandler.getLanguage(),
+        chargeAdded: theme.colors.chargeAdded,
+        costs,
+        summary: controller.summary,
+        stats: controller.stats,
     };
+    return (id: StatId): StatContent | null => STAT_CONTENTS[id](context);
 }
 
 /** Barre AC | DC (couleurs de la mise en avant des charges DC). */
