@@ -5,7 +5,7 @@ import CarModel from "../../../src/lib/clients/cars/carModel";
 import { RenaultCredentials } from "../../../src/lib/clients/carMakers/renaultCredentials";
 import * as sharedPlatformsData from "../../../src/lib/storage/sharedPlatformsData";
 import { AccountRepository, CarImageRepository, ConnectedStatusRepository, GarageService, useCarImage } from "../../../src/packages/kelec-garage";
-import { renderHook } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 const car = (vin: string, email: string) =>
     new Account(email, 'password', CarMaker.RENAULT, new CarModel(vin, `model ${vin}`, '', CarMaker.RENAULT));
@@ -114,6 +114,69 @@ describe('CarImageRepository', () => {
         await CarImageRepository.get('VIN8');
 
         const { result } = renderHook(() => useCarImage('VIN8'));
+        expect(result.current).toBe('photo');
+    });
+});
+
+describe("CarImageRepository : photo de l'utilisateur", () => {
+    let saveNativeImage: jest.SpyInstance;
+    beforeEach(() => {
+        saveNativeImage = jest.spyOn(sharedPlatformsData, 'saveNativeImage').mockResolvedValue();
+    });
+
+    test("remplace l'image affichée (et celle des widgets), puis revient à l'originale", async () => {
+        await CarImageRepository.save('VIN1', 'constructeur');
+        expect(await CarImageRepository.hasCustom('VIN1')).toBe(false);
+
+        await CarImageRepository.saveCustom('VIN1', 'photo1');
+        await CarImageRepository.saveCustom('VIN1', 'photo2');
+        expect(await CarImageRepository.hasCustom('VIN1')).toBe(true);
+        expect(await CarImageRepository.get('VIN1')).toBe('photo2');
+        expect(saveNativeImage).toHaveBeenLastCalledWith('photo2', 'VIN1');
+        // la deuxième photo n'écrase pas l'image d'origine mise de côté
+        expect(await AsyncStorage.getItem('VIN1/originalImage')).toBe('constructeur');
+
+        await CarImageRepository.restoreOriginal('VIN1');
+        expect(await CarImageRepository.get('VIN1')).toBe('constructeur');
+        expect(saveNativeImage).toHaveBeenLastCalledWith('constructeur', 'VIN1');
+        expect(await CarImageRepository.hasCustom('VIN1')).toBe(false);
+        expect(await AsyncStorage.getItem('VIN1/originalImage')).toBeNull();
+    });
+
+    test("une voiture réajoutée garde la photo de l'utilisateur", async () => {
+        await CarImageRepository.save('VIN1', 'ancienne');
+        await CarImageRepository.saveCustom('VIN1', 'photo');
+
+        await CarImageRepository.save('VIN1', 'nouvelle');
+        expect(await CarImageRepository.get('VIN1')).toBe('photo');
+
+        await CarImageRepository.restoreOriginal('VIN1');
+        expect(await CarImageRepository.get('VIN1')).toBe('nouvelle');
+    });
+
+    test("une voiture sans image d'origine revient à « pas d'image »", async () => {
+        await CarImageRepository.saveCustom('VIN1', 'photo');
+        await CarImageRepository.restoreOriginal('VIN1');
+
+        expect(await CarImageRepository.get('VIN1')).toBeNull();
+        expect(await CarImageRepository.hasCustom('VIN1')).toBe(false);
+    });
+
+    test('restoreOriginal ne fait rien sans photo de l\'utilisateur', async () => {
+        await CarImageRepository.save('VIN1', 'constructeur');
+        saveNativeImage.mockClear();
+
+        await CarImageRepository.restoreOriginal('VIN1');
+        expect(saveNativeImage).not.toHaveBeenCalled();
+        expect(await CarImageRepository.get('VIN1')).toBe('constructeur');
+    });
+
+    test('useCarImage suit la nouvelle image', async () => {
+        await CarImageRepository.save('VIN7', 'constructeur');
+        const { result } = renderHook(() => useCarImage('VIN7'));
+        await waitFor(() => expect(result.current).toBe('constructeur'));
+
+        await act(() => CarImageRepository.saveCustom('VIN7', 'photo'));
         expect(result.current).toBe('photo');
     });
 });

@@ -67,6 +67,11 @@ jest.mock('@react-native-documents/picker', () => ({
     types: { xlsx: 'xlsx', xls: 'xls' },
 }));
 
+// galerie photo (image de la voiture, page compte) : annulée par défaut
+jest.mock('react-native-image-picker', () => ({
+    launchImageLibrary: jest.fn(() => Promise.resolve({ didCancel: true })),
+}), { virtual: true });
+
 jest.mock('react-native-share', () => {
     return {
         open: jest.fn()

@@ -1,7 +1,7 @@
 # Packages `kelec-profile` et `kelec-garage`
 
 L'onglet « Compte » liste les voitures de l'utilisateur. Il permet de les réordonner,
-de les renommer, de les supprimer et d'en ajouter une.
+de les renommer, de changer leur image (photo de l'utilisateur), de les supprimer et d'en ajouter une.
 
 Il n'y a pas de « véhicule par défaut » : la **première voiture de la liste** est affichée en grand,
 les autres sont dans « Mes véhicules » (grille de deux colonnes). En bas, deux boutons flottent sur le contenu, sans panneau :
@@ -31,7 +31,8 @@ kelec-garage/                         (domaine partagé, importé via index.ts)
 │   ├── accountRepository.ts    load / save du compte (clés "account" + "kelecNextGen")
 │   ├── passwordVault.ts        Mots de passe dans le stockage chiffré natif (clé <vin>_password)
 │   ├── carTypeRepository.ts    Modèle technique de la voiture (<vin>/carType)
-│   ├── carImageRepository.ts   Image de la voiture : get / save (+ envoi aux widgets natifs), peek (copie en mémoire), toImageUri
+│   ├── carImageRepository.ts   Image de la voiture : get / save (+ envoi aux widgets natifs), peek (copie en mémoire), toImageUri,
+│   │                           photo de l'utilisateur (saveCustom / restoreOriginal / hasCustom), subscribe (vues prévenues d'un changement)
 │   ├── connectedStatusRepository.ts   Connectivité Renault (connectedStatus) : get / save / date de dernière vérification
 │   ├── connectedStatusRefresh.ts      Rafraîchissement du connectedStatus, au plus tous les 3 jours (couvre les voitures ajoutées avant)
 │   ├── carChargingLimitRepository.ts  Limite de charge lue dans la voiture (<vin>/carChargingLimit) : get / save / clear
@@ -40,7 +41,7 @@ kelec-garage/                         (domaine partagé, importé via index.ts)
 │   ├── session.ts              logOut : efface les identifiants du trousseau, tout le stockage local et le compte des widgets
 │   └── carLabel.ts             carLabel (« modèle · plaque », ou « modèle · VIN » sans plaque), findCar (voiture du garage par VIN)
 ├── controllers/
-│   └── useCarImage.ts          Hook : image d'une voiture
+│   └── useCarImage.ts          Hook : image d'une voiture (suit ses changements)
 └── index.ts
 
 kelec-profile/                        (feature)
@@ -54,6 +55,7 @@ kelec-profile/                        (feature)
 ├── services/
 │   ├── carOrder.ts             moveItem / sameOrder (fonctions pures)
 │   ├── flight.ts               placeBoxOn / containIn : position et échelle d'une image volante
+│   ├── pickCarPhoto.ts         Galerie (react-native-image-picker) : photo réduite à 1024 px, JPEG base64
 │   └── waitUntil.ts            Attente d'une condition, image par image, avec délai maximum
 └── views/
     ├── ProfileView.tsx         Écran (onglet « Compte ») : grande carte, « Mes véhicules », barre du bas
@@ -61,7 +63,7 @@ kelec-profile/                        (feature)
     ├── FeaturedCarCard.tsx     Première voiture, en grand (image à gauche, nom et actions à droite)
     ├── CarTile.tsx             Une autre voiture, dans la grille de « Mes véhicules »
     ├── CarIdentity.tsx         Logo + constructeur, nom, plaque ou VIN
-    ├── CarActions.tsx          Boutons « Renommer » (+ boîte de dialogue) et « Supprimer »
+    ├── CarActions.tsx          Boutons « Renommer » (+ boîte de dialogue), « Image » (changeCarImageButton) et « Supprimer »
     ├── CarImage.tsx            Image de la voiture
     ├── ProfileActionsBar.tsx   Boutons du bas : « Ajouter un véhicule », « Modifier l'ordre » (GlassButton)
     ├── ReorderCarsModal.tsx    Écran « Modifier l'ordre » : monter / descendre, puis « Confirmer les modifications »
@@ -81,6 +83,18 @@ Le modèle `UserAccount` reste dans `src/lib`, parce qu'il est utilisé dans tou
 
 La suppression passe d'abord par une alerte de confirmation. Les boutons sont dans l'ordre [annuler, confirmer], et les tests s'appuient sur cet ordre.
 
+## Image de la voiture choisie par l'utilisateur
+
+Le bouton « Image » ouvre la galerie (`pickCarPhoto`) ; la photo choisie remplace l'image du constructeur partout
+(page compte, QuickSwitch, carte, widgets), car elle est écrite sous la même clé `<vin>/image`.
+L'image du constructeur est mise de côté sous `<vin>/originalImage` (vide si la voiture n'en avait pas).
+Si une photo est déjà affichée, une alerte propose [annuler, image d'origine, autre photo].
+
+- `CarImageRepository.save` (ajout de la voiture, `kelec-login`) **garde la photo de l'utilisateur** : une voiture réajoutée
+  ne la perd pas, seule l'image d'origine mise de côté est remplacée.
+- Les vues qui affichent l'image (`useCarImage`) sont prévenues par `CarImageRepository.subscribe` : pas besoin de `reloadUser`.
+- La photo est réduite (1024 px, JPEG 80 %) car elle est stockée en base64 et envoyée aux widgets.
+
 ## Suppression d'une voiture
 
 - Les identifiants enregistrés pour l'email du compte sont effacés (`RenaultCredentials.clearCredentials`), puis la voiture est retirée.
@@ -92,6 +106,7 @@ La suppression passe d'abord par une alerte de confirmation. Les boutons sont da
 | Clé | Contenu | Propriétaire |
 |---|---|---|
 | `<vin>/image` | Image de la voiture (base64 JPEG), aussi envoyée aux widgets natifs | `kelec-garage` (`CarImageRepository`) |
+| `<vin>/originalImage` | Image du constructeur, mise de côté tant que l'utilisateur affiche sa propre photo (absente sinon, `''` si la voiture n'avait pas d'image) | `kelec-garage` (`CarImageRepository`) |
 | `<vin>/connectedStatus` | `connectedStatus` Renault de la liste des véhicules, brut, enregistré à l'ajout puis rafraîchi tous les 3 jours | `kelec-garage` (`ConnectedStatusRepository`) |
 | `<vin>/connectedStatusCheckedAt` | Date (ms) de la dernière réponse de l'API pour ce VIN, avec ou sans `connectedStatus` | `kelec-garage` (`ConnectedStatusRepository`) |
 | `account` | `UserAccount` (liste des voitures), **sans mot de passe**. L'ancien champ `selectedCar` (voiture par défaut) n'est plus écrit ni lu | `kelec-garage` (`AccountRepository`) |
@@ -180,10 +195,10 @@ Si un mot de passe n'y est pas encore (anciennes versions, où il était stocké
 - `__tests__/packages/kelec-garage/garage.test.ts` :
   - actions de `GarageService`, dont la suppression : les identifiants sont effacés et les données conservées ;
   - un VIN inconnu ne fait rien ;
-  - `CarImageRepository`.
+  - `CarImageRepository`, dont la photo de l'utilisateur (remplacement, retour à l'originale, voiture réajoutée, `useCarImage` mis à jour).
 - `__tests__/packages/kelec-profile/` : `moveItem` / `sameOrder`, `placeBoxOn` / `containIn`, `waitUntil`, et les hooks
   (`useReorderController`, `useCarFlight`, `useCarImages`, `useShownImages`), `CarImage` (signalement « affichée »).
 - `__tests__/ProfileView/ReorderTransition.test.tsx` : le vol des images, aller et retour (confirmation, annulation).
   jest ne met rien en page : `measureInWindow` est simulé et la mise en page de la liste est signalée à la main (`onLayout`).
 - Tests d'intégration : `__tests__/ProfileView/ProfileView.test.tsx` (grande carte, « Modifier l'ordre » : monter, descendre, annuler ; suppression ; ajout)
-  et `RenameCar.test.tsx`.
+  `RenameCar.test.tsx` et `CarImage.test.tsx` (galerie simulée dans `jest.setup.js`).

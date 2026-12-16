@@ -10,13 +10,14 @@ type Props = {
     readonly carModel: CarModel;
     readonly onRename: (name: string) => void;
     readonly onDelete: () => void;
+    readonly onChangeImage: () => void;
     readonly imageRef?: Ref<CarImageHandle>;
     readonly hideImage?: boolean;
     readonly onImageShownChange?: (shown: boolean) => void;
 }
 
 /** Une voiture de « Mes véhicules » (grille de deux colonnes) : image, nom puis actions. */
-function CarTile({ carModel, onRename, onDelete, imageRef, hideImage, onImageShownChange }: Props): React.JSX.Element {
+function CarTile({ carModel, onRename, onDelete, onChangeImage, imageRef, hideImage, onImageShownChange }: Props): React.JSX.Element {
     const colours = useSurfaceColours();
 
     return (
@@ -25,7 +26,7 @@ function CarTile({ carModel, onRename, onDelete, imageRef, hideImage, onImageSho
             <View style={styles.identity}>
                 <CarIdentity carModel={carModel} />
             </View>
-            <CarActions carModel={carModel} onRename={onRename} onDelete={onDelete} />
+            <CarActions carModel={carModel} onRename={onRename} onDelete={onDelete} onChangeImage={onChangeImage} />
         </View>
     );
 }

@@ -10,13 +10,14 @@ type Props = {
     readonly carModel: CarModel;
     readonly onRename: (name: string) => void;
     readonly onDelete: () => void;
+    readonly onChangeImage: () => void;
     readonly imageRef?: Ref<CarImageHandle>;
     readonly hideImage?: boolean;
     readonly onImageShownChange?: (shown: boolean) => void;
 }
 
 /** Grande carte de la première voiture du garage : image à gauche, nom et actions à droite. */
-function FeaturedCarCard({ carModel, onRename, onDelete, imageRef, hideImage, onImageShownChange }: Props): React.JSX.Element {
+function FeaturedCarCard({ carModel, onRename, onDelete, onChangeImage, imageRef, hideImage, onImageShownChange }: Props): React.JSX.Element {
     const colours = useSurfaceColours();
 
     return (
@@ -27,7 +28,7 @@ function FeaturedCarCard({ carModel, onRename, onDelete, imageRef, hideImage, on
             <CarImage vin={carModel.getVin()} style={styles.image} imageRef={imageRef} hidden={hideImage} onShownChange={onImageShownChange} />
             <View style={styles.details}>
                 <CarIdentity carModel={carModel} />
-                <CarActions carModel={carModel} onRename={onRename} onDelete={onDelete} />
+                <CarActions carModel={carModel} onRename={onRename} onDelete={onDelete} onChangeImage={onChangeImage} />
             </View>
         </View>
     );
