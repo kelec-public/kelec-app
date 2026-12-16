@@ -35,11 +35,14 @@ jest.mock('../../src/lib/clients/carMakers/renaultClient', () => {
                 vehicles: []
             }),
             getSocLevels: jest.fn().mockResolvedValue({ status: 'unavailable' }),
+            // page voiture chargée : sa carte résumé (avec l'image) est affichée
             getBatteryStatus: jest.fn().mockResolvedValue({
-                hasError: true
+                hasError: false,
+                apiData: require('../CarView/mocks/mockRenaultBattery.json'),
             }),
             getCockpit: jest.fn().mockResolvedValue({
-                hasError: true
+                hasError: false,
+                apiData: require('../CarView/mocks/mockRenaultCockpit.json'),
             }),
             getLocation: jest.fn().mockResolvedValue({
                 hasError: true
@@ -144,4 +147,21 @@ test("annuler la galerie ne change pas l'image", async () => {
     await waitFor(() => expect(mockLaunchImageLibrary).toHaveBeenCalled());
     expect(await AsyncStorage.getItem('vin1/image')).toBe('image1');
     expect(await AsyncStorage.getItem('vin1/originalImage')).toBeNull();
+});
+
+test("la page voiture affiche la nouvelle image sans redémarrer l'app", async () => {
+    const userSetup = userEvent.setup();
+    await openProfile();
+
+    mockLaunchImageLibrary.mockResolvedValueOnce(pickedPhoto);
+    await userSetup.press(screen.getByTestId('changeCarImageButton'));
+    await waitFor(() => expect(screen.getByTestId('carPhotoCropConfirm')).toBeDefined());
+    await userSetup.press(screen.getByTestId('carPhotoCropConfirm'));
+    await waitFor(() => expect(displayedImage()).toBe('data:image/jpeg;base64,cropped'));
+
+    await selectTab('cars');
+    await waitFor(() => {
+        const summaryImage = screen.getByTestId('summaryCard').findAllByType(require('react-native').Image)[0];
+        expect(summaryImage.props.source.uri).toBe('data:image/jpeg;base64,cropped');
+    });
 });

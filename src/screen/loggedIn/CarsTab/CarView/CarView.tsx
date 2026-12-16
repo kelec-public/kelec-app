@@ -40,7 +40,7 @@ function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: Car
     const { preferences } = usePreferences();
 
     const { image, carType, reload: reloadProfile } = useCarProfile(carModel);
-    // au retour d'un autre écran (ex. modèle de la voiture modifié), on relit l'image et le modèle enregistrés
+    // au retour d'un autre écran (ex. modèle de la voiture modifié), on relit le modèle enregistré (l'image se met à jour seule)
     useFocusEffect(useCallback(() => { reloadProfile(); }, [reloadProfile]));
 
     const onTfaRequired = useCallback(
