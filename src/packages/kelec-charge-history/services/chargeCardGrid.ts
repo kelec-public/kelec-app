@@ -1,14 +1,15 @@
 import { CHARGE_BLOCK_SIZES, ChargeBlockId, ChargeBlockSize, ChargeCardLayout } from "../models/ChargesHistoryLayout";
 import { visibleItems } from "./itemsLayout";
+import { GridBlock, GridDropTarget, GridRect, GridRow, RowLimits, gridDropTarget, gridRects, gridRows, isSameBlocks } from "./blockGrid";
 
 /** Un bloc affiché dans la carte d'une charge. */
-export type CardBlock = { id: ChargeBlockId; size: ChargeBlockSize };
+export type CardBlock = GridBlock<ChargeBlockId>;
 
 /**
  * Une ligne de la carte : petits blocs qui se suivent (une ligne de stats, en grille de deux colonnes si elle ne tient pas),
  * deux blocs moyens au plus, ou un grand bloc.
  */
-export type CardRow = { size: ChargeBlockSize; ids: ChargeBlockId[] };
+export type CardRow = GridRow<ChargeBlockId>;
 
 /**
  * Blocs de la grille de la carte, dans l'ordre : affichés, que la charge connaît (`available`).
@@ -23,56 +24,17 @@ export function cardBlocks(layout: ChargeCardLayout, available: readonly ChargeB
 /** L'anneau est affiché à gauche de la carte. */
 export const showsRing = (layout: ChargeCardLayout): boolean => layout.gauge === 'ring' && !layout.hidden.includes('gauge');
 
-export function cardRows(blocks: readonly CardBlock[]): CardRow[] {
-    const rows: CardRow[] = [];
-    for (const { id, size } of blocks) {
-        const last = rows[rows.length - 1];
-        const joins = last?.size === size && (size === 'small' || (size === 'medium' && last.ids.length < 2));
-        if (joins) last.ids.push(id);
-        else rows.push({ size, ids: [id] });
-    }
-    return rows;
-}
+/** Lignes de la carte : tous les petits blocs qui se suivent (une ligne de stats), deux moyens, un grand. */
+export const CHARGE_ROW_LIMITS: RowLimits = { small: Infinity, medium: 2, large: 1 };
+
+export const cardRows = (blocks: readonly CardBlock[]): CardRow[] => gridRows(blocks, CHARGE_ROW_LIMITS);
 
 /** Un rectangle, en points, dans la grille de l'éditeur. */
-export type CardRect = { x: number; y: number; width: number; height: number };
+export type CardRect = GridRect;
 
-/**
- * Position de chaque bloc dans l'éditeur : les blocs d'une ligne se partagent la largeur, la hauteur d'une ligne est
- * celle de son plus haut bloc (`heights` mesurées, 0 tant qu'elles ne le sont pas).
- */
-export function cardRects(
-    rows: readonly CardRow[],
-    heights: Partial<Record<ChargeBlockId, number>>,
-    width: number,
-    gap: number,
-): { rects: Partial<Record<ChargeBlockId, CardRect>>; height: number } {
-    const rects: Partial<Record<ChargeBlockId, CardRect>> = {};
-    let top = 0;
-    rows.forEach(row => {
-        const count = row.ids.length;
-        const cellWidth = (width - gap * (count - 1)) / count;
-        const rowHeight = row.ids.reduce((max, id) => Math.max(max, heights[id] ?? 0), 0);
-        row.ids.forEach((id, column) => {
-            rects[id] = { x: column * (cellWidth + gap), y: top, width: cellWidth, height: heights[id] ?? 0 };
-        });
-        top += rowHeight + gap;
-    });
-    return { rects, height: Math.max(0, top - gap) };
-}
+export const cardRects = gridRects<ChargeBlockId>;
 
-/** Où déposer le bloc glissé : sa position parmi les blocs de la grille, et sa taille. */
-export type CardDropTarget = { index: number; size: ChargeBlockSize };
-
-/** Écart (en points) à vaincre pour que le bloc glissé change de taille : il ne la change pas pour quelques points. */
-const SIZE_CHANGE_PENALTY = 16;
-
-/**
- * Où déposer le bloc glissé : la place dont le centre est le plus proche du centre du bloc sous le doigt.
- * Posé à côté d'un bloc d'une autre taille (ex. un petit bloc à côté d'un bloc moyen seul sur sa ligne), il prend sa taille
- * si elle lui est permise, pour partager sa ligne : le bloc en place se réduit pour lui laisser la moitié.
- * Seul sur sa ligne, il garde sa taille enregistrée (`ownSize`). `null` si le bloc n'est pas dans la grille.
- */
+/** Où déposer le bloc glissé (voir `gridDropTarget`) : il peut prendre une autre de ses tailles pour rejoindre un voisin. */
 export function cardDropTarget(
     blocks: readonly CardBlock[],
     id: ChargeBlockId,
@@ -81,39 +43,13 @@ export function cardDropTarget(
     heights: Partial<Record<ChargeBlockId, number>>,
     width: number,
     gap: number,
-): CardDropTarget | null {
-    const dragged = blocks.find(block => block.id === id);
-    if (!dragged) return null;
-    const others = blocks.filter(block => block.id !== id);
-    let best: CardDropTarget = { index: blocks.indexOf(dragged), size: dragged.size };
-    let bestDistance = Infinity;
-    for (let index = 0; index <= others.length; index++) {
-        for (const size of CHARGE_BLOCK_SIZES[id]) {
-            const candidate = [...others];
-            candidate.splice(index, 0, { id, size });
-            const rows = cardRows(candidate);
-            // une autre taille, seulement pour rejoindre la ligne d'un voisin
-            if (size !== ownSize && rows.find(row => row.ids.includes(id))!.ids.length < 2) continue;
-            const rect = cardRects(rows, heights, width, gap).rects[id]!;
-            const distance = Math.hypot(rect.x + rect.width / 2 - center.x, rect.y + rect.height / 2 - center.y)
-                + (size === ownSize ? 0 : SIZE_CHANGE_PENALTY);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = { index, size };
-            }
-        }
-    }
-    return best;
+): GridDropTarget | null {
+    return gridDropTarget(blocks, id, ownSize, CHARGE_BLOCK_SIZES[id], center, heights, width, gap, CHARGE_ROW_LIMITS);
 }
 
 /** La carte est exactement un modèle (blocs proposés `shown` seulement : un élément V2G absent de l'historique ne compte pas). */
 export function isSameCard(layout: ChargeCardLayout, other: ChargeCardLayout, shown: readonly ChargeBlockId[]): boolean {
-    const order = (card: ChargeCardLayout) => card.order.filter(id => shown.includes(id) && !card.hidden.includes(id));
-    const a = order(layout);
-    const b = order(other);
-    return layout.gauge === other.gauge
-        && a.length === b.length
-        && a.every((id, index) => id === b[index] && layout.sizes[id] === other.sizes[id]);
+    return layout.gauge === other.gauge && isSameBlocks(layout, other, shown);
 }
 
 /* ------------------------------------ TAILLE ------------------------------------ */

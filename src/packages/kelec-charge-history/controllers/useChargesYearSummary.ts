@@ -3,6 +3,7 @@ import Charge from "../models/Charge";
 import { ALL_YEARS, ChargesSummaryMetric, ChargesSummaryPeriod } from "../models/ChargesYearSummary";
 import { ChargesSummaryMetricRepository } from "../services/chargesSummaryMetricRepository";
 import { buildAllYearsSummary, buildYearSummary, canShowAllYears, getChargeYears } from "../services/chargesYearSummary";
+import { buildSummaryStats, chargesOfPeriod } from "../services/chargesSummaryStats";
 
 /**
  * Bilan de l'historique : période (une année, ou « depuis le début ») et donnée affichées, et le bilan correspondant.
@@ -10,8 +11,13 @@ import { buildAllYearsSummary, buildYearSummary, canShowAllYears, getChargeYears
  * Par défaut, l'année la plus récente. Si les filtres retirent la période choisie (son année, ou la deuxième année
  * qui rendait « depuis le début » possible), on revient à l'année la plus récente.
  * La donnée choisie est enregistrée (commune à toutes les voitures) et reprise à la prochaine ouverture.
+ * `stats` : les chiffres des blocs du bilan pour la période (coût avec `costOf`, AC / DC selon `dcThresholdKw`).
  */
-export function useChargesYearSummary(charges: Charge[]) {
+export function useChargesYearSummary(
+    charges: Charge[],
+    costOf: ((charge: Charge) => number | null) | null = null,
+    dcThresholdKw: number = Charge.DC_THRESHOLD_KW,
+) {
     const [chosenPeriod, setChosenPeriod] = useState<ChargesSummaryPeriod | null>(null);
     const [metric, setMetricState] = useState<ChargesSummaryMetric>('count');
     // l'utilisateur a choisi avant la fin de la lecture : la valeur enregistrée ne l'écrase pas
@@ -49,5 +55,10 @@ export function useChargesYearSummary(charges: Charge[]) {
         [charges, period],
     );
 
-    return { periods, period, setPeriod: setChosenPeriod, metric, setMetric, summary };
+    const stats = useMemo(
+        () => buildSummaryStats(chargesOfPeriod(charges, period), costOf, dcThresholdKw),
+        [charges, period, costOf, dcThresholdKw],
+    );
+
+    return { periods, period, setPeriod: setChosenPeriod, metric, setMetric, summary, stats };
 }

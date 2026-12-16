@@ -4,8 +4,22 @@
  * `hidden` ceux que l'utilisateur a retirés. Par défaut, l'écran est celui d'avant la personnalisation.
  */
 
-/** Éléments du bilan, sous son en-tête (donnée tracée et année). */
-export type SummaryItemId = 'chart' | 'count' | 'time' | 'energy';
+/**
+ * Blocs du bilan, sous son en-tête (donnée tracée et année) : le graphique, les totaux, et des chiffres de la période
+ * (coût et prix moyen du kWh s'il y a des tarifs ou des prix saisis, répartition AC / DC, moyennes par charge).
+ */
+export type SummaryItemId =
+    | 'chart'
+    | 'count'
+    | 'time'
+    | 'energy'
+    | 'cost'
+    | 'kwhPrice'
+    | 'acDc'
+    | 'averageEnergy'
+    | 'averageTime'
+    | 'averagePower'
+    | 'averageLevelDelta';
 
 /** Totaux de l'en-tête d'un mois. */
 export type MonthStatId = 'energy' | 'time' | 'cost';
@@ -32,7 +46,9 @@ export type ChargeBlockId =
  * Taille d'un bloc : petit (icône au-dessus de la valeur ; les petits blocs qui se suivent forment une ligne de stats),
  * moyen (icône à côté de la valeur ; deux par ligne), grand (grosse valeur, toute la largeur).
  */
-export type ChargeBlockSize = 'small' | 'medium' | 'large';
+export type BlockSize = 'small' | 'medium' | 'large';
+
+export type ChargeBlockSize = BlockSize;
 
 export type ChargeGaugeStyle = 'ring' | 'bar';
 
@@ -46,7 +62,7 @@ export type ChargesHistoryLayout = {
     showSummary: boolean;
     /** Charges regroupées dans une carte par mois (en-tête, vue du mois) ; sinon, toutes à la suite. */
     groupByMonth: boolean;
-    summary: ItemsLayout<SummaryItemId>;
+    summary: SummaryCardLayout;
     monthHeader: ItemsLayout<MonthStatId> & {
         /** Nombre de charges sous le nom du mois. */
         showCount: boolean;
@@ -60,13 +76,69 @@ export type ChargesHistoryLayout = {
     charge: ChargeCardLayout;
 };
 
+/** Bilan : blocs (ordre, masqués) et taille de chacun. */
+export type SummaryCardLayout = ItemsLayout<SummaryItemId> & {
+    sizes: Record<SummaryItemId, BlockSize>;
+};
+
 /** Carte d'une charge : blocs (ordre, masqués), taille de chacun, style de la jauge. */
 export type ChargeCardLayout = ItemsLayout<ChargeBlockId> & {
     sizes: Record<ChargeBlockId, ChargeBlockSize>;
     gauge: ChargeGaugeStyle;
 };
 
-export const SUMMARY_ITEMS: readonly SummaryItemId[] = ['chart', 'count', 'time', 'energy'];
+export const SUMMARY_ITEMS: readonly SummaryItemId[] = [
+    'chart', 'count', 'time', 'energy', 'cost', 'kwhPrice', 'acDc', 'averageEnergy', 'averageTime', 'averagePower', 'averageLevelDelta',
+];
+/** Blocs du bilan ajoutés après sa personnalisation : masqués tant que l'utilisateur ne les ajoute pas. */
+export const SUMMARY_NEW_ITEMS: readonly SummaryItemId[] = [
+    'cost', 'kwhPrice', 'acDc', 'averageEnergy', 'averageTime', 'averagePower', 'averageLevelDelta',
+];
+/** Blocs du bilan proposés seulement s'il y a des tarifs ou des prix saisis. */
+export const SUMMARY_COST_ITEMS: readonly SummaryItemId[] = ['cost', 'kwhPrice'];
+
+/**
+ * Tailles de chaque bloc du bilan (la première est celle par défaut) : un chiffre en grand est une ligne (icône, libellé,
+ * valeur à droite), en moyen une tuile (deux par ligne), en petit une tuile compacte (trois par ligne).
+ * Le graphique : grand (hauteur d'origine) ou moyen (plus bas).
+ */
+export const SUMMARY_BLOCK_SIZES: Record<SummaryItemId, readonly BlockSize[]> = {
+    chart: ['large', 'medium'],
+    count: ['large', 'medium', 'small'],
+    time: ['large', 'medium', 'small'],
+    energy: ['large', 'medium', 'small'],
+    cost: ['large', 'medium', 'small'],
+    kwhPrice: ['large', 'medium', 'small'],
+    acDc: ['large', 'medium', 'small'],
+    averageEnergy: ['large', 'medium', 'small'],
+    averageTime: ['large', 'medium', 'small'],
+    averagePower: ['large', 'medium', 'small'],
+    averageLevelDelta: ['large', 'medium', 'small'],
+};
+
+/** Par défaut, tout en grand : le bilan d'avant la personnalisation. */
+const summarySizes = (sizes: Partial<Record<SummaryItemId, BlockSize>> = {}): Record<SummaryItemId, BlockSize> => ({
+    ...Object.fromEntries(SUMMARY_ITEMS.map(id => [id, 'large'])) as Record<SummaryItemId, BlockSize>,
+    ...sizes,
+});
+
+export type SummaryCardPresetId = 'detailed' | 'compact' | 'chart';
+
+const summaryPreset = (visible: SummaryItemId[], sizes: Partial<Record<SummaryItemId, BlockSize>> = {}): SummaryCardLayout => ({
+    order: [...visible, ...SUMMARY_ITEMS.filter(id => !visible.includes(id))],
+    hidden: SUMMARY_ITEMS.filter(id => !visible.includes(id)),
+    sizes: summarySizes(sizes),
+});
+
+/** Modèles de départ du bilan. « Détaillé » est le bilan par défaut. */
+export const SUMMARY_CARD_PRESETS: Record<SummaryCardPresetId, () => SummaryCardLayout> = {
+    detailed: () => summaryPreset(['chart', 'count', 'time', 'energy']),
+    // les trois totaux en tuiles sur une ligne, puis un graphique plus bas
+    compact: () => summaryPreset(['count', 'time', 'energy', 'chart'], { count: 'small', time: 'small', energy: 'small', chart: 'medium' }),
+    chart: () => summaryPreset(['chart']),
+};
+
+export const SUMMARY_CARD_PRESET_IDS: readonly SummaryCardPresetId[] = ['detailed', 'compact', 'chart'];
 export const MONTH_STATS: readonly MonthStatId[] = ['energy', 'time', 'cost'];
 export const CHARGE_BLOCKS: readonly ChargeBlockId[] = [
     'gauge', 'period', 'levels', 'length', 'energy', 'levelDelta', 'power', 'v2gCharged', 'v2gDischarged', 'v2gBalance', 'cost', 'mileage',
@@ -139,7 +211,7 @@ export const CHARGE_CARD_PRESET_IDS: readonly ChargeCardPresetId[] = ['detailed'
 export const defaultChargesHistoryLayout = (): ChargesHistoryLayout => ({
     showSummary: true,
     groupByMonth: true,
-    summary: { order: [...SUMMARY_ITEMS], hidden: [] },
+    summary: SUMMARY_CARD_PRESETS.detailed(),
     monthHeader: { order: [...MONTH_STATS], hidden: [], showCount: true },
     monthContent: { showDays: true, showToggle: true },
     charge: CHARGE_CARD_PRESETS.detailed(),

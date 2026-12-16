@@ -36,7 +36,10 @@ kelec-charge-history/
 │   ├── chargesSummaryMetricRepository.ts Donnée tracée par le graphique du bilan (chargesSummaryMetric, commune à toutes les voitures)
 │   ├── itemsLayout.ts         Liste d'éléments personnalisable : lecture du stockage, éléments affichés, déplacer, masquer (pur)
 │   ├── chargesHistoryLayout.ts  Personnalisation lue du stockage (valeurs par défaut, tailles permises) (pur)
-│   ├── chargeCardGrid.ts      Carte d'une charge : blocs affichés, lignes, positions et place de dépôt dans l'éditeur (pur)
+│   ├── blockGrid.ts           Carte en blocs (carte d'une charge, bilan) : lignes, positions, place de dépôt d'un bloc glissé (pur)
+│   ├── chargeCardGrid.ts      Carte d'une charge : blocs affichés, lignes (sur blockGrid), tailles du menu, modèles (pur)
+│   ├── summaryCard.ts         Bilan : blocs proposés et affichés, lignes (3 petites tuiles, 2 moyennes), groupes de lignes (pur)
+│   ├── chargesSummaryStats.ts Chiffres des blocs du bilan pour une période : coût, prix du kWh, AC / DC, moyennes (pur)
 │   ├── chargesHistoryLayoutRepository.ts Personnalisation de l'historique (chargesHistoryLayout, commune à toutes les voitures)
 │   ├── chargeEditDraft.ts     Brouillon du mode édition → correction (seuls les champs ≠ voiture), validation, miles (pur)
 │   ├── chargeEditsRepository.ts   Corrections (<vin>/chargeEdits)
@@ -71,7 +74,9 @@ kelec-charge-history/
 │   ├── ChargesOptionsSheet.tsx  Feuille « … » : tri, personnalisation, tarifs, import (si proposé) et export
 │   ├── layout/ChargesHistoryLayoutView.tsx  Personnalisation (CHARGES_HISTORY_LAYOUT_ROUTE) : cartes affichées, puis par carte
 │   │                            un aperçu en direct (vraie carte, inerte) et ses éléments (ReorderableList de kelec-model)
-│   ├── layout/ChargeCardEditor.tsx  Éditeur de la carte d'une charge : modèles, blocs à glisser, réglages d'un bloc, blocs masqués
+│   ├── layout/BlockGridEditor.tsx   Éditeur d'une carte en blocs : modèles, blocs à glisser, bouton et menu des tailles, réglages, blocs masqués
+│   ├── layout/ChargeCardEditor.tsx  Carte d'une charge dans BlockGridEditor (anneau à gauche, style de la jauge)
+│   ├── layout/SummaryCardEditor.tsx Bilan dans BlockGridEditor (sous son en-tête, inerte)
 │   ├── card/ChargeCardBlocks.tsx    Blocs de la carte d'une charge (petits, moyens, grands, jauge en barre), communs à la carte et à l'éditeur
 │   ├── SetTariffBanner.tsx      Invitation à définir un tarif (tant qu'il n'y en a pas)
 │   ├── detail/                  Détail d'une charge (CHARGE_DETAIL_ROUTE, param chargeStartDate) :
@@ -92,7 +97,9 @@ kelec-charge-history/
 │   │   └── DetailCard.tsx, DetailIcon.tsx   Carte et icône teintée du détail
 │   ├── ActiveFiltersRow.tsx     Bouton Filtres + pastilles des filtres actifs
 │   ├── summary/                 Bilan annuel, en haut de la liste :
-│   │   ├── ChargesYearSummaryCard.tsx  Donnée tracée (titre) et année (liste), graphique, totaux de l'année
+│   │   ├── ChargesYearSummaryCard.tsx  En-tête (donnée tracée et année, `SummaryHeader`), puis les blocs du bilan
+│   │   ├── SummaryBlocks.tsx        Blocs du bilan à leur taille : graphique (grand ou plus bas), chiffres (ligne, tuile, petite tuile)
+│   │   ├── SummaryTotalRow.tsx      Ligne d'un chiffre en grand : icône, libellé (et détail), valeur
 │   │   ├── ChargesYearChart.tsx     Une barre par mois (dégradé `chargeAdded` → `chargeAddedEnd` ; gris : mois sans charge)
 │   │   └── SummaryChoiceSheet.tsx   Feuille de choix (donnée, année)
 │   ├── month/                   Un mois, dans une carte :
@@ -234,7 +241,16 @@ Bouton de l'en-tête, collé à « … » (`customizeHistoryHeaderButton`), ou f
 Même icône que la disposition du détail (`LAYOUT_ICON`, `view-dashboard-edit-outline` : un tableau de bord et un crayon ; pas `tune`, des curseurs qui évoquent les réglages ou les filtres). Par défaut, l'historique est celui d'avant la personnalisation.
 
 - **Premier niveau** : bilan affiché ou non ; charges regroupées par mois, ou toutes à la suite (une carte par charge, sans en-tête ni séparation).
-- **Bilan** : graphique, nombre total, temps total, énergie totale (afficher, réordonner). Sans graphique, le titre est celui du bilan.
+- **Bilan** : un éditeur en blocs (`SummaryCardEditor`, même mécanique que la carte d'une charge : `BlockGridEditor`), sur le bilan
+  de l'année la plus récente, sous son en-tête (inerte). Sans graphique, le titre est celui du bilan.
+  - **Blocs** : graphique, nombre total, temps total, énergie totale, et (masqués par défaut, `SUMMARY_NEW_ITEMS`) coût total
+    (avec « dont N sans prix »), prix moyen du kWh (coût ÷ énergie des charges qui ont un prix, avec le moins cher et le plus cher),
+    répartition AC / DC (part des charges, barre), énergie, durée, puissance (énergie totale ÷ durée totale) et % gagné moyens par charge.
+    Chiffres de la période choisie (`chargesSummaryStats`), sans les sessions V2G. Coût et prix du kWh seulement s'il y a des tarifs ou des prix saisis.
+  - **Tailles** : un chiffre en grand est une ligne (les grandes lignes qui se suivent sont séparées par un trait, comme les totaux d'origine),
+    en moyen une tuile (deux par ligne), en petit une tuile compacte (trois par ligne) ; le graphique en grand ou plus bas (moyen).
+  - **Modèles** : Détaillé (par défaut, le bilan d'origine), Compact (les trois totaux en petites tuiles, graphique moyen), Graphique.
+  - Un bilan personnalisé avant ces blocs les a masqués à la lecture (`normalizeItems`, `hiddenByDefault`) : il ne change pas.
 - **Mois** : nombre de charges ; énergie, durée, coût (afficher, réordonner). Vue du mois : calendrier, liste (préférence `chargesMonthView`) ou aucune ;
   sélecteur calendrier / liste affiché ou non (sans lui, la vue choisie sur la page s'applique).
 - **Carte d'une charge** : un éditeur, comme les widgets iOS, sur la dernière charge. Des blocs (jauge, période, niveaux, stats, coût, kilométrage) :
@@ -257,7 +273,7 @@ Même icône que la disposition du détail (`LAYOUT_ICON`, `view-dashboard-edit-
   - **Modèles** : Détaillé (par défaut), Compact, Minimal, Barre. Le modèle est sélectionné tant que la carte lui est identique (`isSameCard`).
   - Les blocs V2G ne sont proposés que si l'historique a une session V2G, le coût que s'il y a des tarifs ou des prix saisis ;
     dans l'éditeur, une valeur que la dernière charge n'a pas est remplacée par un tiret.
-- **Réordonner** (bilan, mois) : poignée ≡ à glisser (`ReorderableList`, la page ne défile pas pendant le glissement, marges « always » comme le détail) ; au lecteur d'écran, « monter » / « descendre ».
+- **Réordonner** (mois) : poignée ≡ à glisser (`ReorderableList`, la page ne défile pas pendant le glissement, marges « always » comme le détail) ; au lecteur d'écran, « monter » / « descendre ».
 - Chaque changement est enregistré aussitôt et appliqué aux écrans montés (`useChargesHistoryLayout`). « Disposition par défaut » par carte,
   seulement si elle a été changée. À la lecture, les valeurs invalides reprennent leur valeur par défaut et les éléments ajoutés depuis à l'app
   reviennent après leur voisin par défaut (`normalizeItems`).

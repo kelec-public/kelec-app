@@ -1,25 +1,38 @@
 import {
-    CHARGE_BLOCKS, CHARGE_CARD_PRESETS, SUMMARY_ITEMS, defaultChargesHistoryLayout,
+    CHARGE_BLOCKS, CHARGE_CARD_PRESETS, SUMMARY_CARD_PRESETS, SUMMARY_ITEMS, SUMMARY_NEW_ITEMS, defaultChargesHistoryLayout,
 } from "../../../src/packages/kelec-charge-history/models/ChargesHistoryLayout";
 import { normalizeChargesHistoryLayout } from "../../../src/packages/kelec-charge-history/services/chargesHistoryLayout";
 import {
     applyResize, cardBlocks, cardDropTarget, cardRects, cardRows, currentStep, isSameCard, resizeSteps, showsRing,
 } from "../../../src/packages/kelec-charge-history/services/chargeCardGrid";
+import { gridRows } from "../../../src/packages/kelec-charge-history/services/blockGrid";
+import { SUMMARY_ROW_LIMITS, summaryBlocks, summaryGroups, summaryShownItems } from "../../../src/packages/kelec-charge-history/services/summaryCard";
 import { isDefaultItems, moveItem, normalizeItems, setItemVisible, visibleItems } from "../../../src/packages/kelec-charge-history/services/itemsLayout";
 
 describe('normalizeItems', () => {
+    const ITEMS = ['chart', 'count', 'time', 'energy'] as const;
+
     test('nothing stored: default order, nothing hidden', () => {
-        expect(normalizeItems(null, SUMMARY_ITEMS)).toEqual({ order: [...SUMMARY_ITEMS], hidden: [] });
+        expect(normalizeItems(null, ITEMS)).toEqual({ order: [...ITEMS], hidden: [] });
     });
 
     test('unknown ids and duplicates are dropped, missing ids go back after their default neighbour', () => {
         const stored = { order: ['energy', 'chart', 'unknown', 'energy'], hidden: ['count', 'nope', 'count'] };
         // count (après chart par défaut) et time (après count) reviennent après chart
-        expect(normalizeItems(stored, SUMMARY_ITEMS)).toEqual({ order: ['energy', 'chart', 'count', 'time'], hidden: ['count'] });
+        expect(normalizeItems(stored, ITEMS)).toEqual({ order: ['energy', 'chart', 'count', 'time'], hidden: ['count'] });
     });
 
     test('a missing first item goes back at the top', () => {
-        expect(normalizeItems({ order: ['time', 'energy', 'count'] }, SUMMARY_ITEMS).order).toEqual(['chart', 'time', 'energy', 'count']);
+        expect(normalizeItems({ order: ['time', 'energy', 'count'] }, ITEMS).order).toEqual(['chart', 'time', 'energy', 'count']);
+    });
+
+    test('items added since are hidden if they are hidden by default (a customized card does not change)', () => {
+        expect(normalizeItems({ order: ['energy', 'chart'], hidden: [] }, ITEMS, ['time'])).toEqual({
+            order: ['energy', 'chart', 'count', 'time'],
+            hidden: ['time'],
+        });
+        // déjà rangé (l'utilisateur l'a ajouté) : il reste affiché
+        expect(normalizeItems({ order: ['time', 'chart'], hidden: [] }, ITEMS, ['time']).hidden).toEqual([]);
     });
 });
 
@@ -72,6 +85,41 @@ describe('normalizeChargesHistoryLayout', () => {
         expect(card.sizes.period).toBe('large');
         expect(card.sizes.cost).toBe('medium');
         expect(card.gauge).toBe('ring');
+    });
+});
+
+describe('summary card', () => {
+    test('a summary customized before the new blocks keeps its blocks; sizes are checked', () => {
+        const summary = normalizeChargesHistoryLayout({
+            summary: { order: ['energy', 'chart', 'count', 'time'], hidden: ['count'], sizes: { energy: 'small', chart: 'small', time: 'huge' } },
+        }).summary;
+        expect(visibleItems(summary)).toEqual(['energy', 'chart', 'time']);
+        expect(summary.hidden).toEqual(['count', ...SUMMARY_NEW_ITEMS]);
+        expect(summary.sizes.energy).toBe('small');
+        // le graphique n'a pas de petite taille ; une taille inconnue reprend celle par défaut
+        expect(summary.sizes.chart).toBe('large');
+        expect(summary.sizes.time).toBe('large');
+    });
+
+    test('blocks offered: no cost without tariffs nor manual prices', () => {
+        expect(summaryShownItems(false)).not.toContain('cost');
+        expect(summaryShownItems(false)).not.toContain('kwhPrice');
+        expect(summaryShownItems(true)).toEqual([...SUMMARY_ITEMS]);
+    });
+
+    test('lines: large figures that follow are grouped, three small tiles and two medium ones per line', () => {
+        const compact = summaryBlocks(SUMMARY_CARD_PRESETS.compact(), SUMMARY_ITEMS);
+        expect(summaryGroups(compact, SUMMARY_ROW_LIMITS)).toEqual([
+            { kind: 'row', row: { size: 'small', ids: ['count', 'time', 'energy'] } },
+            { kind: 'row', row: { size: 'medium', ids: ['chart'] } },
+        ]);
+        const detailed = summaryBlocks(SUMMARY_CARD_PRESETS.detailed(), SUMMARY_ITEMS);
+        expect(summaryGroups(detailed, SUMMARY_ROW_LIMITS)).toEqual([
+            { kind: 'row', row: { size: 'large', ids: ['chart'] } },
+            { kind: 'lines', ids: ['count', 'time', 'energy'] },
+        ]);
+        const tiles = ['count', 'time', 'energy', 'cost'].map(id => ({ id, size: 'small' as const }));
+        expect(gridRows(tiles, SUMMARY_ROW_LIMITS).map(row => row.ids)).toEqual([['count', 'time', 'energy'], ['cost']]);
     });
 });
 

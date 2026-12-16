@@ -2,9 +2,9 @@ import { ItemsLayout } from "../models/ChargesHistoryLayout";
 
 /**
  * Liste d'éléments lue du stockage, rendue valide : identifiants inconnus et doublons retirés,
- * éléments absents (ajoutés depuis à l'app) remis à leur place par défaut.
+ * éléments absents (ajoutés depuis à l'app) remis à leur place par défaut, masqués s'ils le sont par défaut (`hiddenByDefault`).
  */
-export function normalizeItems<T extends string>(stored: unknown, all: readonly T[]): ItemsLayout<T> {
+export function normalizeItems<T extends string>(stored: unknown, all: readonly T[], hiddenByDefault: readonly T[] = []): ItemsLayout<T> {
     const isKnown = (value: unknown): value is T => typeof value === 'string' && (all as readonly string[]).includes(value);
     const unique = (values: unknown): T[] => {
         const known = (Array.isArray(values) ? values : []).filter(isKnown);
@@ -12,13 +12,15 @@ export function normalizeItems<T extends string>(stored: unknown, all: readonly 
     };
     const { order, hidden } = (typeof stored === 'object' && stored !== null ? stored : {}) as { order?: unknown; hidden?: unknown };
     const next = unique(order);
+    const nextHidden = unique(hidden);
     all.forEach((id, defaultIndex) => {
         if (next.includes(id)) return;
+        if (hiddenByDefault.includes(id) && !nextHidden.includes(id)) nextHidden.push(id);
         // juste après l'élément qui le précède par défaut (ou en tête)
         const previous = all.slice(0, defaultIndex).reverse().find(other => next.includes(other));
         next.splice(previous === undefined ? 0 : next.indexOf(previous) + 1, 0, id);
     });
-    return { order: next, hidden: unique(hidden) };
+    return { order: next, hidden: nextHidden };
 }
 
 /** Éléments affichés, dans l'ordre : ni masqués, ni absents (`available`, par défaut tous). */

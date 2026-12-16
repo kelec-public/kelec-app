@@ -28,7 +28,7 @@ import { ALL_YEARS } from "../models/ChargesYearSummary";
 import Charge from "../models/Charge";
 import ChargesLayoutContext from "../controllers/ChargesLayoutContext";
 import { useChargesHistoryLayout } from "../controllers/useChargesHistoryLayout";
-import { visibleItems } from "../services/itemsLayout";
+import { summaryBlocks, summaryShownItems } from "../services/summaryCard";
 import ChargeMonthCharges from "./month/ChargeMonthCharges";
 
 type Props = {
@@ -62,7 +62,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge,
     const costs = useChargeCosts(tariffSettings, costOverrides, profileAssignments);
 
     const controller = useChargesHistoryController(history, costs, dcThresholdKw);
-    const yearSummary = useChargesYearSummary(controller.selectedCharges);
+    const yearSummary = useChargesYearSummary(controller.selectedCharges, costs?.costOf ?? null, dcThresholdKw);
     const { months } = controller;
     // personnalisation (bilan, regroupement par mois, contenu des cartes), mise à jour au retour de sa page
     const { layout } = useChargesHistoryLayout();
@@ -148,7 +148,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge,
                             <>
                                 {layout.showSummary && controller.selectedCharges.length > 0 && <ChargesYearSummaryCard
                                         summary={yearSummary}
-                                        items={visibleItems(layout.summary)}
+                                        blocks={summaryBlocks(layout.summary, summaryShownItems(costs !== null))}
                                         onPressMonth={monthNumber => {
                                             if (yearSummary.period !== ALL_YEARS) controller.focusMonth(monthKeyOf(monthNumber, yearSummary.period));
                                         }}

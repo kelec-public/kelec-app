@@ -5,6 +5,7 @@ import Account, { CarMaker } from "../../../src/lib/clients/accounts/account";
 import { render, waitFor, screen, userEvent, fireEvent, within } from "@testing-library/react-native";
 import UserAccount from "../../../src/lib/clients/accounts/userAccount";
 import { Alert } from "react-native";
+import { formatPrice } from "../../../src/packages/kelec-charge-cost";
 
 jest.useFakeTimers();
 
@@ -68,10 +69,9 @@ const closeLayoutPage = async (user: ReturnType<typeof userEvent.setup>) => {
     await waitFor(() => expect(screen.queryByTestId('chargesHistoryLayoutView')).toBeNull());
 };
 
-const storedLayout = async () => JSON.parse(await AsyncStorage.getItem('chargesHistoryLayout') ?? 'null');
+const visibleOf = (items: { order: string[]; hidden: string[] }) => items.order.filter(id => !items.hidden.includes(id));
 
-const moveUp = (handleTestID: string) =>
-    fireEvent(screen.getByTestId(handleTestID), 'accessibilityAction', { nativeEvent: { actionName: 'moveUp' } });
+const storedLayout = async () => JSON.parse(await AsyncStorage.getItem('chargesHistoryLayout') ?? 'null');
 
 /** testID des stats de la première carte de charge, dans l'ordre affiché. */
 const firstCardStats = () => within(screen.getAllByTestId('chargeStats')[0])
@@ -123,28 +123,71 @@ test('history layout: hiding the summary and the month grouping', async () => {
     expect(screen.getAllByTestId('ChargeCard')).toHaveLength(3);
 });
 
-test('history layout: summary items can be hidden and reordered', async () => {
+test('history layout: summary editor, blocks hidden, moved, added, resized, and presets', async () => {
     const user = await openHistory();
     await openLayoutPage(user);
+    expect(screen.getByTestId('summaryCardPresetdetailed').props.accessibilityState.selected).toBe(true);
 
-    fireEvent(screen.getByTestId('layoutSummarySwitchchart'), 'valueChange', false);
-    fireEvent(screen.getByTestId('layoutSummarySwitchtime'), 'valueChange', false);
-    // l'énergie passe au-dessus du nombre de charges
-    moveUp('layoutSummaryHandleenergy');
-    await waitFor(async () => expect((await storedLayout())?.summary).toEqual({ order: ['chart', 'count', 'energy', 'time'], hidden: ['chart', 'time'] }));
-    moveUp('layoutSummaryHandleenergy');
-    await waitFor(async () => expect((await storedLayout())?.summary.order).toEqual(['chart', 'energy', 'count', 'time']));
-    expect(screen.getByTestId('layoutSummaryReset')).toBeDefined();
+    // « – » : le graphique et la durée sont masqués
+    await user.press(screen.getByTestId('hideSummaryBlockCardchart'));
+    await user.press(screen.getByTestId('hideSummaryBlockCardtime'));
+    // réglages d'un bloc : l'énergie une place plus haut (avant le nombre de charges)
+    await user.press(screen.getByTestId('pressSummaryBlockCardenergy'));
+    await user.press(await screen.findByTestId('summaryBlockMoveUp'));
+    await waitFor(async () => expect(visibleOf((await storedLayout())?.summary)).toEqual(['energy', 'count']));
+    await user.press(screen.getByTestId('summaryBlockSheetCloseButton'));
+
+    // « Ajouter un bloc » : la répartition AC / DC ; pas de coût sans tarif ni prix saisi
+    await user.press(screen.getByTestId('addSummaryBlockButton'));
+    expect(screen.queryByTestId('showSummaryBlockcost')).toBeNull();
+    await user.press(await screen.findByTestId('showSummaryBlockacDc'));
+    await waitFor(() => expect(screen.getByTestId('summaryBlockCardacDc')).toBeDefined());
+    await user.press(screen.getByTestId('addSummaryBlockSheetCloseButton'));
+
+    // bouton de taille : le nombre de charges en petite tuile ; le graphique n'a pas de petite taille
+    await user.press(screen.getByTestId('sizeSummaryBlockCardcount'));
+    await user.press(screen.getByTestId('summaryBlockSizeMenusmall'));
+    await waitFor(async () => expect((await storedLayout())?.summary.sizes.count).toBe('small'));
+    expect(screen.getByTestId('summaryCardPresetdetailed').props.accessibilityState.selected).toBe(false);
 
     await closeLayoutPage(user);
     // sans graphique : titre du bilan, sans choix de la donnée tracée
     expect(screen.getByTestId('summaryTitle')).toBeDefined();
     expect(screen.queryByTestId('summaryMetricButton')).toBeNull();
     expect(screen.queryByTestId('yearChartBar11')).toBeNull();
-    expect(screen.queryByTestId('summaryTotalTime')).toBeNull();
     const summary = screen.getByTestId('yearSummary');
-    const totals = within(summary).queryAllByTestId(/^summaryTotal/).map(total => total.props.testID);
-    expect(totals).toEqual(['summaryTotalEnergy', 'summaryTotalCount']);
+    const totals = within(summary).queryAllByTestId(/^summary(Total|AcDc$)/).map(total => total.props.testID);
+    expect(totals).toEqual(['summaryTotalEnergy', 'summaryTotalCount', 'summaryAcDc']);
+    expect(within(summary).getByTestId('summaryAcDcBar')).toBeDefined();
+
+    // modèle « Compact » : les trois totaux en tuiles, puis le graphique
+    await openLayoutPage(user);
+    await user.press(screen.getByTestId('summaryCardPresetcompact'));
+    await waitFor(() => expect(screen.getByTestId('summaryCardPresetcompact').props.accessibilityState.selected).toBe(true));
+    await closeLayoutPage(user);
+    expect(screen.getByTestId('summaryMetricButton')).toBeDefined();
+    expect(within(screen.getByTestId('yearSummary')).queryAllByTestId(/^summaryTotal/).map(total => total.props.testID))
+        .toEqual(['summaryTotalCount', 'summaryTotalTime', 'summaryTotalEnergy']);
+});
+
+test('history layout: with a tariff, the total cost and the average price of the kWh can be added', async () => {
+    await AsyncStorage.setItem('electricityTariffs', JSON.stringify({
+        currency: 'EUR',
+        tariffs: [{ id: 'flat', validFrom: null, kind: 'flat', pricePerKwh: 0.2 }],
+    }));
+    const user = await openHistory();
+    await openLayoutPage(user);
+    await user.press(screen.getByTestId('addSummaryBlockButton'));
+    await user.press(await screen.findByTestId('showSummaryBlockcost'));
+    await user.press(await screen.findByTestId('showSummaryBlockkwhPrice'));
+    await waitFor(async () => expect(visibleOf((await storedLayout())?.summary)).toEqual(['chart', 'count', 'time', 'energy', 'cost', 'kwhPrice']));
+    await user.press(screen.getByTestId('addSummaryBlockSheetCloseButton'));
+    await closeLayoutPage(user);
+
+    const summary = screen.getByTestId('yearSummary');
+    // au tarif unique, chaque kWh coûte 0,20 €
+    expect(within(summary).getByTestId('summaryKwhPrice').props.children[0]).toBe(formatPrice(0.2, 'EUR'));
+    expect(within(summary).getByTestId('summaryTotalCost')).toBeDefined();
 });
 
 test('history layout: month header and month view', async () => {

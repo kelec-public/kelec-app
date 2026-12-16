@@ -16,8 +16,7 @@ import { textBody } from "../../../kelec-model/view/Titles";
 import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
 import { useTariffSettings } from "../../../kelec-charge-cost";
 import {
-    CHARGE_BLOCKS, CHARGE_V2G_BLOCKS, ChargeBlockId, ItemsLayout, MONTH_STATS, MonthStatId, SUMMARY_ITEMS,
-    SummaryItemId, defaultChargesHistoryLayout,
+    CHARGE_BLOCKS, CHARGE_V2G_BLOCKS, ChargeBlockId, ItemsLayout, MONTH_STATS, MonthStatId, SummaryItemId, defaultChargesHistoryLayout,
 } from "../../models/ChargesHistoryLayout";
 import { useChargesHistoryLayout } from "../../controllers/useChargesHistoryLayout";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
@@ -27,10 +26,11 @@ import { useChargeCosts } from "../../controllers/useChargeCosts";
 import ChargeCostsContext from "../../controllers/ChargeCostsContext";
 import ChargesLayoutContext from "../../controllers/ChargesLayoutContext";
 import { groupChargeMonths, sortByStartDate } from "../../services/chargeMonths";
-import { isDefaultItems, moveItem, setItemVisible, visibleItems } from "../../services/itemsLayout";
+import { isDefaultItems, moveItem, setItemVisible } from "../../services/itemsLayout";
 import { useHistoryColours } from "../historyColours";
 import ChargeCardEditor from "./ChargeCardEditor";
-import ChargesYearSummaryCard from "../summary/ChargesYearSummaryCard";
+import SummaryCardEditor from "./SummaryCardEditor";
+import { summaryShownItems } from "../../services/summaryCard";
 import ChargeMonthSection from "../month/ChargeMonthSection";
 
 type Props = {
@@ -54,11 +54,11 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
     const [isDragging, setIsDragging] = useState(false);
 
     // aperçus : les vraies cartes, avec les charges de la voiture (la plus récente, son mois, le bilan de son année)
-    const { vin, history, costOverrides, profileAssignments } = useChargesHistory();
+    const { vin, history, costOverrides, profileAssignments, dcThresholdKw } = useChargesHistory();
     const [tariffSettings] = useTariffSettings(vin);
     const costs = useChargeCosts(tariffSettings, costOverrides, profileAssignments);
     const charges = useMemo(() => sortByStartDate(history.getCharges(), true), [history]);
-    const yearSummary = useChargesYearSummary(charges);
+    const yearSummary = useChargesYearSummary(charges, costs?.costOf ?? null, dcThresholdKw);
     const latestMonth = useMemo(() => groupChargeMonths(charges, 1)[0], [charges]);
     const hasV2G = useMemo(() => charges.some(charge => charge.isV2G), [charges]);
     // coût proposé s'il y a des tarifs ou des prix saisis
@@ -71,7 +71,7 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
     };
 
     /** Actions d'une liste d'éléments de la personnalisation (`key`), limitée aux éléments proposés (`shown`). */
-    const itemsActions = <K extends 'summary' | 'monthHeader', T extends string>(key: K, shown: readonly T[]) => ({
+    const itemsActions = <K extends 'monthHeader', T extends string>(key: K, shown: readonly T[]) => ({
         onToggle: (id: T, visible: boolean) => update(current => ({
             ...current,
             [key]: setItemVisible(current[key] as unknown as ItemsLayout<T>, id, visible),
@@ -82,18 +82,20 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
         }),
     });
 
-    const resetItems = (key: 'summary' | 'monthHeader') => update(current => ({
-        ...current,
-        [key]: { ...current[key], order: [...defaultChargesHistoryLayout()[key].order], hidden: [] },
-    }));
-
     /* --------------------------------- BILAN --------------------------------- */
 
-    const summaryLabels: Record<SummaryItemId, ReorderableItem<SummaryItemId>> = {
-        chart: { id: 'chart', label: t("summaryChart"), icon: 'bar-chart' },
-        count: { id: 'count', label: t("totalChargesCount"), icon: 'bolt' },
-        time: { id: 'time', label: t("totalChargingTime"), icon: 'schedule' },
-        energy: { id: 'energy', label: t("totalEnergyCharged"), icon: 'battery-full' },
+    const summaryLabelKeys: Record<SummaryItemId, string> = {
+        chart: "summaryChart",
+        count: "totalChargesCount",
+        time: "totalChargingTime",
+        energy: "totalEnergyCharged",
+        cost: "totalCost",
+        kwhPrice: "averageKwhPrice",
+        acDc: "acDcSplit",
+        averageEnergy: "averageChargeEnergy",
+        averageTime: "averageChargeTime",
+        averagePower: "averagePowerLabel",
+        averageLevelDelta: "averageLevelDelta",
     };
 
     /* ------------------------------ EN-TÊTE DU MOIS ------------------------------ */
@@ -174,26 +176,15 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
                     {layout.showSummary && (
                         <Section title={t("chargesSummaryTitle")} testID="layoutSummarySection">
                             {charges.length > 0 && (
-                                <Preview bleed>
-                                    <ChargesYearSummaryCard summary={yearSummary} onPressMonth={() => { }} items={visibleItems(layout.summary)} />
-                                </Preview>
-                            )}
-                            <View style={[styles.card, { backgroundColor: colours.card }]}>
-                                <ReorderableList
-                                    testID="layoutSummary"
-                                    items={listOf(layout.summary, SUMMARY_ITEMS, summaryLabels)}
-                                    hidden={layout.summary.hidden}
-                                    {...itemsActions('summary', SUMMARY_ITEMS)}
-                                    {...reorderProps}
+                                <SummaryCardEditor
+                                    summary={yearSummary}
+                                    layout={layout.summary}
+                                    shown={summaryShownItems(hasCosts)}
+                                    labelOf={id => t(summaryLabelKeys[id])}
+                                    onChange={summary => update(current => ({ ...current, summary }))}
+                                    onDraggingChange={setIsDragging}
                                 />
-                            </View>
-                            <ResetButton
-                                testID="layoutSummaryReset"
-                                visible={!isDefaultItems(layout.summary, SUMMARY_ITEMS)}
-                                label={t("resetDetailLayout")}
-                                onPress={() => resetItems('summary')}
-                                buttonStyle={theme.buttons.neutral}
-                            />
+                            )}
                         </Section>
                     )}
 
