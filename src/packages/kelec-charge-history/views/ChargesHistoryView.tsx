@@ -25,6 +25,10 @@ import { monthKeyOf } from "../services/chargeMonths";
 import { ChargeMonth } from "../models/ChargeMonth";
 import { ALL_YEARS } from "../models/ChargesYearSummary";
 import Charge from "../models/Charge";
+import ChargesLayoutContext from "../controllers/ChargesLayoutContext";
+import { useChargesHistoryLayout } from "../controllers/useChargesHistoryLayout";
+import { visibleItems } from "../services/itemsLayout";
+import ChargeMonthCharges from "./month/ChargeMonthCharges";
 
 type Props = {
     readonly navigation: { goBack: () => void };
@@ -34,9 +38,11 @@ type Props = {
     readonly onOpenTariffs?: () => void;
     /** Ouvre le détail d'une charge (début de la charge) ; absent : pas de détail. */
     readonly onOpenCharge?: (chargeStartDate: string) => void;
+    /** Ouvre la page de personnalisation de l'historique ; absent : pas d'accès. */
+    readonly onCustomize?: () => void;
 }
 
-function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge }: Props): React.JSX.Element {
+function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge, onCustomize }: Props): React.JSX.Element {
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
     const { vin, history, importCharges, costOverrides, profileAssignments, dcThresholdKw, reloadDcThreshold } = useChargesHistory();
@@ -57,6 +63,8 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
     const controller = useChargesHistoryController(history, costs, dcThresholdKw);
     const yearSummary = useChargesYearSummary(controller.selectedCharges);
     const { months } = controller;
+    // personnalisation (bilan, regroupement par mois, contenu des cartes), mise à jour au retour de sa page
+    const { layout } = useChargesHistoryLayout();
 
     const listRef = useRef<FlatList<ChargeMonth>>(null);
     const onScrollToIndexFailed = useScrollToMonth(listRef, months, controller.focusRequest);
@@ -76,6 +84,13 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
         }
         : undefined;
 
+    const openCustomize = onCustomize
+        ? () => {
+            controller.closeOptions();
+            onCustomize();
+        }
+        : undefined;
+
     // Aucun tarif : invitation à en définir un (pas pendant la lecture des tarifs). Les prix saisis à la main restent affichés.
     const shouldSuggestTariff = !!openTariffs && tariffSettings !== null && !hasAnyTariff(tariffSettings.profiles);
 
@@ -89,6 +104,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
             <ChargesFiltersContext.Provider value={controller.filtersController}>
                 <ChargeCostsContext.Provider value={costs}>
                   <OpenChargeContext.Provider value={openCharge}>
+                  <ChargesLayoutContext.Provider value={layout}>
                     <ChargesOptionsSheet
                         visible={controller.isOptionsOpen}
                         onClose={controller.closeOptions}
@@ -97,6 +113,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
                         onExport={controller.exportFilteredCharges}
                         onImport={openImport}
                         onOpenTariffs={openTariffs}
+                        onCustomize={openCustomize}
                     />
                     {/* question sur le nouvel historique, à partir de la 10e ouverture */}
                     <FeedbackPrompt form={CHARGES_HISTORY_FEEDBACK} />
@@ -124,8 +141,9 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
                         contentContainerStyle={styles.listContent}
                         ListHeaderComponent={(
                             <>
-                                {controller.selectedCharges.length > 0 && <ChargesYearSummaryCard
+                                {layout.showSummary && controller.selectedCharges.length > 0 && <ChargesYearSummaryCard
                                         summary={yearSummary}
+                                        items={visibleItems(layout.summary)}
                                         onPressMonth={monthNumber => {
                                             if (yearSummary.period !== ALL_YEARS) controller.focusMonth(monthKeyOf(monthNumber, yearSummary.period));
                                         }}
@@ -133,17 +151,21 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge 
                                 {shouldSuggestTariff && <SetTariffBanner onPress={openTariffs} />}
                             </>
                         )}
-                        renderItem={({ item: month }) => (
-                            <ChargeMonthSection
-                                month={month}
-                                expanded={controller.expandedMonths.has(month.monthYear)}
-                                onToggle={controller.toggleMonth}
-                            />
-                        )}
+                        renderItem={({ item: month }) => layout.groupByMonth
+                            ? (
+                                <ChargeMonthSection
+                                    month={month}
+                                    expanded={controller.expandedMonths.has(month.monthYear)}
+                                    onToggle={controller.toggleMonth}
+                                />
+                            )
+                            // sans regroupement : les charges du mois à la suite des autres, chacune dans sa carte
+                            : <ChargeMonthCharges month={month} />}
                         onEndReached={controller.loadMoreMonths}
                         onEndReachedThreshold={0.5}
                         ListFooterComponent={controller.hasMoreMonths ? <ActivityIndicator size="large" color="#0000ff" /> : undefined}
                     />
+                  </ChargesLayoutContext.Provider>
                   </OpenChargeContext.Provider>
                 </ChargeCostsContext.Provider>
             </ChargesFiltersContext.Provider>

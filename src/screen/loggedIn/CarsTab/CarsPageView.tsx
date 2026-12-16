@@ -8,7 +8,8 @@ import createNativeStackNavigator from '../../../lib/graphics/navigation';
 import { NavigationContainer, NavigationIndependentTree, NavigationProp, ParamListBase, useNavigation, useRoute, useTheme } from "@react-navigation/native";
 import ChargesHistoryView from "../../../packages/kelec-charge-history/views/ChargesHistoryView";
 import { ChargesHistoryProvider } from "../../../packages/kelec-charge-history/controllers/ChargesHistoryProvider";
-import { CHARGE_DETAIL_ROUTE, ChargeDetailRouteParams, CHARGES_HISTORY_ROUTE } from "../../../packages/kelec-charge-history/routes";
+import { CHARGE_DETAIL_ROUTE, ChargeDetailRouteParams, CHARGES_HISTORY_LAYOUT_ROUTE, CHARGES_HISTORY_ROUTE } from "../../../packages/kelec-charge-history/routes";
+import ChargesHistoryLayoutView from "../../../packages/kelec-charge-history/views/layout/ChargesHistoryLayoutView";
 import ChargeDetailView from "../../../packages/kelec-charge-history/views/detail/ChargeDetailView";
 import { HvacProvider } from "../../../packages/kelec-hvac/controllers/HvacProvider";
 import SendCoffeeCard from "./CarView/Elements/SendCoffee";
@@ -33,6 +34,7 @@ export type CarsViewParamList = {
     [CHARGES_IMPORT_ROUTE]: undefined;
     [TFA_ROUTE]: TfaRouteParams;
     [CHARGE_DETAIL_ROUTE]: ChargeDetailRouteParams;
+    [CHARGES_HISTORY_LAYOUT_ROUTE]: undefined;
     [TARIFF_LIST_ROUTE]: TariffListRouteParams;
     [TARIFF_EDITOR_ROUTE]: TariffEditorRouteParams;
     [CHARGE_PROFILE_EDITOR_ROUTE]: ChargeProfileEditorRouteParams;
@@ -118,8 +120,12 @@ function CarsPageView(): React.JSX.Element {
                                         onImport={() => props.navigation.navigate(CHARGES_IMPORT_ROUTE)}
                                         onOpenTariffs={() => props.navigation.navigate(TARIFF_LIST_ROUTE, { vin: carModel.getVin() })}
                                         onOpenCharge={chargeStartDate => props.navigation.navigate(CHARGE_DETAIL_ROUTE, { chargeStartDate })}
+                                        onCustomize={() => props.navigation.navigate(CHARGES_HISTORY_LAYOUT_ROUTE)}
                                       />
                                     )}
+                                  </Stack.Screen>
+                                  <Stack.Screen name={CHARGES_HISTORY_LAYOUT_ROUTE}>
+                                    {props => <ChargesHistoryLayoutView onBack={() => props.navigation.goBack()} />}
                                   </Stack.Screen>
                                   <Stack.Screen name={CHARGE_DETAIL_ROUTE}>
                                     {props => (

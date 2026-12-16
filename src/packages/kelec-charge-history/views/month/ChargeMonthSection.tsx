@@ -9,6 +9,7 @@ import { ChargeMonth } from "../../models/ChargeMonth";
 import { getChargesOfDay, getMonthDays } from "../../services/chargeMonths";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import { useChargesMonthView } from "../../controllers/useChargesMonthView";
+import { useChargesLayout } from "../../controllers/ChargesLayoutContext";
 import { useHistoryColours } from "../historyColours";
 import ChargeCard from "../ChargeCard";
 import ChargeMonthHeader, { MONTH_TOGGLE_DURATION } from "./ChargeMonthHeader";
@@ -21,24 +22,28 @@ type Props = {
     /** État tenu par l'écran : le premier mois est déplié, une barre du bilan ne déplie que son mois. */
     readonly expanded: boolean;
     readonly onToggle: (monthYear: string) => void;
+    /** Aperçu (page de personnalisation) : seulement les premières charges du mois. */
+    readonly maxCharges?: number;
 }
 
 /**
  * Un mois de l'historique, dans une carte : en-tête (replie / déplie), puis vue calendrier ou barres par jour,
  * et la liste des charges. En vue calendrier, toucher un jour ne garde que ses charges ; le retoucher les remet toutes.
+ * La personnalisation peut retirer la vue du mois (seulement les charges) ou le choix calendrier / liste (vue des préférences).
  */
-function ChargeMonthSection({ month, expanded, onToggle }: Props): React.JSX.Element {
+function ChargeMonthSection({ month, expanded, onToggle, maxCharges }: Props): React.JSX.Element {
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
     const { dcThresholdKw } = useChargesHistory();
     const { view, setView } = useChargesMonthView();
+    const { monthContent } = useChargesLayout();
 
     // jour sélectionné dans le calendrier (aucun par défaut)
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
     const days = useMemo(() => getMonthDays(month, new Date(), dcThresholdKw), [month, dcThresholdKw]);
-    const isCalendar = view === 'calendar';
-    const charges = isCalendar && selectedDay !== null ? getChargesOfDay(month, selectedDay) : month.charges;
+    const isCalendar = monthContent.showDays && view === 'calendar';
+    const charges = (isCalendar && selectedDay !== null ? getChargesOfDay(month, selectedDay) : month.charges).slice(0, maxCharges);
 
     const toggleDay = useCallback((day: number) => {
         setSelectedDay(current => current === day ? null : day);
@@ -66,13 +71,15 @@ function ChargeMonthSection({ month, expanded, onToggle }: Props): React.JSX.Ele
             <ChargeMonthHeader month={month} expanded={expanded} onToggle={toggleExpanded} />
             {expanded && (
                 <>
-                    <View style={styles.content}>
-                        <ChargeMonthViewToggle view={view} onChange={changeView} />
-                        {isCalendar
-                            ? <ChargeMonthCalendar month={month} days={days} selectedDay={selectedDay} onPressDay={toggleDay} />
-                            : <ChargeMonthBars days={days} />}
-                        <Text style={[styles.listTitle, { color: colours.text }]}>{languageHandler.getTranslation("chargesList")}</Text>
-                    </View>
+                    {monthContent.showDays && (
+                        <View style={styles.content}>
+                            {monthContent.showToggle && <ChargeMonthViewToggle view={view} onChange={changeView} />}
+                            {isCalendar
+                                ? <ChargeMonthCalendar month={month} days={days} selectedDay={selectedDay} onPressDay={toggleDay} />
+                                : <ChargeMonthBars days={days} />}
+                            <Text testID="chargesListTitle" style={[styles.listTitle, { color: colours.text }]}>{languageHandler.getTranslation("chargesList")}</Text>
+                        </View>
+                    )}
                     {charges.map((charge, index) => (
                         <View key={charge.getStartDate().toISOString()}>
                             <ChargeCard charge={charge} />

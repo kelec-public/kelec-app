@@ -1,6 +1,7 @@
 import {
     ChargeDetailLayout, DEFAULT_DETAIL_LAYOUT, DETAIL_CARD_SIZES, DetailCardId, isDetailCardId,
 } from "../models/ChargeDetailLayout";
+import { moveItem } from "./itemsLayout";
 
 /** Nombre de colonnes de la grille : une petite carte en occupe une, une grande toutes. */
 export const GRID_COLUMNS = 2;
@@ -77,13 +78,7 @@ export function packGrid(ids: readonly DetailCardId[], columns = GRID_COLUMNS): 
  * Les cartes masquées ou absentes de la charge gardent leur place dans l'ordre complet.
  */
 export function moveCard(order: readonly DetailCardId[], visible: readonly DetailCardId[], id: DetailCardId, toIndex: number): DetailCardId[] {
-    const from = visible.indexOf(id);
-    if (from < 0) return [...order];
-    const moved = visible.filter(other => other !== id);
-    moved.splice(Math.max(0, Math.min(toIndex, moved.length)), 0, id);
-    // les places des cartes affichées dans l'ordre complet sont reprises, dans le nouvel ordre
-    let next = 0;
-    return order.map(other => visible.includes(other) ? moved[next++] : other);
+    return moveItem(order, visible, id, toIndex);
 }
 
 export function hideCard(layout: ChargeDetailLayout, id: DetailCardId): ChargeDetailLayout {

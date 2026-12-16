@@ -1,5 +1,5 @@
 import { Alert, LayoutChangeEvent, ScrollView, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
-import { memo, useContext, useState } from "react";
+import { Fragment, memo, useContext, useState } from "react";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import CommunityIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Text from "../../../screen/Common/CustomText";
@@ -17,6 +17,10 @@ import { statsFitOnOneLine } from "../services/statsRow";
 import ChargeLevelRing from "./ChargeLevelRing";
 import BatteryPlusIcon from "./BatteryPlusIcon";
 import { useHistoryColours } from "./historyColours";
+import { useChargesLayout } from "../controllers/ChargesLayoutContext";
+import { ChargeItemId } from "../models/ChargesHistoryLayout";
+import { chargeCardRows } from "../services/chargesHistoryLayout";
+import { visibleItems } from "../services/itemsLayout";
 
 type ChargeCardProps = {
     readonly charge: Charge;
@@ -72,33 +76,31 @@ function useStatsFitOnOneLine(keys: readonly string[]) {
 }
 
 /**
- * Ligne d'infos sous les stats : coût (s'il est connu) et kilométrage au début (s'il est connu).
+ * Ligne d'infos : coût et kilométrage au début, dans l'ordre choisi (`items` : ceux que la charge connaît).
  * Même texte et mêmes séparateurs que les stats ; chaque info est centrée dans sa part de la largeur.
  */
-function ChargeInfoRow({ charge }: { readonly charge: Charge }): React.JSX.Element | null {
+function ChargeInfoRow({ charge, items }: { readonly charge: Charge; readonly items: readonly ChargeItemId[] }): React.JSX.Element {
     const colours = useHistoryColours();
     const { appPreferences, languageHandler } = useContext(MainContext);
     const costs = useContext(ChargeCostsContext);
     const cost = costs?.costOf(charge) ?? null;
     const mileage = charge.getMileageAtStart();
 
-    const showCost = costs !== null && cost !== null;
-    if (!showCost && mileage === undefined) return null;
-
     const textStyle = [styles.statText, { color: colours.text }];
-    return (
-        <View style={styles.infoRow}>
-            {/* coût : prix saisi à la main, ou tarif de la maison */}
-            {showCost && (
+    const renderItem = (id: ChargeItemId) => {
+        if (id === 'cost' && costs && cost !== null) {
+            // coût : prix saisi à la main, ou tarif de la maison
+            return (
                 <View style={[styles.inlineItem, styles.infoItem]}>
                     <Icon name="payments" size={STAT_ICON_SIZE} color={colours.text} />
                     <Text testID={'chargeCostText'} style={textStyle}>{costs.format(cost)}</Text>
                     {/* prix saisi à la main (pour une charge fusionnée : pour une de ses sous-charges) */}
                     {costs.isManual(charge) && <Icon testID={'manualCostIcon'} name="edit" size={STAT_ICON_SIZE} color={colours.text} />}
                 </View>
-            )}
-            {showCost && mileage !== undefined && <StatSeparator hidden={false} />}
-            {mileage !== undefined && (
+            );
+        }
+        if (id === 'mileage' && mileage !== undefined) {
+            return (
                 <View style={[styles.inlineItem, styles.infoItem]}>
                     <Icon name="speed" size={STAT_ICON_SIZE} color={colours.text} />
                     <Text style={textStyle}>{formatNumberWithSpaces(getDistance(mileage, appPreferences))} {appPreferences.distanceUnits}</Text>
@@ -114,15 +116,112 @@ function ChargeInfoRow({ charge }: { readonly charge: Charge }): React.JSX.Eleme
                         </TouchableOpacity>
                     )}
                 </View>
-            )}
+            );
+        }
+        return null;
+    };
+
+    return (
+        <View style={styles.infoRow}>
+            {items.map((id, index) => (
+                <Fragment key={id}>
+                    {index > 0 && <StatSeparator hidden={false} />}
+                    {renderItem(id)}
+                </Fragment>
+            ))}
         </View>
     );
+}
+
+/**
+ * Ligne de stats (icône au-dessus de la valeur), dans l'ordre choisi. Si elles ne tiennent pas sur une ligne (grande police),
+ * elles passent en grille de deux colonnes, sans séparateurs.
+ */
+function ChargeStatsRow({ charge, items }: { readonly charge: Charge; readonly items: readonly ChargeItemId[] }): React.JSX.Element {
+    const colours = useHistoryColours();
+    const statsLayout = useStatsFitOnOneLine(items);
+    const inGrid = !statsLayout.fits;
+    const statProps = (key: string) => ({ inGrid, onMeasure: statsLayout.measure(key), testID: 'chargeStat' + key });
+    const statTextStyle = [styles.statText, { color: colours.text }];
+    const levelDelta = charge.getEndPercentage() - charge.getStartPercentage();
+
+    const renderStat = (id: ChargeItemId) => {
+        switch (id) {
+            case 'length':
+                return (
+                    <Stat {...statProps('length')} icon={<Icon name="schedule" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
+                        <Text testID={'chargeLengthText'} style={statTextStyle}>{charge.getChargeLength()}</Text>
+                    </Stat>
+                );
+            case 'energy':
+                return (
+                    <Stat {...statProps('energy')} icon={<Icon testID={'batteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
+                        <Text testID={'kwhChargedText'} style={statTextStyle}>{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
+                    </Stat>
+                );
+            case 'levelDelta':
+                return (
+                    <Stat {...statProps('levelDelta')} icon={<BatteryPlusIcon color={colours.secondaryText} />}>
+                        <Text testID={'batteryPercentageCharged'} style={statTextStyle}>{levelDelta >= 0 ? '+' : ''}{levelDelta}%</Text>
+                    </Stat>
+                );
+            case 'power':
+                // icône plutôt qu'un « ø » écrit : elle ne grossit pas avec la police (le texte débordait de la place de l'icône)
+                return (
+                    <Stat {...statProps('power')} icon={<CommunityIcon name="diameter-variant" size={STAT_ICON_SIZE + 2} color={colours.secondaryText} />}>
+                        <Text testID={'averagePowerText'} style={statTextStyle}>{charge.getAverageChargeSpeed().toFixed(2)} kW</Text>
+                    </Stat>
+                );
+            case 'v2gCharged':
+                return (
+                    <Stat {...statProps('v2gCharged')} icon={<Icon testID={'V2GbatteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
+                        <Text testID={'V2GTotalkWhChargedText'} style={statTextStyle}>+{charge.getV2GEnergyCharged().toFixed(2)} kWh</Text>
+                    </Stat>
+                );
+            case 'v2gDischarged':
+                return (
+                    <Stat {...statProps('v2gDischarged')} icon={<Icon testID={'v2gChargedIcon'} name="house" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
+                        <Text testID={'V2GDischargedkWhText'} style={statTextStyle}>-{charge.getV2GEnergyDischarged().toFixed(2)} kWh</Text>
+                    </Stat>
+                );
+            case 'v2gBalance':
+                return (
+                    <Stat {...statProps('v2gBalance')} icon={<Icon name="electric-car" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
+                        <Text testID={'V2GEnergyRecoveredText'} style={statTextStyle}>{charge.getV2GEnergyCharged() >= 0 ? '+' : ''}{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
+                    </Stat>
+                );
+            default:
+                return null;
+        }
+    };
+
+    return (
+        <View testID="chargeStats" style={[styles.stats, inGrid && styles.statsGrid]} onLayout={statsLayout.onRowLayout}>
+            {items.map((id, index) => (
+                <Fragment key={id}>
+                    {index > 0 && <StatSeparator hidden={inGrid} />}
+                    {renderStat(id)}
+                </Fragment>
+            ))}
+        </View>
+    );
+}
+
+/** Éléments que cette charge peut afficher : pas d'énergie ni de puissance pour une session V2G, coût et kilométrage s'ils sont connus. */
+function availableItems(charge: Charge, hasCost: boolean): ChargeItemId[] {
+    const items: ChargeItemId[] = ['period', 'levels', 'length', 'levelDelta'];
+    if (charge.isV2G) items.push('v2gCharged', 'v2gDischarged', 'v2gBalance');
+    else items.push('energy', 'power');
+    if (hasCost) items.push('cost');
+    if (charge.getMileageAtStart() !== undefined) items.push('mileage');
+    return items;
 }
 
 /**
  * Une charge de l'historique : anneau de niveau à gauche ; à droite la période, la prise (AC / DC) et les niveaux,
  * les stats (durée, énergie, %, puissance moyenne ; pour une session V2G : énergie chargée, rendue à la maison et bilan),
  * le coût et le kilométrage, puis le détail d'une charge fusionnée.
+ * Anneau et éléments : ceux choisis dans la personnalisation, dans son ordre (les stats et infos qui se suivent forment une ligne).
  */
 function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
@@ -132,6 +231,8 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
     const { handleModalAnim } = useContext(CarsViewContext);
     const openCharge = useContext(OpenChargeContext);
     const { dcThresholdKw, edits } = useChargesHistory();
+    const costs = useContext(ChargeCostsContext);
+    const { charge: cardLayout } = useChargesLayout();
     const isDC = charge.isDCCharge(dcThresholdKw);
 
     const getBackgroundColour = () => {
@@ -158,14 +259,8 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
 
     const startLevel = charge.getStartPercentage();
     const endLevel = charge.getEndPercentage();
-    const levelDelta = endLevel - startLevel;
-    const statTextStyle = [styles.statText, { color: colours.text }];
-    const statKeys = charge.isV2G
-        ? ['length', 'levelDelta', 'v2gCharged', 'v2gDischarged', 'v2gBalance']
-        : ['length', 'energy', 'levelDelta', 'power'];
-    const statsLayout = useStatsFitOnOneLine(statKeys);
-    const inGrid = !statsLayout.fits;
-    const statProps = (key: string) => ({ inGrid, onMeasure: statsLayout.measure(key), testID: 'chargeStat' + key });
+    const hasCost = costs !== null && costs.costOf(charge) !== null;
+    const rows = chargeCardRows(visibleItems(cardLayout, availableItems(charge, hasCost)));
 
     return (
         // toute la carte ouvre le détail de la charge (les boutons qu'elle contient gardent leur action)
@@ -200,67 +295,38 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                 </BottomSheet>
             )}
             <View style={styles.row}>
-                <ChargeLevelRing size={62} startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
+                {cardLayout.showRing && <ChargeLevelRing size={62} startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />}
                 <View style={styles.details}>
-                    <View style={styles.inlineItem}>
-                        <Text testID={'chargePeriod'} style={[styles.caption, { color: colours.secondaryText }]}>
-                            {formatChargePeriod(charge.getStartDate(), charge.getEndDate())}
-                        </Text>
-                        {/* corrigée à la main (pour une charge fusionnée : une de ses sous-charges) */}
-                        {edits.isEdited(charge) && <Icon testID={'editedChargeIcon'} name="edit-note" size={14} color={colours.text} />}
-                    </View>
-
-                    <View style={styles.levelsRow}>
-                        {/* prise Type 2 en AC, CCS2 en DC */}
-                        <View testID={'chargeCurrentType'} accessible={true} accessibilityLabel={isDC ? 'DC' : 'AC'}>
-                            <CommunityIcon name={isDC ? 'ev-plug-ccs2' : 'ev-plug-type2'} size={18} color={colours.text} />
-                        </View>
-                        <Text testID={'chargeStartLevelText'} style={[styles.levelText, { color: colours.text }]}>{startLevel}%</Text>
-                        <Icon name="arrow-forward" size={17} color={colours.secondaryText} />
-                        <Text testID={'endPercentage'} style={[styles.levelText, styles.endLevel, { color: colours.text }]}>{endLevel}%</Text>
-                    </View>
-
-                    <View testID="chargeStats" style={[styles.stats, inGrid && styles.statsGrid]} onLayout={statsLayout.onRowLayout}>
-                        <Stat {...statProps('length')} icon={<Icon name="schedule" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                            <Text testID={'chargeLengthText'} style={statTextStyle}>{charge.getChargeLength()}</Text>
-                        </Stat>
-                        <StatSeparator hidden={inGrid} />
-                        {!charge.isV2G && (
-                            <>
-                                <Stat {...statProps('energy')} icon={<Icon testID={'batteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                                    <Text testID={'kwhChargedText'} style={statTextStyle}>{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
-                                </Stat>
-                                <StatSeparator hidden={inGrid} />
-                            </>
-                        )}
-                        <Stat {...statProps('levelDelta')} icon={<BatteryPlusIcon color={colours.secondaryText} />}>
-                            <Text testID={'batteryPercentageCharged'} style={statTextStyle}>{levelDelta >= 0 ? '+' : ''}{levelDelta}%</Text>
-                        </Stat>
-                        <StatSeparator hidden={inGrid} />
-                        {charge.isV2G ? (
-                            <>
-                                <Stat {...statProps('v2gCharged')} icon={<Icon testID={'V2GbatteryChargedIcon'} name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                                    <Text testID={'V2GTotalkWhChargedText'} style={statTextStyle}>+{charge.getV2GEnergyCharged().toFixed(2)} kWh</Text>
-                                </Stat>
-                                <StatSeparator hidden={inGrid} />
-                                <Stat {...statProps('v2gDischarged')} icon={<Icon testID={'v2gChargedIcon'} name="house" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                                    <Text testID={'V2GDischargedkWhText'} style={statTextStyle}>-{charge.getV2GEnergyDischarged().toFixed(2)} kWh</Text>
-                                </Stat>
-                                <StatSeparator hidden={inGrid} />
-                                <Stat {...statProps('v2gBalance')} icon={<Icon name="electric-car" size={STAT_ICON_SIZE} color={colours.secondaryText} />}>
-                                    <Text testID={'V2GEnergyRecoveredText'} style={statTextStyle}>{charge.getV2GEnergyCharged() >= 0 ? '+' : ''}{charge.getEnergyRecovered().toFixed(2)} kWh</Text>
-                                </Stat>
-                            </>
-                        ) : (
-                            // pas de puissance moyenne pour une session V2G
-                            // icône plutôt qu'un « ø » écrit : elle ne grossit pas avec la police (le texte débordait de la place de l'icône)
-                            <Stat {...statProps('power')} icon={<CommunityIcon name="diameter-variant" size={STAT_ICON_SIZE + 2} color={colours.secondaryText} />}>
-                                <Text testID={'averagePowerText'} style={statTextStyle}>{charge.getAverageChargeSpeed().toFixed(2)} kW</Text>
-                            </Stat>
-                        )}
-                    </View>
-
-                    <ChargeInfoRow charge={charge} />
+                    {rows.map(row => {
+                        switch (row.kind) {
+                            case 'period':
+                                return (
+                                    <View key="period" style={styles.inlineItem}>
+                                        <Text testID={'chargePeriod'} style={[styles.caption, { color: colours.secondaryText }]}>
+                                            {formatChargePeriod(charge.getStartDate(), charge.getEndDate())}
+                                        </Text>
+                                        {/* corrigée à la main (pour une charge fusionnée : une de ses sous-charges) */}
+                                        {edits.isEdited(charge) && <Icon testID={'editedChargeIcon'} name="edit-note" size={14} color={colours.text} />}
+                                    </View>
+                                );
+                            case 'levels':
+                                return (
+                                    <View key="levels" style={styles.levelsRow}>
+                                        {/* prise Type 2 en AC, CCS2 en DC */}
+                                        <View testID={'chargeCurrentType'} accessible={true} accessibilityLabel={isDC ? 'DC' : 'AC'}>
+                                            <CommunityIcon name={isDC ? 'ev-plug-ccs2' : 'ev-plug-type2'} size={18} color={colours.text} />
+                                        </View>
+                                        <Text testID={'chargeStartLevelText'} style={[styles.levelText, { color: colours.text }]}>{startLevel}%</Text>
+                                        <Icon name="arrow-forward" size={17} color={colours.secondaryText} />
+                                        <Text testID={'endPercentage'} style={[styles.levelText, styles.endLevel, { color: colours.text }]}>{endLevel}%</Text>
+                                    </View>
+                                );
+                            case 'stats':
+                                return <ChargeStatsRow key={'stats' + row.items.join('-')} charge={charge} items={row.items} />;
+                            case 'info':
+                                return <ChargeInfoRow key={'info' + row.items.join('-')} charge={charge} items={row.items} />;
+                        }
+                    })}
 
                     {charge.getIsAMergeCharge() && (
                         <TouchableOpacity

@@ -1,6 +1,6 @@
 import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
 import { Pressable, StyleSheet, View, useColorScheme } from "react-native";
-import { useContext, useState } from "react";
+import { Fragment, useContext, useState } from "react";
 import { useTheme } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Text from "../../../../screen/Common/CustomText";
@@ -10,6 +10,7 @@ import { formatNumberWithLeadingZero } from "../../../../lib/graphics/utils";
 import { NEUTRAL_500, NEUTRAL_ZERO } from "../../../kelec-model/lib/colours";
 import { fontFamilyBold, fontWeightBold } from "../../../kelec-model/lib/fonts";
 import { ALL_YEARS, CHARGES_SUMMARY_METRICS, ChargesSummaryMetric, ChargesSummaryPeriod } from "../../models/ChargesYearSummary";
+import { SUMMARY_ITEMS, SummaryItemId } from "../../models/ChargesHistoryLayout";
 import { useChargesYearSummary } from "../../controllers/useChargesYearSummary";
 import { useHistoryColours } from "../historyColours";
 import ChargesYearChart from "./ChargesYearChart";
@@ -31,13 +32,16 @@ type Props = {
     readonly summary: ReturnType<typeof useChargesYearSummary>;
     /** Barre d'un mois touchée (mois avec des charges) : 0-11, dans l'année affichée. */
     readonly onPressMonth: (monthNumber: number) => void;
+    /** Éléments affichés sous l'en-tête, dans l'ordre (personnalisation). Par défaut : graphique, puis les trois totaux. */
+    readonly items?: readonly SummaryItemId[];
 }
 
 /**
  * Bilan annuel en haut de l'historique : donnée tracée (titre, touché pour la changer), année (liste à droite),
  * graphique par mois et totaux de l'année. Il porte sur les charges affichées (filtres et fusion compris).
+ * Sans graphique, le titre est celui du bilan (la donnée tracée n'a plus d'effet).
  */
-function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): React.JSX.Element {
+function ChargesYearSummaryCard({ summary: controller, onPressMonth, items = SUMMARY_ITEMS }: Props): React.JSX.Element {
     const isDarkMode = useColorScheme() === 'dark';
     const theme = useTheme();
     const colours = useHistoryColours();
@@ -62,18 +66,71 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
         handleModalAnim(false);
     };
 
+    const hasChart = items.includes('chart');
+    const subtitle = (
+        <Text style={[styles.subtitle, { color: colours.secondaryText }]}>
+            {languageHandler.getTranslation(period === ALL_YEARS ? "yearlySummary" : "monthlySummary")}
+        </Text>
+    );
+    const renderTotal = (id: Exclude<SummaryItemId, 'chart'>) => {
+        switch (id) {
+            case 'count':
+                return (
+                    <SummaryTotalRow icon="bolt" iconColour={theme.colors.chargeAdded} label={languageHandler.getTranslation("totalChargesCount")}>
+                        <Text style={valueStyle} testID="summaryTotalCount">{summary.totalCount}</Text>
+                    </SummaryTotalRow>
+                );
+            case 'time':
+                return (
+                    <SummaryTotalRow icon="schedule" label={languageHandler.getTranslation("totalChargingTime")}>
+                        <Text style={valueStyle} testID="summaryTotalTime">
+                            {Math.floor(summary.totalMinutes / 60)}
+                            <Text style={unitStyle}>{'h '}</Text>
+                            {formatNumberWithLeadingZero(summary.totalMinutes % 60)}
+                            <Text style={unitStyle}>{'min'}</Text>
+                        </Text>
+                    </SummaryTotalRow>
+                );
+            case 'energy':
+                return (
+                    <SummaryTotalRow icon="battery-full" label={languageHandler.getTranslation("totalEnergyCharged")}>
+                        <Text style={valueStyle} testID="summaryTotalEnergy">
+                            {formatEnergy(summary.totalEnergy, languageHandler.getLanguage())}
+                            <Text style={unitStyle}>{' kWh'}</Text>
+                        </Text>
+                    </SummaryTotalRow>
+                );
+        }
+    };
+    // le graphique, et les totaux qui se suivent regroupés (séparés par un trait)
+    const blocks: (SummaryItemId[])[] = [];
+    for (const id of items) {
+        const last = blocks[blocks.length - 1];
+        if (id !== 'chart' && last !== undefined && last[0] !== 'chart') last.push(id);
+        else blocks.push([id]);
+    }
+
     return (
         <View testID="yearSummary" style={[styles.container, { backgroundColor: colours.card }]}>
             <View style={styles.header}>
-                <Pressable testID="summaryMetricButton" onPress={() => showSheet('metric')} style={styles.titleColumn}>
-                    <View style={styles.titleRow}>
-                        <Text style={[styles.title, { color: colours.text }]} testID="summaryMetricTitle">
-                            {languageHandler.getTranslation(METRIC_KEYS[metric])}
+                {hasChart ? (
+                    <Pressable testID="summaryMetricButton" onPress={() => showSheet('metric')} style={styles.titleColumn}>
+                        <View style={styles.titleRow}>
+                            <Text style={[styles.title, { color: colours.text }]} testID="summaryMetricTitle">
+                                {languageHandler.getTranslation(METRIC_KEYS[metric])}
+                            </Text>
+                            <Icon name="arrow-forward-ios" size={12} color={colours.text} style={styles.chevronDown} />
+                        </View>
+                        {subtitle}
+                    </Pressable>
+                ) : (
+                    <View style={styles.titleColumn}>
+                        <Text style={[styles.title, { color: colours.text }]} testID="summaryTitle">
+                            {languageHandler.getTranslation("chargesSummaryTitle")}
                         </Text>
-                        <Icon name="arrow-forward-ios" size={12} color={colours.text} style={styles.chevronDown} />
+                        {subtitle}
                     </View>
-                    <Text style={[styles.subtitle, { color: colours.secondaryText }]}>{languageHandler.getTranslation(period === ALL_YEARS ? "yearlySummary" : "monthlySummary")}</Text>
-                </Pressable>
+                )}
 
                 <Pressable
                     testID="summaryYearButton"
@@ -85,29 +142,18 @@ function ChargesYearSummaryCard({ summary: controller, onPressMonth }: Props): R
                 </Pressable>
             </View>
 
-            <ChargesYearChart summary={summary} metric={metric} onPressBar={onPressBar} />
-
-            <View>
-                <SummaryTotalRow icon="bolt" iconColour={theme.colors.chargeAdded} label={languageHandler.getTranslation("totalChargesCount")}>
-                    <Text style={valueStyle} testID="summaryTotalCount">{summary.totalCount}</Text>
-                </SummaryTotalRow>
-                <View style={[styles.totalSeparator, { backgroundColor: colours.separator }]} />
-                <SummaryTotalRow icon="schedule" label={languageHandler.getTranslation("totalChargingTime")}>
-                    <Text style={valueStyle} testID="summaryTotalTime">
-                        {Math.floor(summary.totalMinutes / 60)}
-                        <Text style={unitStyle}>{'h '}</Text>
-                        {formatNumberWithLeadingZero(summary.totalMinutes % 60)}
-                        <Text style={unitStyle}>{'min'}</Text>
-                    </Text>
-                </SummaryTotalRow>
-                <View style={[styles.totalSeparator, { backgroundColor: colours.separator }]} />
-                <SummaryTotalRow icon="battery-full" label={languageHandler.getTranslation("totalEnergyCharged")}>
-                    <Text style={valueStyle} testID="summaryTotalEnergy">
-                        {formatEnergy(summary.totalEnergy, languageHandler.getLanguage())}
-                        <Text style={unitStyle}>{' kWh'}</Text>
-                    </Text>
-                </SummaryTotalRow>
-            </View>
+            {blocks.map(block => block[0] === 'chart'
+                ? <ChargesYearChart key="chart" summary={summary} metric={metric} onPressBar={onPressBar} />
+                : (
+                    <View key={block.join('-')}>
+                        {block.map((id, index) => (
+                            <Fragment key={id}>
+                                {index > 0 && <View style={[styles.totalSeparator, { backgroundColor: colours.separator }]} />}
+                                {renderTotal(id as Exclude<SummaryItemId, 'chart'>)}
+                            </Fragment>
+                        ))}
+                    </View>
+                ))}
 
             <SummaryChoiceSheet
                 title={languageHandler.getTranslation("summaryData")}

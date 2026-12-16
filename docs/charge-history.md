@@ -18,6 +18,7 @@ kelec-charge-history/
 │   ├── ChargeCosts.ts         Coût d'une charge et format du montant (devise des tarifs)
 │   ├── ChargeCostOverrides.ts Prix saisis à la main, retrouvés par le début de la charge (à 5 s près)
 │   ├── ChargeDetailLayout.ts  Cartes du détail (identifiants, tailles fixes), disposition (ordre, cartes masquées)
+│   ├── ChargesHistoryLayout.ts Personnalisation de l'historique : cartes affichées, éléments de chaque carte (ordre, masqués)
 │   ├── ChargeEdits.ts         Corrections saisies à la main (sans le début), appliquées par-dessus l'historique
 │   ├── ChargePrice.ts         Source du prix d'une charge (tarif du profil / prix payé) et unité de saisie (total / au kWh)
 │   ├── ChargeProfileAssignments.ts   Profil de recharge choisi par charge, retrouvée par son début (à 5 s près)
@@ -32,6 +33,9 @@ kelec-charge-history/
 │   ├── detailGrid.ts          Grille du détail : placement (packGrid), positions, place de dépôt, déplacer / masquer (pur)
 │   ├── chargeDetailLayoutRepository.ts   Disposition du détail (chargeDetailLayout, commune à toutes les voitures)
 │   ├── chargesSummaryMetricRepository.ts Donnée tracée par le graphique du bilan (chargesSummaryMetric, commune à toutes les voitures)
+│   ├── itemsLayout.ts         Liste d'éléments personnalisable : lecture du stockage, éléments affichés, déplacer, masquer (pur)
+│   ├── chargesHistoryLayout.ts  Personnalisation lue du stockage (valeurs par défaut), lignes de la carte d'une charge (pur)
+│   ├── chargesHistoryLayoutRepository.ts Personnalisation de l'historique (chargesHistoryLayout, commune à toutes les voitures)
 │   ├── chargeEditDraft.ts     Brouillon du mode édition → correction (seuls les champs ≠ voiture), validation, miles (pur)
 │   ├── chargeEditsRepository.ts   Corrections (<vin>/chargeEdits)
 │   ├── manualPrice.ts         Prix payé : total à partir d'un montant ou d'un prix au kWh, conversion de la saisie (pur)
@@ -50,6 +54,8 @@ kelec-charge-history/
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
 │   ├── OpenChargeContext.ts            Ouverture du détail d'une charge depuis sa carte
+│   ├── useChargesHistoryLayout.ts      Personnalisation de l'historique : lue à l'ouverture, enregistrée et partagée entre écrans à chaque changement
+│   ├── ChargesLayoutContext.ts         Personnalisation appliquée aux cartes (mois, charges) ; par défaut, l'affichage d'origine
 │   ├── useChargeDetailLayout.ts       Disposition du détail et mode « disposition » : déplacer, déposer, masquer, remettre
 │   ├── useChargeEditor.ts             Mode édition du détail : brouillon, enregistrement, retour aux données de la voiture
 │   ├── useChargeDetail.ts              Détail d'une charge : profil et source du prix en brouillon, coût au tarif du profil (et détail HP / HC), enregistrement
@@ -60,7 +66,9 @@ kelec-charge-history/
 ├── views/
 │   ├── ChargesSummaryCard.tsx   Carte de la page voiture (totaux)
 │   ├── ChargesHistoryView.tsx   Écran d'historique
-│   ├── ChargesOptionsSheet.tsx  Feuille « … » : tri, tarifs, import (si proposé) et export
+│   ├── ChargesOptionsSheet.tsx  Feuille « … » : tri, personnalisation, tarifs, import (si proposé) et export
+│   ├── layout/ChargesHistoryLayoutView.tsx  Personnalisation (CHARGES_HISTORY_LAYOUT_ROUTE) : cartes affichées, puis par carte
+│   │                            un aperçu en direct (vraie carte, inerte) et ses éléments (ReorderableList de kelec-model)
 │   ├── SetTariffBanner.tsx      Invitation à définir un tarif (tant qu'il n'y en a pas)
 │   ├── detail/                  Détail d'une charge (CHARGE_DETAIL_ROUTE, param chargeStartDate) :
 │   │   ├── ChargeDetailView.tsx     Écran : en-tête (disposition + crayon collés), grille des cartes
@@ -83,6 +91,7 @@ kelec-charge-history/
 │   │   └── SummaryChoiceSheet.tsx   Feuille de choix (donnée, année)
 │   ├── month/                   Un mois, dans une carte :
 │   │   ├── ChargeMonthSection.tsx   En-tête, vue calendrier ou barres, liste des charges (filtrée par le jour sélectionné)
+│   │   ├── ChargeMonthCharges.tsx   Sans regroupement par mois : les charges du mois, chacune dans sa carte
 │   │   ├── ChargeMonthHeader.tsx    Mois, nombre de charges + éclair, kWh / durée / coût, chevron ; tout l'en-tête replie le mois
 │   │   ├── ChargeMonthViewToggle.tsx  « Vue calendrier » / « Vue liste »
 │   │   ├── ChargeMonthCalendar.tsx  Calendrier lundi → dimanche : éclair par jour chargé, aujourd'hui en rouge, futur grisé
@@ -94,7 +103,7 @@ kelec-charge-history/
 │   └── filters/                 Feuille des filtres (BottomSheet) : ChargesFiltersSheet, une FilterSection par filtre
 │                                (numériques « Supérieure à / Inférieure à », dates, AC / DC / fusionnées uniquement en interrupteurs)
 ├── types/chargesSource.ts       Interface ChargesSource
-├── routes.ts                    CHARGES_HISTORY_ROUTE, CHARGE_DETAIL_ROUTE
+├── routes.ts                    CHARGES_HISTORY_ROUTE, CHARGE_DETAIL_ROUTE, CHARGES_HISTORY_LAYOUT_ROUTE
 └── index.ts                     API publique : Charge, useChargesHistory, KnownChargeStarts (utilisés par kelec-charge-import)
 ```
 
@@ -126,6 +135,7 @@ Si le modèle n'est pas renseigné (`max_ac_power` à 0), le seuil reste à 26 k
 | `<vin>/chargesHistorySaved` | Ancien format (toutes les charges dans une seule entrée) : relu si présent, supprimé à la première écriture |
 | `<vin>/chargeCostOverrides` | Prix saisis à la main : `[{ chargeStartDate, amount }]` |
 | `chargeDetailLayout` | Disposition du détail d'une charge (commune à toutes les voitures) : `{ order, hidden }` |
+| `chargesHistoryLayout` | Personnalisation de l'historique (commune à toutes les voitures) : `{ showSummary, groupByMonth, summary, monthHeader, monthContent, charge }` |
 | `chargesSummaryMetric` | Donnée tracée par le graphique du bilan (commune à toutes les voitures) : `count`, `energy` ou `time` (texte brut) |
 | `<vin>/chargeEdits` | Corrections saisies à la main : `[{ chargeStartDate, <champs corrigés> }]` |
 
@@ -209,6 +219,22 @@ une grande (niveaux, prix) toute la largeur (`DETAIL_CARD_SIZES`).
   toutes les cartes, masquées comprises. Une carte qu'une charge n'a pas (V2G, kilométrage inconnu) est sautée, sa place est gardée.
   À la lecture, les identifiants inconnus sont retirés et les cartes ajoutées depuis à l'app mises à la fin (`normalizeLayout`).
 - Le retour (‹) termine le mode disposition ou édition avant de quitter le détail.
+
+### Personnalisation de l'historique
+
+Feuille « … » → « Personnaliser l'affichage » (`CHARGES_HISTORY_LAYOUT_ROUTE`). Par défaut, l'historique est celui d'avant la personnalisation.
+
+- **Premier niveau** : bilan affiché ou non ; charges regroupées par mois, ou toutes à la suite (une carte par charge, sans en-tête ni séparation).
+- **Bilan** : graphique, nombre total, temps total, énergie totale (afficher, réordonner). Sans graphique, le titre est celui du bilan.
+- **Mois** : nombre de charges ; énergie, durée, coût (afficher, réordonner). Vue du mois : calendrier, liste (préférence `chargesMonthView`) ou aucune ;
+  sélecteur calendrier / liste affiché ou non (sans lui, la vue choisie sur la page s'applique).
+- **Carte d'une charge** : anneau ; période, niveaux, stats, coût, kilométrage (afficher, réordonner). Les stats qui se suivent forment une ligne,
+  le coût et le kilométrage qui se suivent aussi (`chargeCardRows`). Les éléments V2G ne sont proposés que si l'historique a une session V2G,
+  le coût que s'il y a des tarifs ou des prix saisis : les autres gardent leur place dans l'ordre.
+- **Réordonner** : poignée ≡ à glisser (`ReorderableList`, la page ne défile pas pendant le glissement) ; au lecteur d'écran, « monter » / « descendre ».
+- Chaque changement est enregistré aussitôt et appliqué aux écrans montés (`useChargesHistoryLayout`). « Disposition par défaut » par carte,
+  seulement si elle a été changée. À la lecture, les valeurs invalides reprennent leur valeur par défaut et les éléments ajoutés depuis à l'app
+  reviennent après leur voisin par défaut (`normalizeItems`).
 
 ### Corrections d'une charge
 
