@@ -6,7 +6,7 @@ import { launchImageLibrary } from "react-native-image-picker";
  */
 const MAX_SIZE = 2048;
 
-/** Photo choisie, à recadrer : base64 (JPEG) et dimensions en pixels. */
+/** Photo choisie, à recadrer : base64 (format d'origine, JPEG ou PNG transparent) et dimensions en pixels. */
 export type CarPhoto = {
     readonly image: string;
     readonly width: number;
@@ -18,7 +18,8 @@ export type PickedCarPhoto =
     | { readonly kind: 'cancelled' }
     | { readonly kind: 'error' };
 
-/** Ouvre la galerie de l'utilisateur pour choisir une photo de sa voiture, réduite et encodée en base64 (JPEG). */
+/** Ouvre la galerie de l'utilisateur pour choisir une photo de sa voiture, réduite et encodée en base64.
+ * Un PNG reste un PNG : la galerie le réduit sans perdre sa transparence (iOS et Android). */
 export async function pickCarPhoto(): Promise<PickedCarPhoto> {
     try {
         const response = await launchImageLibrary({

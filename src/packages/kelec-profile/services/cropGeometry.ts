@@ -1,5 +1,6 @@
 /**
- * Recadrage d'une photo dans un cadre carré (côté `frame`) : l'image doit toujours couvrir tout le cadre.
+ * Recadrage d'une photo dans un cadre carré (côté `frame`). Sans zoom, toute la photo est visible :
+ * son plus grand côté remplit le cadre, et le reste du cadre est transparent (photo plus large que haute, ou l'inverse).
  * Le décalage est celui du centre de l'image par rapport au centre du cadre, avant le zoom de l'utilisateur.
  * Fonctions pures, aussi appelées depuis les gestes (worklets).
  */
@@ -9,27 +10,38 @@ export type Size = {
     readonly height: number;
 };
 
-/** Zoom maximum, par rapport à l'image qui couvre juste le cadre. */
-export const MAX_ZOOM = 4;
+/** Zoom maximum, par rapport à l'image qui couvre juste le cadre (son plus petit côté le remplit). */
+export const MAX_COVER_ZOOM = 4;
 
-/** Taille de l'image affichée sans zoom : son plus petit côté remplit le cadre. */
-export function coverSize(image: Size, frame: number): Size {
+/** Taille de l'image affichée sans zoom : son plus grand côté remplit le cadre, elle est vue en entier. */
+export function fitSize(image: Size, frame: number): Size {
     'worklet';
-    const smallest = Math.min(image.width, image.height);
-    if (smallest <= 0) return { width: frame, height: frame };
-    const scale = frame / smallest;
+    const largest = Math.max(image.width, image.height);
+    if (largest <= 0 || Math.min(image.width, image.height) <= 0) return { width: frame, height: frame };
+    const scale = frame / largest;
     return { width: image.width * scale, height: image.height * scale };
 }
 
-export function clampZoom(zoom: number): number {
+/** Zoom maximum de cette image : `MAX_COVER_ZOOM` fois le zoom où elle couvre tout le cadre. */
+export function maxZoom(image: Size): number {
     'worklet';
-    return Math.min(Math.max(zoom, 1), MAX_ZOOM);
+    const smallest = Math.min(image.width, image.height);
+    if (smallest <= 0) return MAX_COVER_ZOOM;
+    return MAX_COVER_ZOOM * Math.max(image.width, image.height) / smallest;
 }
 
-/** Décalage gardé dans les limites où l'image (de côté `displayed` sans zoom) couvre encore le cadre. */
+export function clampZoom(zoom: number, max: number): number {
+    'worklet';
+    return Math.min(Math.max(zoom, 1), max);
+}
+
+/**
+ * Décalage gardé dans les limites, sur un axe où l'image mesure `displayed` sans zoom :
+ * plus grande que le cadre, elle le couvre encore ; plus petite, elle reste entière dedans.
+ */
 export function clampOffset(offset: number, displayed: number, zoom: number, frame: number): number {
     'worklet';
-    const max = Math.max(0, (displayed * zoom - frame) / 2);
+    const max = Math.abs(displayed * zoom - frame) / 2;
     return Math.min(Math.max(offset, -max), max);
 }
 

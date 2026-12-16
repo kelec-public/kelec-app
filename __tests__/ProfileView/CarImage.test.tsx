@@ -9,6 +9,9 @@ import { launchImageLibrary } from "react-native-image-picker";
 import { captureRef } from "react-native-view-shot";
 import { hasTab, selectTab } from '../../testUtils/tabs';
 import App from "../../App";
+import LanguageHandler from "../../src/lib/model/localization/languageHandler";
+
+const translate = (key: string) => new LanguageHandler().getTranslation(key);
 
 
 jest.useFakeTimers();
@@ -87,9 +90,9 @@ test("remplace l'image de la voiture par une photo de l'utilisateur, puis revien
 
     await userSetup.press(screen.getByTestId('carPhotoCropConfirm'));
 
-    // l'image enregistrée est la capture du cadre ; carrée par défaut, donc en JPEG
+    // l'image enregistrée est la capture du cadre, toujours en PNG (transparence ; le mock renvoie « cropped »)
     await waitFor(() => expect(displayedImage()).toBe('data:image/jpeg;base64,cropped'));
-    expect(mockCaptureRef).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ format: 'jpg', result: 'base64' }));
+    expect(mockCaptureRef).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ format: 'png', result: 'base64' }));
     expect(await AsyncStorage.getItem('vin1/image')).toBe('cropped');
     expect(screen.queryByTestId('carPhotoCropFrame')).toBeNull();
     expect(alert).not.toHaveBeenCalled();
@@ -98,7 +101,7 @@ test("remplace l'image de la voiture par une photo de l'utilisateur, puis revien
     await userSetup.press(screen.getByTestId('changeCarImageButton'));
     await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
     const buttons = alert.mock.calls[0][2] as AlertButton[];
-    expect(buttons.map(button => button.text)).toEqual([expect.any(String), 'restoreCarImage', 'chooseCarPhoto']);
+    expect(buttons.map(button => button.text)).toEqual([expect.any(String), translate('restoreCarImage'), translate('chooseCarPhoto')]);
     expect(buttons[0].style).toBe('cancel');
 
     await buttons[1].onPress?.();
@@ -131,7 +134,7 @@ test("un appui sur l'image reprend le recadrage avec la photo d'origine et le de
     await userSetup.press(screen.getByTestId('carPhotoShapeSquare'));
     await userSetup.press(screen.getByTestId('carPhotoCropConfirm'));
     await waitFor(() => expect(displayedImage()).toBe('data:image/jpeg;base64,cropped'));
-    expect(mockCaptureRef).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ format: 'jpg' }));
+    expect(mockCaptureRef).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ format: 'png' }));
     expect(JSON.parse((await AsyncStorage.getItem('vin1/customImageSource'))!)).toEqual({
         width: 4000, height: 3000, crop: { zoom: 1, x: 0, y: 0, shape: 'square' },
     });

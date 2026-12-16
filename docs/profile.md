@@ -56,9 +56,9 @@ kelec-profile/                        (feature)
 ├── services/
 │   ├── carOrder.ts             moveItem / sameOrder (fonctions pures)
 │   ├── flight.ts               placeBoxOn / containIn : position et échelle d'une image volante
-│   ├── pickCarPhoto.ts         Galerie (react-native-image-picker) : photo réduite à 2048 px, JPEG base64, avec ses dimensions
+│   ├── pickCarPhoto.ts         Galerie (react-native-image-picker) : photo réduite à 2048 px, base64 dans son format (un PNG garde sa transparence), avec ses dimensions
 │   ├── cropGeometry.ts         coverSize / clampZoom / clampOffset / zoomAround : recadrage (fonctions pures, aussi worklets)
-│   ├── captureCarPhoto.ts      Capture du cadre (react-native-view-shot), 640 px : JPEG si carrée, PNG si ronde
+│   ├── captureCarPhoto.ts      Capture du cadre (react-native-view-shot), 640 px, toujours en PNG (transparence)
 │   └── waitUntil.ts            Attente d'une condition, image par image, avec délai maximum
 └── views/
     ├── ProfileView.tsx         Écran (onglet « Compte ») : grande carte, « Mes véhicules », barre du bas
@@ -91,8 +91,10 @@ La suppression passe d'abord par une alerte de confirmation. Les boutons sont da
 
 Le bouton « Image » ouvre la galerie (`pickCarPhoto`), puis la fenêtre de recadrage (`CarPhotoCropDialog`) :
 on déplace et on zoome la photo dans un cadre carré, et on choisit la forme, carrée ou ronde.
-L'image enregistrée est une **capture du cadre** (`captureCarPhoto`, react-native-view-shot) : JPEG si carrée,
-PNG aux coins transparents si ronde. La forme est donc dans l'image elle-même, et se voit partout sans code en plus
+Sans zoom, la photo est vue en entier (`fitSize`) : une photo plus large que haute (ou l'inverse) laisse des bandes vides,
+transparentes, en haut et en bas. On peut zoomer jusqu'à `MAX_COVER_ZOOM` fois le zoom où elle couvre tout le cadre.
+L'image enregistrée est une **capture du cadre** (`captureCarPhoto`, react-native-view-shot), toujours en PNG :
+les bandes vides, les coins de la forme ronde et le fond d'un PNG transparent restent transparents (en JPEG, ils seraient noirs). La forme est donc dans l'image elle-même, et se voit partout sans code en plus
 (page compte, QuickSwitch, carte, widgets), car elle est écrite sous la même clé `<vin>/image`.
 `toImageUri` reconnaît le PNG à sa signature.
 React Native ne sait pas découper une image : sans la capture, il aurait fallu recadrer dans chaque vue et dans le natif des widgets.
@@ -122,7 +124,7 @@ Si une photo est déjà affichée, une alerte propose [annuler, image d'origine,
 
 | Clé | Contenu | Propriétaire |
 |---|---|---|
-| `<vin>/image` | Image de la voiture (base64 JPEG), aussi envoyée aux widgets natifs | `kelec-garage` (`CarImageRepository`) |
+| `<vin>/image` | Image de la voiture (base64 JPEG, ou PNG pour une image de l'utilisateur), aussi envoyée aux widgets natifs | `kelec-garage` (`CarImageRepository`) |
 | `<vin>/originalImage` | Image du constructeur, mise de côté tant que l'utilisateur affiche sa propre photo (absente sinon, `''` si la voiture n'avait pas d'image) | `kelec-garage` (`CarImageRepository`) |
 | `<vin>/customImageSource` | Dimensions et cadrage (`{ width, height, crop: { zoom, x, y, shape } }`) de la photo d'origine de l'image de l'utilisateur ; la photo est dans `<Documents>/carPhotos/<vin>.jpg` | `kelec-garage` (`CarPhotoSourceStore`) |
 | `<vin>/connectedStatus` | `connectedStatus` Renault de la liste des véhicules, brut, enregistré à l'ajout puis rafraîchi tous les 3 jours | `kelec-garage` (`ConnectedStatusRepository`) |

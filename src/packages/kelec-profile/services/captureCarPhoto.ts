@@ -1,21 +1,20 @@
 import { ComponentRef, RefObject } from "react";
 import { View } from "react-native";
 import { captureRef } from "react-native-view-shot";
-import { CarPhotoShape } from "../../kelec-garage";
 
 /** Côté de l'image enregistrée, en pixels (la grande carte du compte l'affiche sur ~140 pt de haut). */
 const OUTPUT_SIZE = 640;
 
 /**
  * Image recadrée, telle qu'affichée dans le cadre (base64), ou null en cas d'échec.
- * Ronde : PNG aux coins transparents, pour que la forme se voie partout (cartes, widgets).
- * Carrée : JPEG, plus léger.
+ * Toujours en PNG : ce que la photo ne couvre pas reste transparent (coins de la forme ronde,
+ * bords d'une photo qui n'est pas carrée, fond d'un PNG transparent), partout où elle s'affiche (cartes, widgets).
+ * En JPEG, ces zones deviendraient noires.
  */
-export async function captureCarPhoto(frame: RefObject<ComponentRef<typeof View> | null>, shape: CarPhotoShape): Promise<string | null> {
+export async function captureCarPhoto(frame: RefObject<ComponentRef<typeof View> | null>): Promise<string | null> {
     try {
         return await captureRef(frame, {
-            format: shape === 'round' ? 'png' : 'jpg',
-            quality: 0.85,
+            format: 'png',
             result: 'base64',
             width: OUTPUT_SIZE,
             height: OUTPUT_SIZE,

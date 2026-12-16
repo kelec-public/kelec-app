@@ -7,10 +7,10 @@ import Text from "../../../screen/Common/CustomText";
 import MainContext from "../../../lib/Contexts/MainContext";
 import Button from "../../kelec-model/view/Button";
 import Dialog from "../../kelec-model/view/Dialog";
-import { CarPhotoCrop, CarPhotoShape } from "../../kelec-garage";
+import { CarPhotoCrop, CarPhotoShape, toImageUri } from "../../kelec-garage";
 import { CarPhoto } from "../services/pickCarPhoto";
 import { captureCarPhoto } from "../services/captureCarPhoto";
-import { clampOffset, clampZoom, coverSize, zoomAround } from "../services/cropGeometry";
+import { clampOffset, clampZoom, fitSize, maxZoom, zoomAround } from "../services/cropGeometry";
 
 type Props = {
     /** Photo à recadrer ; la fenêtre est fermée sans photo. */
@@ -26,6 +26,7 @@ type Props = {
 /**
  * Recadrage de la photo choisie pour une voiture : on la déplace (glisser) et on zoome (pincer) dans un cadre carré,
  * puis on choisit la forme, carrée ou ronde. L'image enregistrée est le contenu du cadre, avec sa forme.
+ * Sans zoom, la photo est vue en entière : la partie du cadre qu'elle ne couvre pas reste transparente.
  */
 function CarPhotoCropDialog({ photo, initialCrop, onCancel, onConfirm, onError }: Props): React.JSX.Element {
     const colours = useSurfaceColours();
@@ -37,12 +38,14 @@ function CarPhotoCropDialog({ photo, initialCrop, onCancel, onConfirm, onError }
 
     // valeurs lues par les gestes (thread UI)
     const frameSize = useSharedValue(0);
-    const cover = useSharedValue({ width: 0, height: 0 });
+    const fitted = useSharedValue({ width: 0, height: 0 });
+    const zoomLimit = useSharedValue(1);
     const zoom = useSharedValue(1);
     const offsetX = useSharedValue(0);
     const offsetY = useSharedValue(0);
 
-    const displayed = photo ? coverSize(photo, frame) : { width: 0, height: 0 };
+    const displayed = photo ? fitSize(photo, frame) : { width: 0, height: 0 };
+    const photoMaxZoom = photo ? maxZoom(photo) : 1;
 
     // chaque ouverture repart du cadrage donné (ou centrée, sans zoom, carrée)
     useEffect(() => {
@@ -54,8 +57,8 @@ function CarPhotoCropDialog({ photo, initialCrop, onCancel, onConfirm, onError }
     // le décalage est enregistré en fraction du cadre : il ne s'applique qu'une fois le cadre mesuré
     useEffect(() => {
         if (!photo || frame <= 0) return;
-        const size = coverSize(photo, frame);
-        const nextZoom = clampZoom(initialCrop?.zoom ?? 1);
+        const size = fitSize(photo, frame);
+        const nextZoom = clampZoom(initialCrop?.zoom ?? 1, maxZoom(photo));
         zoom.value = nextZoom;
         offsetX.value = clampOffset((initialCrop?.x ?? 0) * frame, size.width, nextZoom, frame);
         offsetY.value = clampOffset((initialCrop?.y ?? 0) * frame, size.height, nextZoom, frame);
@@ -63,27 +66,28 @@ function CarPhotoCropDialog({ photo, initialCrop, onCancel, onConfirm, onError }
 
     useEffect(() => {
         frameSize.value = frame;
-        cover.value = displayed;
+        fitted.value = displayed;
+        zoomLimit.value = photoMaxZoom;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [frame, displayed.width, displayed.height]);
+    }, [frame, displayed.width, displayed.height, photoMaxZoom]);
 
     const pan = usePanGesture({
         onUpdate: event => {
             'worklet';
-            offsetX.value = clampOffset(offsetX.value + event.changeX, cover.value.width, zoom.value, frameSize.value);
-            offsetY.value = clampOffset(offsetY.value + event.changeY, cover.value.height, zoom.value, frameSize.value);
+            offsetX.value = clampOffset(offsetX.value + event.changeX, fitted.value.width, zoom.value, frameSize.value);
+            offsetY.value = clampOffset(offsetY.value + event.changeY, fitted.value.height, zoom.value, frameSize.value);
         },
     });
 
     const pinch = usePinchGesture({
         onUpdate: event => {
             'worklet';
-            const next = clampZoom(zoom.value * event.scaleChange);
+            const next = clampZoom(zoom.value * event.scaleChange, zoomLimit.value);
             const ratio = next / zoom.value;
             const half = frameSize.value / 2;
             zoom.value = next;
-            offsetX.value = clampOffset(zoomAround(offsetX.value, event.focalX - half, ratio), cover.value.width, next, frameSize.value);
-            offsetY.value = clampOffset(zoomAround(offsetY.value, event.focalY - half, ratio), cover.value.height, next, frameSize.value);
+            offsetX.value = clampOffset(zoomAround(offsetX.value, event.focalX - half, ratio), fitted.value.width, next, frameSize.value);
+            offsetY.value = clampOffset(zoomAround(offsetY.value, event.focalY - half, ratio), fitted.value.height, next, frameSize.value);
         },
     });
 
@@ -99,7 +103,7 @@ function CarPhotoCropDialog({ photo, initialCrop, onCancel, onConfirm, onError }
 
     const confirm = async () => {
         setIsSaving(true);
-        const image = await captureCarPhoto(frameRef, shape);
+        const image = await captureCarPhoto(frameRef);
         const crop: CarPhotoCrop = {
             zoom: zoom.value,
             x: frame > 0 ? offsetX.value / frame : 0,
@@ -143,7 +147,7 @@ function CarPhotoCropDialog({ photo, initialCrop, onCancel, onConfirm, onError }
                         >
                             {photo && frame > 0 && (
                                 <Animated.Image
-                                    source={{ uri: `data:image/jpeg;base64,${photo.image}` }}
+                                    source={{ uri: toImageUri(photo.image) }}
                                     style={[
                                         styles.image,
                                         {
