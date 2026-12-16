@@ -5,7 +5,13 @@ import Account from "../../../lib/clients/accounts/account";
 import CarModel from "../../../lib/clients/cars/carModel";
 import { ViewsAvailable } from "../../../Main";
 import { CarImageRepository, GarageService } from "../../kelec-garage";
-import { pickCarPhoto } from "../services/pickCarPhoto";
+import { CarPhoto, pickCarPhoto } from "../services/pickCarPhoto";
+
+/** Photo choisie pour une voiture, en cours de recadrage. */
+export type CarPhotoCrop = {
+    readonly vin: string;
+    readonly photo: CarPhoto;
+};
 
 export type GarageCar = {
     account: Account;
@@ -17,6 +23,7 @@ export function useProfileController() {
     const { currentUser, reloadUser, setCurrentView, languageHandler } = useContext(MainContext);
 
     const [isReordering, setIsReordering] = useState(false);
+    const [photoCrop, setPhotoCrop] = useState<CarPhotoCrop>();
 
     const cars = useMemo<GarageCar[]>(
         () => currentUser.getCars().flatMap(account => {
@@ -36,16 +43,20 @@ export function useProfileController() {
 
     const deleteCar = useCallback((car: GarageCar) => run(() => garage.deleteCar(car.carModel.getVin())), [run, garage]);
 
+    const showImageError = useCallback(() => {
+        Alert.alert(languageHandler.getTranslation("carImageError"));
+    }, [languageHandler]);
+
     /**
-     * Image de la voiture : ouvre la galerie. Si l'utilisateur a déjà mis sa propre photo,
+     * Image de la voiture : ouvre la galerie, puis l'écran de recadrage. Si l'utilisateur a déjà mis sa propre photo,
      * propose d'abord d'en choisir une autre ou de revenir à l'image d'origine.
      * Les vues qui affichent l'image sont mises à jour par `CarImageRepository` (pas besoin de `reloadUser`).
      */
     const changeCarImage = useCallback(async (vin: string) => {
         const choosePhoto = async () => {
             const result = await pickCarPhoto();
-            if (result.kind === 'picked') await CarImageRepository.saveCustom(vin, result.image);
-            else if (result.kind === 'error') Alert.alert(languageHandler.getTranslation("carImageError"));
+            if (result.kind === 'picked') setPhotoCrop({ vin, photo: result.photo });
+            else if (result.kind === 'error') showImageError();
         };
 
         if (!(await CarImageRepository.hasCustom(vin))) {
@@ -57,7 +68,14 @@ export function useProfileController() {
             { text: languageHandler.getTranslation("restoreCarImage"), onPress: () => CarImageRepository.restoreOriginal(vin) },
             { text: languageHandler.getTranslation("chooseCarPhoto"), onPress: choosePhoto },
         ]);
-    }, [languageHandler]);
+    }, [languageHandler, showImageError]);
+
+    /** Recadrage confirmé : la photo recadrée devient l'image de la voiture. */
+    const saveCroppedPhoto = useCallback(async (image: string) => {
+        const vin = photoCrop?.vin;
+        setPhotoCrop(undefined);
+        if (vin !== undefined) await CarImageRepository.saveCustom(vin, image);
+    }, [photoCrop]);
 
     const saveOrder = useCallback(async (vins: string[]) => {
         setIsReordering(false);
@@ -78,5 +96,15 @@ export function useProfileController() {
         renameCar: (vin: string, name: string) => run(() => garage.renameCar(vin, name)),
         deleteCar,
         changeCarImage,
+
+        /** Photo à recadrer (écran de recadrage ouvert), sinon undefined. */
+        photoCrop,
+        saveCroppedPhoto,
+        cancelPhotoCrop: () => setPhotoCrop(undefined),
+        /** Le recadrage n'a pas pu être enregistré. */
+        failPhotoCrop: () => {
+            setPhotoCrop(undefined);
+            showImageError();
+        },
     };
 }

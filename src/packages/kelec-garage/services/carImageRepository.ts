@@ -88,5 +88,9 @@ export const CarImageRepository = {
     },
 };
 
-/** URI affichable par <Image>. */
-export const toImageUri = (image: string): string => `data:image/jpeg;base64,${image}`;
+/** Début de la signature d'un fichier PNG, encodée en base64. */
+const PNG_BASE64_PREFIX = 'iVBORw0KGgo';
+
+/** URI affichable par <Image> : PNG (photo ronde de l'utilisateur, coins transparents) ou JPEG. */
+export const toImageUri = (image: string): string =>
+    `data:image/${image.startsWith(PNG_BASE64_PREFIX) ? 'png' : 'jpeg'};base64,${image}`;

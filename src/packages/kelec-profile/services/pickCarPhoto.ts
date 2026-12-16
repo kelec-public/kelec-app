@@ -1,13 +1,20 @@
 import { launchImageLibrary } from "react-native-image-picker";
 
 /**
- * Plus grand côté de la photo choisie, en pixels : elle est stockée en base64 (AsyncStorage)
- * et envoyée aux widgets, elle doit rester légère.
+ * Plus grand côté de la photo choisie, en pixels. Elle n'est pas enregistrée telle quelle :
+ * elle est d'abord recadrée (voir `captureCarPhoto`), assez grande pour garder du détail quand on zoome.
  */
-const MAX_SIZE = 1024;
+const MAX_SIZE = 2048;
+
+/** Photo choisie, à recadrer : base64 (JPEG) et dimensions en pixels. */
+export type CarPhoto = {
+    readonly image: string;
+    readonly width: number;
+    readonly height: number;
+};
 
 export type PickedCarPhoto =
-    | { readonly kind: 'picked'; readonly image: string }
+    | { readonly kind: 'picked'; readonly photo: CarPhoto }
     | { readonly kind: 'cancelled' }
     | { readonly kind: 'error' };
 
@@ -24,12 +31,12 @@ export async function pickCarPhoto(): Promise<PickedCarPhoto> {
         });
         if (response.didCancel) return { kind: 'cancelled' };
 
-        const image = response.assets?.[0]?.base64;
-        if (response.errorCode || !image) {
+        const asset = response.assets?.[0];
+        if (response.errorCode || !asset?.base64 || !asset.width || !asset.height) {
             console.log("Unable to pick a car photo", response.errorCode, response.errorMessage);
             return { kind: 'error' };
         }
-        return { kind: 'picked', image };
+        return { kind: 'picked', photo: { image: asset.base64, width: asset.width, height: asset.height } };
     } catch (error) {
         console.log("Unable to pick a car photo", error);
         return { kind: 'error' };

@@ -55,7 +55,9 @@ kelec-profile/                        (feature)
 ├── services/
 │   ├── carOrder.ts             moveItem / sameOrder (fonctions pures)
 │   ├── flight.ts               placeBoxOn / containIn : position et échelle d'une image volante
-│   ├── pickCarPhoto.ts         Galerie (react-native-image-picker) : photo réduite à 1024 px, JPEG base64
+│   ├── pickCarPhoto.ts         Galerie (react-native-image-picker) : photo réduite à 2048 px, JPEG base64, avec ses dimensions
+│   ├── cropGeometry.ts         coverSize / clampZoom / clampOffset / zoomAround : recadrage (fonctions pures, aussi worklets)
+│   ├── captureCarPhoto.ts      Capture du cadre (react-native-view-shot), 640 px : JPEG si carrée, PNG si ronde
 │   └── waitUntil.ts            Attente d'une condition, image par image, avec délai maximum
 └── views/
     ├── ProfileView.tsx         Écran (onglet « Compte ») : grande carte, « Mes véhicules », barre du bas
@@ -70,6 +72,7 @@ kelec-profile/                        (feature)
     ├── CarDialog.tsx           Fenêtre commune (icône, titre, croix, bouton « Confirmer »)
 ├── RenameCarDialog.tsx     « Renommer » : champ prérempli (testIDs carNameInput, carNameModalConfirm / carNameModalCancel)
 ├── DeleteCarDialog.tsx     « Supprimer » : demande de confirmation (deleteCarModalConfirm / deleteCarModalCancel)
+├── CarPhotoCropDialog.tsx  Recadrage de la photo choisie : glisser / pincer, Carrée / Ronde (carPhotoCropFrame, carPhotoCropConfirm / carPhotoCropCancel, carPhotoShapeSquare / carPhotoShapeRound)
 ```
 
 Il n'y a ni source ni Provider : Profile ne fait aucun appel réseau et ne dépend pas du constructeur.
@@ -85,15 +88,23 @@ La suppression passe d'abord par une alerte de confirmation. Les boutons sont da
 
 ## Image de la voiture choisie par l'utilisateur
 
-Le bouton « Image » ouvre la galerie (`pickCarPhoto`) ; la photo choisie remplace l'image du constructeur partout
+Le bouton « Image » ouvre la galerie (`pickCarPhoto`), puis la fenêtre de recadrage (`CarPhotoCropDialog`) :
+on déplace et on zoome la photo dans un cadre carré, et on choisit la forme, carrée ou ronde.
+L'image enregistrée est une **capture du cadre** (`captureCarPhoto`, react-native-view-shot) : JPEG si carrée,
+PNG aux coins transparents si ronde. La forme est donc dans l'image elle-même, et se voit partout sans code en plus
 (page compte, QuickSwitch, carte, widgets), car elle est écrite sous la même clé `<vin>/image`.
+`toImageUri` reconnaît le PNG à sa signature.
+React Native ne sait pas découper une image : sans la capture, il aurait fallu recadrer dans chaque vue et dans le natif des widgets.
 L'image du constructeur est mise de côté sous `<vin>/originalImage` (vide si la voiture n'en avait pas).
 Si une photo est déjà affichée, une alerte propose [annuler, image d'origine, autre photo].
 
 - `CarImageRepository.save` (ajout de la voiture, `kelec-login`) **garde la photo de l'utilisateur** : une voiture réajoutée
   ne la perd pas, seule l'image d'origine mise de côté est remplacée.
 - Les vues qui affichent l'image (`useCarImage`) sont prévenues par `CarImageRepository.subscribe` : pas besoin de `reloadUser`.
-- La photo est réduite (1024 px, JPEG 80 %) car elle est stockée en base64 et envoyée aux widgets.
+- L'image enregistrée fait 640 px de côté, car elle est stockée en base64 et envoyée aux widgets.
+- Les gestes (gesture-handler 3, `useSimultaneousGestures` pan + pinch) gardent toujours l'image sur tout le cadre (`clampOffset`).
+  La fenêtre est un `Modal` : le contenu est dans son propre `GestureHandlerRootView` (nécessaire sur Android).
+- Pour reprendre le cadrage, il faut rechoisir la photo : seule l'image recadrée est gardée.
 
 ## Suppression d'une voiture
 
@@ -201,4 +212,5 @@ Si un mot de passe n'y est pas encore (anciennes versions, où il était stocké
 - `__tests__/ProfileView/ReorderTransition.test.tsx` : le vol des images, aller et retour (confirmation, annulation).
   jest ne met rien en page : `measureInWindow` est simulé et la mise en page de la liste est signalée à la main (`onLayout`).
 - Tests d'intégration : `__tests__/ProfileView/ProfileView.test.tsx` (grande carte, « Modifier l'ordre » : monter, descendre, annuler ; suppression ; ajout)
-  `RenameCar.test.tsx` et `CarImage.test.tsx` (galerie simulée dans `jest.setup.js`).
+  `RenameCar.test.tsx` et `CarImage.test.tsx` (galerie et capture simulées dans `jest.setup.js` ; les gestes ne se testent pas,
+leur calcul est testé dans `cropGeometry.test.ts`).

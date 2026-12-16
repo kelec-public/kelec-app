@@ -72,6 +72,11 @@ jest.mock('react-native-image-picker', () => ({
     launchImageLibrary: jest.fn(() => Promise.resolve({ didCancel: true })),
 }), { virtual: true });
 
+// recadrage de la photo : l'image enregistrée est une capture du cadre
+jest.mock('react-native-view-shot', () => ({
+    captureRef: jest.fn(() => Promise.resolve('cropped')),
+}), { virtual: true });
+
 jest.mock('react-native-share', () => {
     return {
         open: jest.fn()

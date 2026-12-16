@@ -4,7 +4,7 @@ import UserAccount from "../../../src/lib/clients/accounts/userAccount";
 import CarModel from "../../../src/lib/clients/cars/carModel";
 import { RenaultCredentials } from "../../../src/lib/clients/carMakers/renaultCredentials";
 import * as sharedPlatformsData from "../../../src/lib/storage/sharedPlatformsData";
-import { AccountRepository, CarImageRepository, ConnectedStatusRepository, GarageService, useCarImage } from "../../../src/packages/kelec-garage";
+import { AccountRepository, CarImageRepository, ConnectedStatusRepository, GarageService, toImageUri, useCarImage } from "../../../src/packages/kelec-garage";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 const car = (vin: string, email: string) =>
@@ -116,6 +116,11 @@ describe('CarImageRepository', () => {
         const { result } = renderHook(() => useCarImage('VIN8'));
         expect(result.current).toBe('photo');
     });
+});
+
+test('toImageUri reconnaît une image PNG (photo ronde) ou JPEG', () => {
+    expect(toImageUri('iVBORw0KGgoAAA')).toBe('data:image/png;base64,iVBORw0KGgoAAA');
+    expect(toImageUri('/9j/4AAQ')).toBe('data:image/jpeg;base64,/9j/4AAQ');
 });
 
 describe("CarImageRepository : photo de l'utilisateur", () => {

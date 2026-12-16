@@ -1936,6 +1936,28 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - react-native-view-shot (6.4.1):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - React-NativeModulesApple (0.89.0):
     - hermes-engine
     - React-bridging
@@ -2791,6 +2813,7 @@ DEPENDENCIES:
   - react-native-maps (from `../node_modules/react-native-maps`)
   - react-native-pager-view (from `../node_modules/react-native-pager-view`)
   - react-native-safe-area-context (from `../node_modules/react-native-safe-area-context`)
+  - react-native-view-shot (from `../node_modules/react-native-view-shot`)
   - React-NativeModulesApple (from `../node_modules/react-native/ReactCommon/react/nativemodule/core/platform/ios`)
   - React-networking (from `../node_modules/react-native/ReactCommon/react/networking`)
   - React-oscompat (from `../node_modules/react-native/ReactCommon/oscompat`)
@@ -2956,6 +2979,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-pager-view"
   react-native-safe-area-context:
     :path: "../node_modules/react-native-safe-area-context"
+  react-native-view-shot:
+    :path: "../node_modules/react-native-view-shot"
   React-NativeModulesApple:
     :path: "../node_modules/react-native/ReactCommon/react/nativemodule/core/platform/ios"
   React-networking:
@@ -3109,6 +3134,7 @@ SPEC CHECKSUMS:
   react-native-maps: b2e08222147704465713bff8ac35aeb9bc021077
   react-native-pager-view: f084caaa0cdc17213baa20368499ed0c3575638d
   react-native-safe-area-context: 35427725d70cd1a861da5e8ac88baa2656fdbed1
+  react-native-view-shot: 9d3492990d3b503805e39d295ecb6d891ff560cb
   React-NativeModulesApple: 049d0d558734a7c319e22e1382e0f29aea6b1b9d
   React-networking: bb13a582685ecce4a24c3042566ba750612c1249
   React-oscompat: d437aa1e89a9338cd458068fedf421402622415c

@@ -9,6 +9,7 @@ import MainContext from '../../../lib/Contexts/MainContext';
 import Text from '../../../screen/Common/CustomText';
 import { useProfileController } from '../controllers/useProfileController';
 import ProfileHeader from './ProfileHeader';
+import CarPhotoCropDialog from './CarPhotoCropDialog';
 import FeaturedCarCard from './FeaturedCarCard';
 import CarTile from './CarTile';
 import ProfileActionsBar from './ProfileActionsBar';
@@ -116,6 +117,12 @@ function ProfileView(): React.JSX.Element {
                 onImagesAwayChange={setImagesAway}
                 onClose={controller.closeReorder}
                 onConfirm={controller.saveOrder}
+            />
+            <CarPhotoCropDialog
+                photo={controller.photoCrop?.photo}
+                onCancel={controller.cancelPhotoCrop}
+                onConfirm={controller.saveCroppedPhoto}
+                onError={controller.failPhotoCrop}
             />
         </View>
     );

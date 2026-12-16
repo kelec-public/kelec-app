@@ -1,4 +1,3 @@
-import { buildUserAccount } from "../../src/packages/kelec-garage";
 import * as sharedPlatformsData from '../../src/lib/storage/sharedPlatformsData';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import CarModel from "../../src/lib/clients/cars/carModel";
@@ -7,6 +6,7 @@ import UserAccount from "../../src/lib/clients/accounts/userAccount";
 import { render, waitFor, screen, userEvent } from "@testing-library/react-native";
 import { Alert, AlertButton } from "react-native";
 import { launchImageLibrary } from "react-native-image-picker";
+import { captureRef } from "react-native-view-shot";
 import { hasTab, selectTab } from '../../testUtils/tabs';
 import App from "../../App";
 
@@ -52,6 +52,8 @@ jest.mock('../../src/lib/clients/carMakers/renaultClient', () => {
 });
 
 const mockLaunchImageLibrary = launchImageLibrary as jest.Mock;
+const mockCaptureRef = captureRef as jest.Mock;
+const pickedPhoto = { assets: [{ base64: 'photo', width: 4000, height: 3000 }] };
 
 const openProfile = async () => {
     render(<App />);
@@ -72,13 +74,21 @@ test("remplace l'image de la voiture par une photo de l'utilisateur, puis revien
     await openProfile();
     await waitFor(() => expect(displayedImage()).toBe('data:image/jpeg;base64,image1'));
 
-    // pas encore de photo : la galerie s'ouvre directement
-    mockLaunchImageLibrary.mockResolvedValueOnce({ assets: [{ base64: 'photo' }] });
+    // pas encore de photo : la galerie s'ouvre directement, puis l'écran de recadrage
+    mockLaunchImageLibrary.mockResolvedValueOnce(pickedPhoto);
     await userSetup.press(screen.getByTestId('changeCarImageButton'));
-
-    await waitFor(() => expect(displayedImage()).toBe('data:image/jpeg;base64,photo'));
+    await waitFor(() => expect(screen.getByTestId('carPhotoCropFrame')).toBeDefined());
     expect(mockLaunchImageLibrary).toHaveBeenCalledWith(expect.objectContaining({ mediaType: 'photo', includeBase64: true }));
-    expect(await AsyncStorage.getItem('vin1/image')).toBe('photo');
+    // rien n'est enregistré avant la confirmation
+    expect(await AsyncStorage.getItem('vin1/image')).toBe('image1');
+
+    await userSetup.press(screen.getByTestId('carPhotoCropConfirm'));
+
+    // l'image enregistrée est la capture du cadre ; carrée par défaut, donc en JPEG
+    await waitFor(() => expect(displayedImage()).toBe('data:image/jpeg;base64,cropped'));
+    expect(mockCaptureRef).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ format: 'jpg', result: 'base64' }));
+    expect(await AsyncStorage.getItem('vin1/image')).toBe('cropped');
+    expect(screen.queryByTestId('carPhotoCropFrame')).toBeNull();
     expect(alert).not.toHaveBeenCalled();
 
     // avec une photo : choix entre [annuler, image d'origine, autre photo]
@@ -92,6 +102,37 @@ test("remplace l'image de la voiture par une photo de l'utilisateur, puis revien
     await waitFor(() => expect(displayedImage()).toBe('data:image/jpeg;base64,image1'));
     expect(await AsyncStorage.getItem('vin1/image')).toBe('image1');
     expect(await AsyncStorage.getItem('vin1/originalImage')).toBeNull();
+});
+
+test("une photo ronde est enregistrée en PNG (coins transparents)", async () => {
+    const userSetup = userEvent.setup();
+    await openProfile();
+    const roundPng = 'iVBORw0KGgoround';
+    mockCaptureRef.mockResolvedValueOnce(roundPng);
+
+    mockLaunchImageLibrary.mockResolvedValueOnce(pickedPhoto);
+    await userSetup.press(screen.getByTestId('changeCarImageButton'));
+    await waitFor(() => expect(screen.getByTestId('carPhotoShapeRound')).toBeDefined());
+    await userSetup.press(screen.getByTestId('carPhotoShapeRound'));
+    expect(screen.getByTestId('carPhotoShapeRound').props.accessibilityState).toEqual({ selected: true });
+    await userSetup.press(screen.getByTestId('carPhotoCropConfirm'));
+
+    await waitFor(() => expect(displayedImage()).toBe('data:image/png;base64,' + roundPng));
+    expect(mockCaptureRef).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ format: 'png' }));
+});
+
+test("fermer le recadrage ne change pas l'image", async () => {
+    const userSetup = userEvent.setup();
+    await openProfile();
+
+    mockLaunchImageLibrary.mockResolvedValueOnce(pickedPhoto);
+    await userSetup.press(screen.getByTestId('changeCarImageButton'));
+    await waitFor(() => expect(screen.getByTestId('carPhotoCropCancel')).toBeDefined());
+    await userSetup.press(screen.getByTestId('carPhotoCropCancel'));
+
+    await waitFor(() => expect(screen.queryByTestId('carPhotoCropFrame')).toBeNull());
+    expect(mockCaptureRef).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem('vin1/image')).toBe('image1');
 });
 
 test("annuler la galerie ne change pas l'image", async () => {
