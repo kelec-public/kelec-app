@@ -1,10 +1,11 @@
 import {
     CHARGE_BLOCKS, CHARGE_CARD_PRESETS, SUMMARY_CARD_PRESETS, SUMMARY_ITEMS, SUMMARY_NEW_ITEMS, defaultChargesHistoryLayout,
 } from "../../../src/packages/kelec-charge-history/models/ChargesHistoryLayout";
-import { normalizeChargesHistoryLayout } from "../../../src/packages/kelec-charge-history/services/chargesHistoryLayout";
+import { normalizeChargesHistoryLayout, stepTextScale } from "../../../src/packages/kelec-charge-history/services/chargesHistoryLayout";
 import {
     applyResize, cardBlocks, cardDropTarget, cardRects, cardRows, currentStep, isSameCard, resizeSteps, showsRing,
 } from "../../../src/packages/kelec-charge-history/services/chargeCardGrid";
+import { scaleTextStyles } from "../../../src/packages/kelec-charge-history/services/cardTextScale";
 import { gridRows } from "../../../src/packages/kelec-charge-history/services/blockGrid";
 import { SUMMARY_ROW_LIMITS, summaryBlocks, summaryGroups, summaryShownItems } from "../../../src/packages/kelec-charge-history/services/summaryCard";
 import { isDefaultItems, moveItem, normalizeItems, setItemVisible, visibleItems } from "../../../src/packages/kelec-charge-history/services/itemsLayout";
@@ -85,6 +86,31 @@ describe('normalizeChargesHistoryLayout', () => {
         expect(card.sizes.period).toBe('large');
         expect(card.sizes.cost).toBe('medium');
         expect(card.gauge).toBe('ring');
+    });
+});
+
+describe('cards text size', () => {
+    test('only the proposed sizes are kept; the default leaves the system size as is', () => {
+        expect(defaultChargesHistoryLayout().textScale).toBe(1);
+        expect(normalizeChargesHistoryLayout({ textScale: 1.6 }).textScale).toBe(1.6);
+        expect(normalizeChargesHistoryLayout({ textScale: 4 }).textScale).toBe(1);
+        expect(normalizeChargesHistoryLayout({ textScale: 'big' }).textScale).toBe(1);
+    });
+
+    test('one step bigger or smaller, nothing past the ends', () => {
+        expect(stepTextScale(1, 1)).toBe(1.15);
+        expect(stepTextScale(1, -1)).toBe(0.85);
+        expect(stepTextScale(0.85, -1)).toBeNull();
+        expect(stepTextScale(1.3, 1)).toBe(1.45);
+        expect(stepTextScale(1.6, 1)).toBeNull();
+    });
+
+    test('only the texts of the styles are scaled', () => {
+        const styles = { text: { fontSize: 10, lineHeight: 12, color: 'red' }, box: { width: 30 } };
+        const scaled = scaleTextStyles(styles, 1.5);
+        expect(scaled.text).toEqual({ fontSize: 15, lineHeight: 18, color: 'red' });
+        expect(scaled.box).toBe(styles.box);
+        expect(scaleTextStyles(styles, 1)).toBe(styles);
     });
 });
 

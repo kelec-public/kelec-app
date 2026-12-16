@@ -15,6 +15,7 @@ import { formatChargePeriod } from "../../services/chargePeriod";
 import { statsFitOnOneLine } from "../../services/statsRow";
 import BatteryPlusIcon from "../BatteryPlusIcon";
 import { useHistoryColours } from "../historyColours";
+import { useCardScale, useScaledStyles } from "../cardScale";
 
 const STAT_ICON_SIZE = 14;
 const LARGE_ICON_SIZE = 18;
@@ -35,11 +36,14 @@ function useBlockContent(charge: Charge, placeholder: boolean) {
     const colours = useHistoryColours();
     const { appPreferences, languageHandler } = useContext(MainContext);
     const costs = useContext(ChargeCostsContext);
+    const { size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
 
     return (id: ChargeBlockId, size: ChargeBlockSize): BlockContent | null => {
         const iconColour = size === 'medium' ? colours.text : colours.secondaryText;
-        const iconSize = size === 'large' ? LARGE_ICON_SIZE : STAT_ICON_SIZE;
-        const textStyle = [size === 'large' ? styles.largeText : styles.statText, { color: colours.text }];
+        const iconBase = size === 'large' ? LARGE_ICON_SIZE : STAT_ICON_SIZE;
+        const iconSize = scaled(iconBase);
+        const textStyle = [size === 'large' ? scaledStyles.largeText : scaledStyles.statText, { color: colours.text }];
         const icon = (name: string, testID?: string) => <Icon testID={testID} name={name} size={iconSize} color={iconColour} />;
         const levelDelta = charge.getEndPercentage() - charge.getStartPercentage();
 
@@ -53,13 +57,13 @@ function useBlockContent(charge: Charge, placeholder: boolean) {
                 };
             case 'levelDelta':
                 return {
-                    icon: <BatteryPlusIcon color={iconColour} size={size === 'large' ? 15 : 10} />,
+                    icon: <BatteryPlusIcon color={iconColour} size={scaled(size === 'large' ? 15 : 10)} />,
                     value: <Text testID={'batteryPercentageCharged'} style={textStyle}>{levelDelta >= 0 ? '+' : ''}{levelDelta}%</Text>,
                 };
             case 'power':
                 // icône plutôt qu'un « ø » écrit : elle ne grossit pas avec la police (le texte débordait de la place de l'icône)
                 return {
-                    icon: <CommunityIcon name="diameter-variant" size={iconSize + 2} color={iconColour} />,
+                    icon: <CommunityIcon name="diameter-variant" size={scaled(iconBase + 2)} color={iconColour} />,
                     value: <Text testID={'averagePowerText'} style={textStyle}>{charge.getAverageChargeSpeed().toFixed(2)} kW</Text>,
                 };
             case 'v2gCharged':
@@ -110,7 +114,7 @@ function useBlockContent(charge: Charge, placeholder: boolean) {
                                 Alert.alert(languageHandler.getTranslation('inaccurate_mileage'), languageHandler.getTranslation('inaccurate_mileage_alert'));
                             }}
                         >
-                            <Icon name="warning" size={14} color="red" />
+                            <Icon name="warning" size={scaled(14)} color="red" />
                         </TouchableOpacity>
                     ),
                 };
@@ -134,10 +138,11 @@ type StatProps = {
 
 /** Petit bloc : icône au-dessus, valeur en dessous. */
 function Stat({ content, inGrid, onMeasure, testID }: StatProps): React.JSX.Element {
+    const { size: scaled } = useCardScale();
     return (
         <View style={[styles.stat, inGrid && styles.statInGrid]}>
             <View testID={testID} style={styles.stat} onLayout={(event: LayoutChangeEvent) => onMeasure?.(event.nativeEvent.layout.width)}>
-                <View style={styles.statIcon}>{content.icon}</View>
+                <View style={[styles.statIcon, { height: scaled(16) }]}>{content.icon}</View>
                 <View style={styles.inline}>
                     {content.value}
                     {content.accessory}
@@ -149,8 +154,9 @@ function Stat({ content, inGrid, onMeasure, testID }: StatProps): React.JSX.Elem
 
 function StatSeparator({ hidden }: { readonly hidden: boolean }): React.JSX.Element | null {
     const colours = useHistoryColours();
+    const { size: scaled } = useCardScale();
     if (hidden) return null;
-    return <View testID="statSeparator" style={[styles.statSeparator, { backgroundColor: colours.separator }]} />;
+    return <View testID="statSeparator" style={[styles.statSeparator, { height: scaled(18), backgroundColor: colours.separator }]} />;
 }
 
 /**
@@ -231,16 +237,18 @@ function LevelsBlock({ charge, size }: { readonly charge: Charge; readonly size:
     const colours = useHistoryColours();
     const { dcThresholdKw } = useChargesHistory();
     const isDC = charge.isDCCharge(dcThresholdKw);
+    const { size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
     const isLarge = size === 'large';
-    const levelStyle = [isLarge ? styles.levelText : styles.levelTextMedium, { color: colours.text }];
+    const levelStyle = [isLarge ? scaledStyles.levelText : scaledStyles.levelTextMedium, { color: colours.text }];
     return (
         <View style={[styles.levelsRow, !isLarge && styles.mediumItem]}>
             {/* prise Type 2 en AC, CCS2 en DC */}
             <View testID={'chargeCurrentType'} accessible={true} accessibilityLabel={isDC ? 'DC' : 'AC'}>
-                <CommunityIcon name={isDC ? 'ev-plug-ccs2' : 'ev-plug-type2'} size={isLarge ? 18 : 15} color={colours.text} />
+                <CommunityIcon name={isDC ? 'ev-plug-ccs2' : 'ev-plug-type2'} size={scaled(isLarge ? 18 : 15)} color={colours.text} />
             </View>
             <Text testID={'chargeStartLevelText'} style={levelStyle}>{charge.getStartPercentage()}%</Text>
-            <Icon name="arrow-forward" size={isLarge ? 17 : 14} color={colours.secondaryText} />
+            <Icon name="arrow-forward" size={scaled(isLarge ? 17 : 14)} color={colours.secondaryText} />
             <Text testID={'endPercentage'} style={[levelStyle, styles.endLevel]}>{charge.getEndPercentage()}%</Text>
         </View>
     );
@@ -266,15 +274,17 @@ export function LargeBlock({ charge, id, placeholder = false }: { readonly charg
     const colours = useHistoryColours();
     const { edits } = useChargesHistory();
     const contentOf = useBlockContent(charge, placeholder);
+    const { size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
 
     if (id === 'period') {
         return (
             <View style={styles.inline}>
-                <Text testID={'chargePeriod'} style={[styles.caption, { color: colours.secondaryText }]}>
+                <Text testID={'chargePeriod'} style={[scaledStyles.caption, { color: colours.secondaryText }]}>
                     {formatChargePeriod(charge.getStartDate(), charge.getEndDate())}
                 </Text>
                 {/* corrigée à la main (pour une charge fusionnée : une de ses sous-charges) */}
-                {edits.isEdited(charge) && <Icon testID={'editedChargeIcon'} name="edit-note" size={14} color={colours.text} />}
+                {edits.isEdited(charge) && <Icon testID={'editedChargeIcon'} name="edit-note" size={scaled(14)} color={colours.text} />}
             </View>
         );
     }
@@ -342,18 +352,19 @@ const styles = StyleSheet.create({
         minWidth: '50%',
     },
     statIcon: {
-        height: 16,
         justifyContent: 'flex-end',
     },
+    // les valeurs passent à la ligne plutôt que de déborder (grande police)
     statText: {
+        flexShrink: 1,
         fontSize: 11,
     },
     largeText: {
+        flexShrink: 1,
         fontSize: 16,
     },
     statSeparator: {
         width: 1,
-        height: 18,
     },
     mediumRow: {
         flexDirection: 'row',

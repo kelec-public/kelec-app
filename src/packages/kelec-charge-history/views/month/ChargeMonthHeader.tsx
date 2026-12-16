@@ -10,6 +10,7 @@ import { ChargeMonth } from "../../models/ChargeMonth";
 import { sumCosts } from "../../services/chargeCost";
 import ChargeCostsContext from "../../controllers/ChargeCostsContext";
 import { useHistoryColours } from "../historyColours";
+import { useCardScale, useScaledStyles } from "../cardScale";
 import { useChargesLayout } from "../../controllers/ChargesLayoutContext";
 import { visibleItems } from "../../services/itemsLayout";
 
@@ -43,7 +44,9 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
         () => costs && sumCosts(month.charges.map(costs.costOf)),
         [costs, month],
     );
-    const statTextStyle = [styles.statText, { color: colours.text }];
+    const { scale: textScale, size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
+    const statTextStyle = [scaledStyles.statText, { color: colours.text }];
     const { monthHeader } = useChargesLayout();
     // le coût n'existe qu'avec des tarifs
     const stats = visibleItems(monthHeader).filter(id => id !== 'cost' || (costs && totalCost !== null));
@@ -70,7 +73,7 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
     const stacked = stats.length > 0 && widths.content > 0 && widths.title > 0 && widths.stats > 0
         && widths.title + CONTENT_GAP + widths.stats > widths.content;
     const title = languageHandler.getTranslation(MONTH_KEYS[month.monthNumber]) + " " + month.year;
-    const titleStyle = [surfaces.sectionTitle, { color: colours.text }];
+    const titleStyle = [surfaces.sectionTitle, { fontSize: surfaces.sectionTitle.fontSize * textScale, color: colours.text }];
 
     return (
         <Pressable testID="chargeIndexArrow" onPress={onToggle} style={styles.container}>
@@ -91,8 +94,8 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
                     {/* nombre de charges du mois ; l'éclair est centré sur le texte */}
                     {monthHeader.showCount && (
                         <View style={styles.countRow}>
-                            <Text style={[styles.count, { color: colours.text }]} testID="chargeIndexCount">{month.charges.length}</Text>
-                            <Icon name="bolt" size={COUNT_ICON_SIZE} color={theme.colors.chargeAdded} />
+                            <Text style={[scaledStyles.count, { color: colours.text }]} testID="chargeIndexCount">{month.charges.length}</Text>
+                            <Icon name="bolt" size={scaled(COUNT_ICON_SIZE)} color={theme.colors.chargeAdded} />
                         </View>
                     )}
                 </View>
@@ -104,14 +107,14 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
                                 case 'energy':
                                     return (
                                         <View key={id} style={styles.stat}>
-                                            <Icon name="battery-3-bar" size={STAT_ICON_SIZE} color={colours.secondaryText} />
+                                            <Icon name="battery-3-bar" size={scaled(STAT_ICON_SIZE)} color={colours.secondaryText} />
                                             <Text style={statTextStyle} testID="chargeIndexEnergyRecovered">{month.totalEnergyRecovered} kWh</Text>
                                         </View>
                                     );
                                 case 'time':
                                     return (
                                         <View key={id} style={styles.stat}>
-                                            <Icon name="schedule" size={STAT_ICON_SIZE} color={colours.secondaryText} />
+                                            <Icon name="schedule" size={scaled(STAT_ICON_SIZE)} color={colours.secondaryText} />
                                             <Text style={statTextStyle} testID="chargeIndexTimeCharged">
                                                 {month.totalTimeCharged[0]}{'h '}{formatNumberWithLeadingZero(month.totalTimeCharged[1])}{'min'}
                                             </Text>
@@ -120,7 +123,7 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
                                 case 'cost':
                                     return costs && totalCost !== null && (
                                         <View key={id} style={styles.stat}>
-                                            <Icon name="payments" size={STAT_ICON_SIZE} color={colours.secondaryText} />
+                                            <Icon name="payments" size={scaled(STAT_ICON_SIZE)} color={colours.secondaryText} />
                                             <Text style={statTextStyle} testID="chargeIndexCost">{' '}{costs.format(totalCost)}</Text>
                                         </View>
                                     );
@@ -132,7 +135,7 @@ function ChargeMonthHeader({ month, expanded, onToggle }: Props): React.JSX.Elem
 
             {/* chevron vers la droite : mois replié ; vers le bas : mois déplié */}
             <Animated.View style={{ transform: [{ rotate }] }}>
-                <Icon name="arrow-forward-ios" size={15} color={colours.secondaryText} />
+                <Icon name="arrow-forward-ios" size={scaled(15)} color={colours.secondaryText} />
             </Animated.View>
         </Pressable>
     )

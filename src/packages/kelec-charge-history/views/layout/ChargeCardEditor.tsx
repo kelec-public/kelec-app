@@ -10,6 +10,7 @@ import {
 } from "../../services/chargeCardGrid";
 import { useHistoryColours } from "../historyColours";
 import ChargeLevelRing from "../ChargeLevelRing";
+import { useCardScale } from "../cardScale";
 import { ChargeBlockPreview } from "../card/ChargeCardBlocks";
 import SizeHandle from "../detail/SizeHandle";
 import BlockGridEditor, { SIZE_KEYS, Segments, SheetGroup } from "./BlockGridEditor";
@@ -36,6 +37,7 @@ const GAUGE_KEYS: Record<ChargeGaugeStyle, string> = { ring: "chargeLevelRing", 
  */
 function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDraggingChange }: Props): React.JSX.Element {
     const colours = useHistoryColours();
+    const { size: scaled } = useCardScale();
     const { languageHandler } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
 
@@ -86,7 +88,7 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
                             onPress={() => openSheet('gauge')}
                             style={[styles.block, { backgroundColor: colours.surface }]}
                         >
-                            <ChargeLevelRing size={RING_SIZE} startLevel={charge.getStartPercentage()} endLevel={charge.getEndPercentage()} isV2G={charge.isV2G} />
+                            <ChargeLevelRing size={scaled(RING_SIZE)} startLevel={charge.getStartPercentage()} endLevel={charge.getEndPercentage()} isV2G={charge.isV2G} />
                         </Pressable>
                         {/* agrandi, l'anneau devient la barre */}
                         {ringSizeHandle && <SizeHandle {...ringSizeHandle} testID="sizeChargeCardEditorRing" />}

@@ -11,6 +11,7 @@ import OpenChargeContext from "../controllers/OpenChargeContext";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
 import ChargeLevelRing from "./ChargeLevelRing";
 import { useHistoryColours } from "./historyColours";
+import { useCardScale, useScaledStyles } from "./cardScale";
 import { useChargesLayout } from "../controllers/ChargesLayoutContext";
 import { ChargeBlockId } from "../models/ChargesHistoryLayout";
 import { CardRow, cardBlocks, cardRows, showsRing } from "../services/chargeCardGrid";
@@ -58,6 +59,8 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
     const { dcThresholdKw } = useChargesHistory();
     const costs = useContext(ChargeCostsContext);
     const { charge: cardLayout } = useChargesLayout();
+    const { size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
     const isDC = charge.isDCCharge(dcThresholdKw);
 
     const getBackgroundColour = () => {
@@ -123,7 +126,7 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                 {/* l'anneau, centré sur la hauteur des blocs */}
                 {showsRing(cardLayout) && (
                     <View style={styles.ring}>
-                        <ChargeLevelRing size={62} startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
+                        <ChargeLevelRing size={scaled(62)} startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
                     </View>
                 )}
                 <View style={styles.details}>
@@ -136,10 +139,10 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                             hitSlop={8}
                             onPress={openSubCharges}
                         >
-                            <Icon testID={'mergeChargeIcon'} name="merge" size={13} color={colours.text} />
-                            <Text testID={'mergeChargeCount'} style={[styles.caption, { color: colours.secondaryText }]}>{charge.getSubCharges().length}</Text>
-                            <Text style={[styles.caption, { color: colours.secondaryText }]}>{languageHandler.getTranslation('mergedChargesLabel')}</Text>
-                            <Icon name="arrow-forward-ios" size={11} color={colours.text} />
+                            <Icon testID={'mergeChargeIcon'} name="merge" size={scaled(13)} color={colours.text} />
+                            <Text testID={'mergeChargeCount'} style={[scaledStyles.caption, { color: colours.secondaryText }]}>{charge.getSubCharges().length}</Text>
+                            <Text style={[scaledStyles.caption, { color: colours.secondaryText }]}>{languageHandler.getTranslation('mergedChargesLabel')}</Text>
+                            <Icon name="arrow-forward-ios" size={scaled(11)} color={colours.text} />
                         </TouchableOpacity>
                     )}
                 </View>

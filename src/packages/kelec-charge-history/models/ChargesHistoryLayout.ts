@@ -74,7 +74,15 @@ export type ChargesHistoryLayout = {
         showToggle: boolean;
     };
     charge: ChargeCardLayout;
+    /**
+     * Taille des textes et des icônes des cartes (bilan, mois, charges), relative à celle du système :
+     * 1 la laisse telle quelle. Une des valeurs de `CARD_TEXT_SCALES`.
+     */
+    textScale: number;
 };
+
+/** Tailles proposées pour les textes et les icônes des cartes (boutons − et + de la personnalisation). */
+export const CARD_TEXT_SCALES: readonly number[] = [0.85, 1, 1.15, 1.3, 1.45, 1.6];
 
 /** Bilan : blocs (ordre, masqués) et taille de chacun. */
 export type SummaryCardLayout = ItemsLayout<SummaryItemId> & {
@@ -215,4 +223,5 @@ export const defaultChargesHistoryLayout = (): ChargesHistoryLayout => ({
     monthHeader: { order: [...MONTH_STATS], hidden: [], showCount: true },
     monthContent: { showDays: true, showToggle: true },
     charge: CHARGE_CARD_PRESETS.detailed(),
+    textScale: 1,
 });

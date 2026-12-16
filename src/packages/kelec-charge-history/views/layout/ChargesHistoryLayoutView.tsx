@@ -27,6 +27,7 @@ import ChargeCostsContext from "../../controllers/ChargeCostsContext";
 import ChargesLayoutContext from "../../controllers/ChargesLayoutContext";
 import { groupChargeMonths, sortByStartDate } from "../../services/chargeMonths";
 import { isDefaultItems, moveItem, setItemVisible } from "../../services/itemsLayout";
+import { stepTextScale } from "../../services/chargesHistoryLayout";
 import { useHistoryColours } from "../historyColours";
 import ChargeCardEditor from "./ChargeCardEditor";
 import SummaryCardEditor from "./SummaryCardEditor";
@@ -142,7 +143,21 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
             edges={['top', 'left', 'right']}
             style={[commonStyles.flex, { backgroundColor: colours.background }]}
         >
-            <PageHeader title={t("customizeHistory")} onBack={onBack} backTestID="chargesHistoryLayoutBackButton" />
+            <PageHeader
+                title={t("customizeHistory")}
+                onBack={onBack}
+                backTestID="chargesHistoryLayoutBackButton"
+                // taille des textes et des icônes des cartes, par-dessus celle du système
+                actions={([-1, 1] as const).map(step => {
+                    const next = stepTextScale(layout.textScale, step);
+                    return {
+                        icon: step < 0 ? 'text-decrease' : 'text-increase',
+                        testID: step < 0 ? 'layoutTextSmaller' : 'layoutTextBigger',
+                        disabled: next === null,
+                        onPress: () => update(current => ({ ...current, textScale: stepTextScale(current.textScale, step) ?? current.textScale })),
+                    };
+                })}
+            />
             <ChargeCostsContext.Provider value={costs}>
               <ChargesLayoutContext.Provider value={layout}>
                 <ScrollView

@@ -7,6 +7,7 @@ import MainContext from "../../../../lib/Contexts/MainContext";
 import { ALL_YEARS, ChargesSummary, ChargesSummaryMetric } from "../../models/ChargesYearSummary";
 import { formatAxisValue, getChartScale, getMetricValue } from "../../services/chargesYearSummary";
 import { useHistoryColours } from "../historyColours";
+import { useCardScale, useScaledStyles } from "../cardScale";
 
 /** Hauteur de la zone des barres, de la ligne 0 à la graduation la plus haute (graphique en grand ; `height` sinon). */
 export const PLOT_HEIGHT = 162;
@@ -14,6 +15,8 @@ export const PLOT_HEIGHT = 162;
 export const MEDIUM_PLOT_HEIGHT = 90;
 const GRID_LINE_HEIGHT = 2;
 const AXIS_LABEL_HEIGHT = 12;
+/** Largeur des graduations (à la taille des textes des cartes). */
+const AXIS_WIDTH = 24;
 const BAR_WIDTH = 14;
 /** Au-delà, les années sont abrégées sous les barres (« '24 ») pour tenir dans leur colonne. */
 const MAX_FULL_YEAR_LABELS = 6;
@@ -45,6 +48,8 @@ function ChargesYearChart({ summary, metric, onPressBar, height = PLOT_HEIGHT }:
     const theme = useTheme();
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
+    const { scale: textScale } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
 
     const monthInitials = useMemo(() => getMonthInitials(languageHandler.getLanguage()), [languageHandler]);
     const labels = getBarLabels(summary, monthInitials);
@@ -56,12 +61,12 @@ function ChargesYearChart({ summary, metric, onPressBar, height = PLOT_HEIGHT }:
 
     return (
         <View testID="yearChart" style={styles.container}>
-            <View style={[styles.axis, { height }]}>
+            <View style={{ width: AXIS_WIDTH * textScale, height }}>
                 {ticks.map(tick => (
                     <Text
                         key={tick}
                         numberOfLines={1}
-                        style={[styles.axisLabel, { color: colours.secondaryText, bottom: toHeight(tick) - AXIS_LABEL_HEIGHT / 2 }]}
+                        style={[scaledStyles.axisLabel, { color: colours.secondaryText, bottom: toHeight(tick) - AXIS_LABEL_HEIGHT * textScale / 2 }]}
                     >
                         {formatAxisValue(tick, languageHandler.getLanguage())}
                     </Text>
@@ -103,7 +108,7 @@ function ChargesYearChart({ summary, metric, onPressBar, height = PLOT_HEIGHT }:
                 </View>
                 <View style={styles.monthLabels}>
                     {labels.map((label, index) => (
-                        <Text key={summary.bars[index].key} testID={`yearChartLabel${index}`} style={[styles.monthLabel, { color: colours.text }]} numberOfLines={1}>
+                        <Text key={summary.bars[index].key} testID={`yearChartLabel${index}`} style={[scaledStyles.monthLabel, { color: colours.text }]} numberOfLines={1} adjustsFontSizeToFit>
                             {label}
                         </Text>
                     ))}
@@ -117,9 +122,6 @@ const styles = StyleSheet.create({
     container: {
         flexDirection: 'row',
         gap: 6,
-    },
-    axis: {
-        width: 24,
     },
     axisLabel: {
         position: 'absolute',

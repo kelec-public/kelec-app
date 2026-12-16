@@ -7,6 +7,7 @@ import MainContext from "../../../../lib/Contexts/MainContext";
 import { ChargeMonth, ChargeMonthDay } from "../../models/ChargeMonth";
 import { getCalendarWeeks } from "../../services/chargeMonths";
 import { useHistoryColours } from "../historyColours";
+import { useCardScale, useScaledStyles } from "../cardScale";
 
 type Props = {
     readonly month: ChargeMonth;
@@ -34,6 +35,10 @@ function ChargeMonthCalendar({ month, days, selectedDay, onPressDay }: Props): R
     const colours = useHistoryColours();
     const { languageHandler, appPreferences } = useContext(MainContext);
 
+    const { size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
+    // la case d'un jour grandit avec les textes, sans dépasser sa colonne
+    const dayBox = { width: scaled(DAY_WIDTH), minHeight: scaled(DAY_HEIGHT) };
     const weekdays = useMemo(() => getWeekdayLabels(languageHandler.getLanguage()), [languageHandler]);
     const weeks = useMemo(() => getCalendarWeeks(month, days), [month, days]);
 
@@ -51,17 +56,17 @@ function ChargeMonthCalendar({ month, days, selectedDay, onPressDay }: Props): R
                     accessibilityState={{ selected, disabled: !day.hasCharge }}
                     disabled={!day.hasCharge}
                     onPress={() => onPressDay(day.day)}
-                    style={[styles.day, selected && { borderColor: theme.colors.chargeAdded, backgroundColor: colours.surface }]}
+                    style={[styles.day, dayBox, selected && { borderColor: theme.colors.chargeAdded, backgroundColor: colours.surface }]}
                 >
                     <Text style={[
-                        styles.dayNumber,
+                        scaledStyles.dayNumber,
                         { color: day.isToday ? colours.today : colours.text }, day.isFuture && styles.future,
                     ]}>
                         {day.day}
                     </Text>
                     {day.hasCharge
-                        ? <Icon testID={'calendarDayCharge' + day.day} name="bolt" size={10} color={boltColour} />
-                        : <View style={styles.boltSpace} />}
+                        ? <Icon testID={'calendarDayCharge' + day.day} name="bolt" size={scaled(10)} color={boltColour} />
+                        : <View style={{ height: scaled(10) }} />}
                 </Pressable>
             </View>
         );
@@ -72,7 +77,7 @@ function ChargeMonthCalendar({ month, days, selectedDay, onPressDay }: Props): R
             <View style={styles.week}>
                 {weekdays.map(label => (
                     <View key={label} style={styles.cell}>
-                        <Text style={[styles.weekday, { color: colours.secondaryText }]}>{label}</Text>
+                        <Text style={[scaledStyles.weekday, { color: colours.secondaryText }]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
                     </View>
                 ))}
             </View>
@@ -85,6 +90,9 @@ function ChargeMonthCalendar({ month, days, selectedDay, onPressDay }: Props): R
         </View>
     );
 }
+
+const DAY_WIDTH = 34;
+const DAY_HEIGHT = 38;
 
 const styles = StyleSheet.create({
     future: {
@@ -104,8 +112,7 @@ const styles = StyleSheet.create({
         fontSize: 12,
     },
     day: {
-        width: 34,
-        height: 38,
+        maxWidth: '100%',
         alignItems: 'center',
         paddingTop: 3,
         gap: 2,
@@ -115,9 +122,6 @@ const styles = StyleSheet.create({
     },
     dayNumber: {
         fontSize: 14,
-    },
-    boltSpace: {
-        height: 10,
     },
 });
 

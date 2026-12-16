@@ -37,6 +37,7 @@ kelec-charge-history/
 │   ├── itemsLayout.ts         Liste d'éléments personnalisable : lecture du stockage, éléments affichés, déplacer, masquer (pur)
 │   ├── chargesHistoryLayout.ts  Personnalisation lue du stockage (valeurs par défaut, tailles permises) (pur)
 │   ├── blockGrid.ts           Carte en blocs (carte d'une charge, bilan) : lignes, positions, place de dépôt d'un bloc glissé (pur)
+│   ├── cardTextScale.ts       Styles aux textes mis à l'échelle (taille des textes des cartes) (pur)
 │   ├── chargeCardGrid.ts      Carte d'une charge : blocs affichés, lignes (sur blockGrid), tailles du menu, modèles (pur)
 │   ├── summaryCard.ts         Bilan : blocs proposés et affichés, lignes (3 petites tuiles, 2 moyennes), groupes de lignes (pur)
 │   ├── chargesSummaryStats.ts Chiffres des blocs du bilan pour une période : coût, prix du kWh, AC / DC, moyennes (pur)
@@ -77,6 +78,7 @@ kelec-charge-history/
 │   ├── layout/BlockGridEditor.tsx   Éditeur d'une carte en blocs : modèles, blocs à glisser, bouton et menu des tailles, réglages, blocs masqués
 │   ├── layout/ChargeCardEditor.tsx  Carte d'une charge dans BlockGridEditor (anneau à gauche, style de la jauge)
 │   ├── layout/SummaryCardEditor.tsx Bilan dans BlockGridEditor (sous son en-tête, inerte)
+│   ├── cardScale.ts                 Taille des textes et des icônes des cartes (useCardScale, useScaledStyles)
 │   ├── card/ChargeCardBlocks.tsx    Blocs de la carte d'une charge (petits, moyens, grands, jauge en barre), communs à la carte et à l'éditeur
 │   ├── SetTariffBanner.tsx      Invitation à définir un tarif (tant qu'il n'y en a pas)
 │   ├── detail/                  Détail d'une charge (CHARGE_DETAIL_ROUTE, param chargeStartDate) :
@@ -240,6 +242,11 @@ une grande (niveaux, prix) toute la largeur (`DETAIL_CARD_SIZES`).
 Bouton de l'en-tête, collé à « … » (`customizeHistoryHeaderButton`), ou feuille « … » → « Personnaliser l'affichage » (`CHARGES_HISTORY_LAYOUT_ROUTE`).
 Même icône que la disposition du détail (`LAYOUT_ICON`, `view-dashboard-edit-outline` : un tableau de bord et un crayon ; pas `tune`, des curseurs qui évoquent les réglages ou les filtres). Par défaut, l'historique est celui d'avant la personnalisation.
 
+- **Taille des textes** : boutons − / + de l'en-tête (`layoutTextSmaller`, `layoutTextBigger`, en groupe comme sur l'historique).
+  Un facteur (`textScale`, un de `CARD_TEXT_SCALES` : 0,85 à 1,6) appliqué aux textes et aux icônes des cartes (bilan, mois, charges),
+  par-dessus la taille du système : les textes suivent déjà la police du système, le facteur s'y ajoute. Le reste de l'app ne change pas.
+  Les pastilles, cases du calendrier, anneau et séparateurs grandissent avec ; pour ne pas déborder, les valeurs des tuiles du bilan
+  et les libellés étroits (mois du graphique, jours de la semaine) rapetissent s'il le faut, les valeurs de la carte d'une charge passent à la ligne.
 - **Premier niveau** : bilan affiché ou non ; charges regroupées par mois, ou toutes à la suite (une carte par charge, sans en-tête ni séparation).
 - **Bilan** : un éditeur en blocs (`SummaryCardEditor`, même mécanique que la carte d'une charge : `BlockGridEditor`), sur le bilan
   de l'année la plus récente, sous son en-tête (inerte). Sans graphique, le titre est celui du bilan.

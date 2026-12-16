@@ -4,7 +4,7 @@ import RenaultCar from "../../../src/lib/clients/cars/renaultCar";
 import Account, { CarMaker } from "../../../src/lib/clients/accounts/account";
 import { render, waitFor, screen, userEvent, fireEvent, within } from "@testing-library/react-native";
 import UserAccount from "../../../src/lib/clients/accounts/userAccount";
-import { Alert } from "react-native";
+import { Alert, StyleSheet } from "react-native";
 import { formatPrice } from "../../../src/packages/kelec-charge-cost";
 
 jest.useFakeTimers();
@@ -307,6 +307,25 @@ test('history layout: size button and its menu (tap or long press)', async () =>
     await user.press(screen.getByTestId('chargeBlockSizeMenuring'));
     await waitFor(() => expect(screen.getByTestId('chargeCardEditorRing')).toBeDefined());
     expect((await storedLayout())?.charge.gauge).toBe('ring');
+});
+
+test('history layout: the text size buttons scale the texts and icons of the cards', async () => {
+    const user = await openHistory();
+    const periodSize = () => StyleSheet.flatten(screen.getAllByTestId('chargePeriod')[0].props.style).fontSize;
+    const baseSize = periodSize();
+    await openLayoutPage(user);
+
+    // un cran plus petit : c'est la plus petite taille, le bouton se désactive
+    await user.press(screen.getByTestId('layoutTextSmaller'));
+    await waitFor(async () => expect((await storedLayout())?.textScale).toBe(0.85));
+    expect(screen.getByTestId('layoutTextSmaller').props.accessibilityState?.disabled).toBe(true);
+
+    await user.press(screen.getByTestId('layoutTextBigger'));
+    await user.press(screen.getByTestId('layoutTextBigger'));
+    await waitFor(async () => expect((await storedLayout())?.textScale).toBe(1.15));
+
+    await closeLayoutPage(user);
+    expect(periodSize()).toBeCloseTo(baseSize * 1.15);
 });
 
 test('history layout: the saved layout is applied at the next opening', async () => {

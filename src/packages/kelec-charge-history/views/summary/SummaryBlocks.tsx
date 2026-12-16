@@ -16,7 +16,8 @@ import { SUMMARY_ROW_LIMITS, summaryGroups } from "../../services/summaryCard";
 import BatteryPlusIcon from "../BatteryPlusIcon";
 import { useHistoryColours } from "../historyColours";
 import ChargesYearChart, { MEDIUM_PLOT_HEIGHT, PLOT_HEIGHT } from "./ChargesYearChart";
-import SummaryTotalRow from "./SummaryTotalRow";
+import SummaryTotalRow, { ICON_BOX_SIZE, ROW_GAP } from "./SummaryTotalRow";
+import { useCardScale, useScaledStyles } from "../cardScale";
 
 type Summary = ReturnType<typeof useChargesYearSummary>;
 type StatId = Exclude<SummaryItemId, 'chart'>;
@@ -35,6 +36,9 @@ type StatContent = {
     acShare?: number;
 };
 
+/** Une valeur rapetisse plutôt que de déborder de sa tuile (grande police). */
+const FIT = { numberOfLines: 1, adjustsFontSizeToFit: true } as const;
+
 const formatDecimal = (value: number, language: string, digits = 1) => value.toLocaleString(language, { maximumFractionDigits: digits });
 
 /**
@@ -50,9 +54,9 @@ function useStatContent(controller: Summary) {
     const { summary, stats } = controller;
 
     const material = (name: string, colour?: string) => (size: number, fallback: string) => <Icon name={name} size={size} color={colour ?? fallback} />;
-    const dash = (testID: string) => ({ value }: ValueStyles) => <Text testID={testID} style={value}>–</Text>;
+    const dash = (testID: string) => ({ value }: ValueStyles) => <Text testID={testID} style={value} {...FIT}>–</Text>;
     const duration = (minutes: number, testID: string) => ({ value, unit }: ValueStyles) => (
-        <Text style={value} testID={testID}>
+        <Text style={value} testID={testID} {...FIT}>
             {Math.floor(minutes / 60)}
             <Text style={unit}>{'h '}</Text>
             {formatNumberWithLeadingZero(Math.floor(minutes % 60))}
@@ -60,7 +64,7 @@ function useStatContent(controller: Summary) {
         </Text>
     );
     const withUnit = (text: string, unitText: string, testID: string) => ({ value, unit }: ValueStyles) => (
-        <Text style={value} testID={testID}>
+        <Text style={value} testID={testID} {...FIT}>
             {text}
             <Text style={unit}>{unitText}</Text>
         </Text>
@@ -72,7 +76,7 @@ function useStatContent(controller: Summary) {
                 return {
                     icon: material('bolt', theme.colors.chargeAdded),
                     label: t("totalChargesCount"),
-                    value: ({ value }) => <Text style={value} testID="summaryTotalCount">{summary.totalCount}</Text>,
+                    value: ({ value }) => <Text style={value} testID="summaryTotalCount" {...FIT}>{summary.totalCount}</Text>,
                 };
             case 'time':
                 return { icon: material('schedule'), label: t("totalChargingTime"), value: duration(summary.totalMinutes, "summaryTotalTime") };
@@ -88,7 +92,7 @@ function useStatContent(controller: Summary) {
                 return {
                     icon: material('payments'),
                     label: t("totalCost"),
-                    value: cost ? ({ value }) => <Text style={value} testID="summaryTotalCost">{costs.format(cost.total)}</Text> : dash("summaryTotalCost"),
+                    value: cost ? ({ value }) => <Text style={value} testID="summaryTotalCost" {...FIT}>{costs.format(cost.total)}</Text> : dash("summaryTotalCost"),
                     detail: cost && cost.missing > 0 ? t("chargesWithoutPrice").replace('{count}', String(cost.missing)) : undefined,
                 };
             }
@@ -178,16 +182,18 @@ function SummaryStat({ content, size, filled }: StatProps): React.JSX.Element {
     const colours = useHistoryColours();
     const isDarkMode = useColorScheme() === 'dark';
     const valueColour = isDarkMode ? NEUTRAL_ZERO : NEUTRAL_500;
-    const unit = [styles.unit, { color: colours.secondaryText }];
+    const { size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
+    const unit = [scaledStyles.unit, { color: colours.secondaryText }];
     const background = filled && { backgroundColor: colours.surface };
 
     if (size === 'large') {
         return (
             <View>
-                <SummaryTotalRow icon={content.icon(16, colours.text)} label={content.label} detail={content.detail}>
-                    {content.value({ value: [styles.largeValue, { color: valueColour }], unit })}
+                <SummaryTotalRow icon={content.icon(scaled(16), colours.text)} label={content.label} detail={content.detail}>
+                    {content.value({ value: [scaledStyles.largeValue, { color: valueColour }], unit })}
                 </SummaryTotalRow>
-                {content.acShare !== undefined && <View style={styles.largeBar}><AcDcBar acShare={content.acShare} /></View>}
+                {content.acShare !== undefined && <View style={[styles.largeBar, { marginLeft: scaled(ICON_BOX_SIZE) + ROW_GAP }]}><AcDcBar acShare={content.acShare} /></View>}
             </View>
         );
     }
@@ -195,22 +201,22 @@ function SummaryStat({ content, size, filled }: StatProps): React.JSX.Element {
         return (
             <View style={[styles.tile, background]}>
                 <View style={styles.tileHeader}>
-                    {content.icon(15, colours.secondaryText)}
-                    <Text style={[styles.tileLabel, { color: colours.secondaryText }]} numberOfLines={2}>{content.label}</Text>
+                    {content.icon(scaled(15), colours.secondaryText)}
+                    <Text style={[scaledStyles.tileLabel, { color: colours.secondaryText }]} numberOfLines={2}>{content.label}</Text>
                 </View>
-                {content.value({ value: [styles.mediumValue, { color: valueColour }], unit })}
+                {content.value({ value: [scaledStyles.mediumValue, { color: valueColour }], unit })}
                 {content.acShare !== undefined && <AcDcBar acShare={content.acShare} />}
                 {content.detail && content.acShare === undefined && (
-                    <Text style={[styles.tileDetail, { color: colours.secondaryText }]} numberOfLines={1}>{content.detail}</Text>
+                    <Text style={[scaledStyles.tileDetail, { color: colours.secondaryText }]} numberOfLines={1}>{content.detail}</Text>
                 )}
             </View>
         );
     }
     return (
         <View style={[styles.tile, styles.smallTile, background]}>
-            {content.icon(15, colours.secondaryText)}
-            {content.value({ value: [styles.smallValue, { color: valueColour }], unit: [styles.smallUnit, { color: colours.secondaryText }] })}
-            <Text style={[styles.smallLabel, { color: colours.secondaryText }]} numberOfLines={2}>{content.label}</Text>
+            {content.icon(scaled(15), colours.secondaryText)}
+            {content.value({ value: [scaledStyles.smallValue, { color: valueColour }], unit: [scaledStyles.smallUnit, { color: colours.secondaryText }] })}
+            <Text style={[scaledStyles.smallLabel, { color: colours.secondaryText }]} numberOfLines={2}>{content.label}</Text>
         </View>
     );
 }
@@ -255,6 +261,7 @@ type BlocksProps = {
  */
 export function SummaryBlocks({ controller, blocks, onPressBar }: BlocksProps): React.JSX.Element {
     const colours = useHistoryColours();
+    const { size: scaled } = useCardScale();
     return (
         <>
             {summaryGroups(blocks, SUMMARY_ROW_LIMITS).map(group => {
@@ -263,7 +270,7 @@ export function SummaryBlocks({ controller, blocks, onPressBar }: BlocksProps): 
                         <View key={group.ids.join('-')}>
                             {group.ids.map((id, index) => (
                                 <Fragment key={id}>
-                                    {index > 0 && <View style={[styles.separator, { backgroundColor: colours.separator }]} />}
+                                    {index > 0 && <View style={[styles.separator, { marginLeft: scaled(ICON_BOX_SIZE) + ROW_GAP, backgroundColor: colours.separator }]} />}
                                     <SummaryBlock controller={controller} id={id} size="large" onPressBar={onPressBar} />
                                 </Fragment>
                             ))}
@@ -291,7 +298,6 @@ export function SummaryBlocks({ controller, blocks, onPressBar }: BlocksProps): 
 const styles = StyleSheet.create({
     separator: {
         ...surfaces.divider,
-        marginLeft: 42,
     },
     largeValue: {
         fontSize: 16,
@@ -300,7 +306,6 @@ const styles = StyleSheet.create({
         fontSize: 11,
     },
     largeBar: {
-        marginLeft: 42,
         marginBottom: 9,
     },
     bar: {

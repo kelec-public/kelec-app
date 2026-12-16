@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import Text from "../../../../screen/Common/CustomText";
 import { useHistoryColours } from "../historyColours";
+import { useCardScale, useScaledStyles } from "../cardScale";
 
 type Props = {
     /** Nom d'une icône MaterialIcons, ou l'icône elle-même (ex. une autre famille). */
@@ -15,22 +16,29 @@ type Props = {
     readonly children: React.ReactNode;
 }
 
+/** Diamètre de la pastille de l'icône (à la taille des textes des cartes) ; avec l'écart, le retrait des traits sous la ligne. */
+export const ICON_BOX_SIZE = 30;
+export const ROW_GAP = 12;
+
 /** Ligne d'un total du bilan annuel : icône dans une pastille, libellé à gauche, valeur à droite. */
 function SummaryTotalRow({ icon, iconColour, label, detail, children }: Props): React.JSX.Element {
     const colours = useHistoryColours();
+    const { size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
+    const box = scaled(ICON_BOX_SIZE);
 
     return (
         <View style={styles.row}>
-            <View style={[styles.iconBox, { backgroundColor: colours.surface }]}>
-                {typeof icon === 'string' ? <Icon name={icon} size={16} color={iconColour ?? colours.text} /> : icon}
+            <View style={[styles.iconBox, { width: box, height: box, borderRadius: box / 2, backgroundColor: colours.surface }]}>
+                {typeof icon === 'string' ? <Icon name={icon} size={scaled(16)} color={iconColour ?? colours.text} /> : icon}
             </View>
             {detail ? (
                 <View style={styles.labels}>
-                    <Text style={[styles.label, { color: colours.secondaryText }]} numberOfLines={1}>{label}</Text>
-                    <Text style={[styles.detail, { color: colours.secondaryText }]} numberOfLines={1}>{detail}</Text>
+                    <Text style={[scaledStyles.label, { color: colours.secondaryText }]} numberOfLines={1}>{label}</Text>
+                    <Text style={[scaledStyles.detail, { color: colours.secondaryText }]} numberOfLines={1}>{detail}</Text>
                 </View>
             ) : (
-                <Text style={[styles.label, styles.labels, { color: colours.secondaryText }]} numberOfLines={1}>{label}</Text>
+                <Text style={[scaledStyles.label, styles.labels, { color: colours.secondaryText }]} numberOfLines={1}>{label}</Text>
             )}
             {children}
         </View>
@@ -50,13 +58,10 @@ const styles = StyleSheet.create({
     row: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: ROW_GAP,
         paddingVertical: 9,
     },
     iconBox: {
-        width: 30,
-        height: 30,
-        borderRadius: 15,
         alignItems: 'center',
         justifyContent: 'center',
     },

@@ -11,6 +11,7 @@ import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import { useChargesMonthView } from "../../controllers/useChargesMonthView";
 import { useChargesLayout } from "../../controllers/ChargesLayoutContext";
 import { useHistoryColours } from "../historyColours";
+import { useScaledStyles } from "../cardScale";
 import ChargeCard from "../ChargeCard";
 import ChargeMonthHeader, { MONTH_TOGGLE_DURATION } from "./ChargeMonthHeader";
 import ChargeMonthViewToggle from "./ChargeMonthViewToggle";
@@ -37,6 +38,7 @@ function ChargeMonthSection({ month, expanded, onToggle, withoutCharges = false 
     const { dcThresholdKw } = useChargesHistory();
     const { view, setView } = useChargesMonthView();
     const { monthContent } = useChargesLayout();
+    const scaledStyles = useScaledStyles(styles);
 
     // jour sélectionné dans le calendrier (aucun par défaut)
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
@@ -77,7 +79,7 @@ function ChargeMonthSection({ month, expanded, onToggle, withoutCharges = false 
                             {isCalendar
                                 ? <ChargeMonthCalendar month={month} days={days} selectedDay={selectedDay} onPressDay={toggleDay} />
                                 : <ChargeMonthBars days={days} />}
-                            {!withoutCharges && <Text testID="chargesListTitle" style={[styles.listTitle, { color: colours.text }]}>{languageHandler.getTranslation("chargesList")}</Text>}
+                            {!withoutCharges && <Text testID="chargesListTitle" style={[scaledStyles.listTitle, { color: colours.text }]}>{languageHandler.getTranslation("chargesList")}</Text>}
                         </View>
                     )}
                     {!withoutCharges && charges.map((charge, index) => (

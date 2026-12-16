@@ -13,6 +13,7 @@ import { useChargesYearSummary } from "../../controllers/useChargesYearSummary";
 import { GridBlock } from "../../services/blockGrid";
 import { summaryBlocks, summaryShownItems } from "../../services/summaryCard";
 import { useHistoryColours } from "../historyColours";
+import { useCardScale, useScaledStyles } from "../cardScale";
 import SummaryChoiceSheet from "./SummaryChoiceSheet";
 import { SummaryBlocks } from "./SummaryBlocks";
 
@@ -115,9 +116,11 @@ export function SummaryHeader({ controller, hasChart, onPressMetric, onPressYear
     const valueColour = isDarkMode ? NEUTRAL_ZERO : NEUTRAL_500;
     const isInteractive = onPressMetric !== undefined;
     const testID = (id: string) => isInteractive ? id : undefined;
+    const { size: scaled } = useCardScale();
+    const scaledStyles = useScaledStyles(styles);
 
     const subtitle = (
-        <Text style={[styles.subtitle, { color: colours.secondaryText }]}>
+        <Text style={[scaledStyles.subtitle, { color: colours.secondaryText }]}>
             {languageHandler.getTranslation(period === ALL_YEARS ? "yearlySummary" : "monthlySummary")}
         </Text>
     );
@@ -127,16 +130,16 @@ export function SummaryHeader({ controller, hasChart, onPressMetric, onPressYear
             {hasChart ? (
                 <Pressable testID={testID("summaryMetricButton")} disabled={!isInteractive} onPress={onPressMetric} style={styles.titleColumn}>
                     <View style={styles.titleRow}>
-                        <Text style={[styles.title, { color: colours.text }]} testID={testID("summaryMetricTitle")}>
+                        <Text style={[scaledStyles.title, { color: colours.text }]} testID={testID("summaryMetricTitle")}>
                             {languageHandler.getTranslation(METRIC_KEYS[metric])}
                         </Text>
-                        <Icon name="arrow-forward-ios" size={12} color={colours.text} style={styles.chevronDown} />
+                        <Icon name="arrow-forward-ios" size={scaled(12)} color={colours.text} style={styles.chevronDown} />
                     </View>
                     {subtitle}
                 </Pressable>
             ) : (
                 <View style={styles.titleColumn}>
-                    <Text style={[styles.title, { color: colours.text }]} testID={testID("summaryTitle")}>
+                    <Text style={[scaledStyles.title, { color: colours.text }]} testID={testID("summaryTitle")}>
                         {languageHandler.getTranslation("chargesSummaryTitle")}
                     </Text>
                     {subtitle}
@@ -149,8 +152,8 @@ export function SummaryHeader({ controller, hasChart, onPressMetric, onPressYear
                 onPress={onPressYear}
                 style={[styles.yearBox, { backgroundColor: colours.surface }]}
             >
-                <Text style={[styles.yearText, { color: valueColour }]} testID={testID("summaryYear")}>{periodLabel(period)}</Text>
-                <Icon name="arrow-forward-ios" size={14} color={valueColour} style={styles.chevronDown} />
+                <Text style={[scaledStyles.yearText, { color: valueColour }]} testID={testID("summaryYear")}>{periodLabel(period)}</Text>
+                <Icon name="arrow-forward-ios" size={scaled(14)} color={valueColour} style={styles.chevronDown} />
             </Pressable>
         </View>
     );

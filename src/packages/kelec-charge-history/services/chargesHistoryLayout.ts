@@ -1,5 +1,5 @@
 import {
-    BlockSize, CHARGE_BLOCKS, CHARGE_BLOCK_SIZES, ChargeCardLayout, ChargesHistoryLayout, MONTH_STATS, SUMMARY_BLOCK_SIZES, SUMMARY_ITEMS,
+    BlockSize, CARD_TEXT_SCALES, CHARGE_BLOCKS, CHARGE_BLOCK_SIZES, ChargeCardLayout, ChargesHistoryLayout, MONTH_STATS, SUMMARY_BLOCK_SIZES, SUMMARY_ITEMS,
     SUMMARY_NEW_ITEMS, defaultChargesHistoryLayout,
 } from "../models/ChargesHistoryLayout";
 import { normalizeItems } from "./itemsLayout";
@@ -33,7 +33,14 @@ export function normalizeChargesHistoryLayout(stored: unknown): ChargesHistoryLa
             showToggle: asBoolean(monthContent.showToggle, defaults.monthContent.showToggle),
         },
         charge: normalizeChargeCard(charge, defaults.charge),
+        textScale: CARD_TEXT_SCALES.includes(root.textScale as number) ? root.textScale as number : defaults.textScale,
     };
+}
+
+/** Taille des textes des cartes un cran plus grande (`+1`) ou plus petite (`-1`) ; `null` au bout des tailles proposées. */
+export function stepTextScale(scale: number, step: 1 | -1): number | null {
+    const index = CARD_TEXT_SCALES.indexOf(scale);
+    return CARD_TEXT_SCALES[(index < 0 ? CARD_TEXT_SCALES.indexOf(1) : index) + step] ?? null;
 }
 
 /** Carte d'une charge lue du stockage : tailles permises seulement (sinon celle par défaut), style de jauge connu. */
