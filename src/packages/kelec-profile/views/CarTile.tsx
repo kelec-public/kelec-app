@@ -10,22 +10,25 @@ type Props = {
     readonly carModel: CarModel;
     readonly onRename: (name: string) => void;
     readonly onDelete: () => void;
+    readonly onChangeImage: () => void;
+    /** Appui sur l'image : reprendre son recadrage. */
+    readonly onPressImage: () => void;
     readonly imageRef?: Ref<CarImageHandle>;
     readonly hideImage?: boolean;
     readonly onImageShownChange?: (shown: boolean) => void;
 }
 
 /** Une voiture de « Mes véhicules » (grille de deux colonnes) : image, nom puis actions. */
-function CarTile({ carModel, onRename, onDelete, imageRef, hideImage, onImageShownChange }: Props): React.JSX.Element {
+function CarTile({ carModel, onRename, onDelete, onChangeImage, onPressImage, imageRef, hideImage, onImageShownChange }: Props): React.JSX.Element {
     const colours = useSurfaceColours();
 
     return (
         <View style={[styles.tile, { backgroundColor: colours.card }]}>
-            <CarImage vin={carModel.getVin()} style={styles.image} imageRef={imageRef} hidden={hideImage} onShownChange={onImageShownChange} />
+            <CarImage vin={carModel.getVin()} onPress={onPressImage} style={styles.image} imageRef={imageRef} hidden={hideImage} onShownChange={onImageShownChange} />
             <View style={styles.identity}>
                 <CarIdentity carModel={carModel} />
             </View>
-            <CarActions carModel={carModel} onRename={onRename} onDelete={onDelete} />
+            <CarActions carModel={carModel} onRename={onRename} onDelete={onDelete} onChangeImage={onChangeImage} />
         </View>
     );
 }

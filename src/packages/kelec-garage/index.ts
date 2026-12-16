@@ -2,6 +2,7 @@
 export { AccountRepository, withoutPasswords } from "./services/accountRepository";
 export { CarTypeRepository } from "./services/carTypeRepository";
 export { CarImageRepository, toImageUri } from "./services/carImageRepository";
+export type { CarPhotoCrop, CarPhotoShape, CarPhotoSource } from "./services/carPhotoSource";
 export { ConnectedStatusRepository } from "./services/connectedStatusRepository";
 export { useCarImage } from "./controllers/useCarImage";
 export { GarageService } from "./services/garageService";

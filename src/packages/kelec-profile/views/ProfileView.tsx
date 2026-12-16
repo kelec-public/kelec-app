@@ -9,6 +9,7 @@ import MainContext from '../../../lib/Contexts/MainContext';
 import Text from '../../../screen/Common/CustomText';
 import { useProfileController } from '../controllers/useProfileController';
 import ProfileHeader from './ProfileHeader';
+import CarPhotoCropDialog from './CarPhotoCropDialog';
 import FeaturedCarCard from './FeaturedCarCard';
 import CarTile from './CarTile';
 import ProfileActionsBar from './ProfileActionsBar';
@@ -61,6 +62,8 @@ function ProfileView(): React.JSX.Element {
                             carModel={featured.carModel}
                             onRename={name => controller.renameCar(featured.carModel.getVin(), name)}
                             onDelete={() => controller.deleteCar(featured)}
+                            onChangeImage={() => controller.changeCarImage(featured.carModel.getVin())}
+                            onPressImage={() => controller.adjustCarImage(featured.carModel.getVin())}
                             imageRef={image => { imageSlots.current[0] = image; }}
                             hideImage={imagesAway}
                             onImageShownChange={onImageShown(0, featured.carModel.getVin())}
@@ -78,6 +81,8 @@ function ProfileView(): React.JSX.Element {
                                             carModel={car.carModel}
                                             onRename={name => controller.renameCar(vin, name)}
                                             onDelete={() => controller.deleteCar(car)}
+                                            onChangeImage={() => controller.changeCarImage(vin)}
+                                            onPressImage={() => controller.adjustCarImage(vin)}
                                             imageRef={image => { imageSlots.current[index + 1] = image; }}
                                             hideImage={imagesAway}
                                             onImageShownChange={onImageShown(index + 1, vin)}
@@ -114,6 +119,13 @@ function ProfileView(): React.JSX.Element {
                 onImagesAwayChange={setImagesAway}
                 onClose={controller.closeReorder}
                 onConfirm={controller.saveOrder}
+            />
+            <CarPhotoCropDialog
+                photo={controller.photoCrop?.photo}
+                initialCrop={controller.photoCrop?.crop}
+                onCancel={controller.cancelPhotoCrop}
+                onConfirm={controller.saveCroppedPhoto}
+                onError={controller.failPhotoCrop}
             />
         </View>
     );

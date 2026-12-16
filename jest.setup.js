@@ -52,9 +52,20 @@ jest.mock('react-native-watch-connectivity', () => {
 
 
 jest.mock('react-native-fs', () => {
+    // fichiers en mémoire (ex. photo d'origine de la voiture) ; readFile renvoie undefined pour un fichier inconnu
+    const files = new Map();
     return {
-        writeFile: jest.fn(() => Promise.resolve(true)),
-        readFile: jest.fn(),
+        writeFile: jest.fn((path, content) => {
+            files.set(path, content);
+            return Promise.resolve(true);
+        }),
+        readFile: jest.fn(path => Promise.resolve(files.get(path))),
+        exists: jest.fn(path => Promise.resolve(files.has(path))),
+        mkdir: jest.fn(() => Promise.resolve()),
+        unlink: jest.fn(path => {
+            files.delete(path);
+            return Promise.resolve();
+        }),
         DocumentDirectoryPath: 'ExternalStorageDirectoryPath',
     };
 });
@@ -66,6 +77,16 @@ jest.mock('@react-native-documents/picker', () => ({
     errorCodes: { OPERATION_CANCELED: 'OPERATION_CANCELED' },
     types: { xlsx: 'xlsx', xls: 'xls' },
 }));
+
+// galerie photo (image de la voiture, page compte) : annulée par défaut
+jest.mock('react-native-image-picker', () => ({
+    launchImageLibrary: jest.fn(() => Promise.resolve({ didCancel: true })),
+}), { virtual: true });
+
+// recadrage de la photo : l'image enregistrée est une capture du cadre
+jest.mock('react-native-view-shot', () => ({
+    captureRef: jest.fn(() => Promise.resolve('cropped')),
+}), { virtual: true });
 
 jest.mock('react-native-share', () => {
     return {

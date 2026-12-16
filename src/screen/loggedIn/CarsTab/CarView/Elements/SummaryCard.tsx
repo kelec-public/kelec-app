@@ -8,6 +8,7 @@ import MainContext from "../../../../../lib/Contexts/MainContext";
 import { fontFamilyBold, fontWeightBold } from "../../../../../lib/graphics/commonStyle";
 import GlassButton from "../../../../../packages/kelec-model/view/GlassButton";
 import { CAR_TYPE_ROUTE } from "../../../../../packages/kelec-car-type";
+import { toImageUri } from "../../../../../packages/kelec-garage";
 
 type SummaryCardProps = {
     readonly navigation: any;
@@ -23,7 +24,7 @@ function SummaryCard({ navigation, onRefresh, isRefreshing }: SummaryCardProps):
 
     return (
         <View style={[styles.summaryCard, { backgroundColor: getGrayBackgroundColour(isDarkMode) }]} testID="summaryCard">
-            <Image style={styles.carImage} source={{ uri: `data:image/jpeg;base64,${image}` }} />
+            <Image style={styles.carImage} source={{ uri: toImageUri(image) }} />
             <View style={styles.refreshButton}>
                 <GlassButton
                     testID={'refreshButton'}

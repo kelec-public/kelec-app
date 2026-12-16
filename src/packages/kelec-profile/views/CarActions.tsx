@@ -13,10 +13,11 @@ type Props = {
     readonly carModel: CarModel;
     readonly onRename: (name: string) => void;
     readonly onDelete: () => void;
+    readonly onChangeImage: () => void;
 }
 
-/** Boutons « Renommer » et « Supprimer » d'une voiture, l'un sous l'autre. */
-function CarActions({ carModel, onRename, onDelete }: Props): React.JSX.Element {
+/** Boutons « Renommer », « Image » (photo de l'utilisateur) et « Supprimer » d'une voiture, l'un sous l'autre. */
+function CarActions({ carModel, onRename, onDelete, onChangeImage }: Props): React.JSX.Element {
     const { languageHandler } = useContext(MainContext);
     const [isRenaming, setIsRenaming] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -45,6 +46,12 @@ function CarActions({ carModel, onRename, onDelete }: Props): React.JSX.Element 
                 icon="pencil-outline"
                 label={languageHandler.getTranslation("renameCar")}
                 onPress={() => setIsRenaming(true)}
+            />
+            <CarActionButton
+                testID="changeCarImageButton"
+                icon="image-edit-outline"
+                label={languageHandler.getTranslation("carImage")}
+                onPress={onChangeImage}
             />
             <CarActionButton
                 testID="deleteTheCar"

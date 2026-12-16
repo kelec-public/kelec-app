@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import CarModel from "../../../lib/clients/cars/carModel";
 import CarType from "../../../lib/clients/cars/carTypes/carType";
-import { CarImageRepository, CarTypeRepository } from "../../kelec-garage";
+import { CarTypeRepository, useCarImage } from "../../kelec-garage";
 
 const EMPTY_CAR_TYPE = new CarType({
     brand: { name: '', display_name: '' },
@@ -11,18 +11,12 @@ const EMPTY_CAR_TYPE = new CarType({
 });
 
 export function useCarProfile(carModel: CarModel) {
-    const [image, setImage] = useState<string>('');
+    // suit les changements d'image (ex. photo choisie sur la page compte), sans attendre un retour sur la page
+    const image = useCarImage(carModel.getVin());
     const [carType, setCarType] = useState<CarType>(EMPTY_CAR_TYPE);
 
     const reload = useCallback(async () => {
-        const vin = carModel.getVin();
-
-        const [storedImage, storedCarType] = await Promise.all([
-            CarImageRepository.get(vin),
-            CarTypeRepository.get(vin),
-        ]);
-
-        if (storedImage) setImage(storedImage);
+        const storedCarType = await CarTypeRepository.get(carModel.getVin());
         if (storedCarType) setCarType(storedCarType);
     }, [carModel]);
 
