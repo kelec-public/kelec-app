@@ -120,7 +120,12 @@ function ChargeCard({ charge, onBeforeOpen }: ChargeCardProps): React.JSX.Elemen
                 </BottomSheet>
             )}
             <View style={styles.row}>
-                {showsRing(cardLayout) && <ChargeLevelRing size={62} startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />}
+                {/* l'anneau, centré sur la hauteur des blocs */}
+                {showsRing(cardLayout) && (
+                    <View style={styles.ring}>
+                        <ChargeLevelRing size={62} startLevel={startLevel} endLevel={endLevel} isV2G={charge.isV2G} />
+                    </View>
+                )}
                 <View style={styles.details}>
                     {rows.map(row => <ChargeCardRowView key={row.size + row.ids.join('-')} charge={charge} row={row} />)}
 
@@ -159,6 +164,9 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'flex-start',
         gap: 13,
+    },
+    ring: {
+        alignSelf: 'center',
     },
     details: {
         flex: 1,

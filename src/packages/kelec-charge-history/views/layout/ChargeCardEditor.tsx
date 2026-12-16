@@ -190,7 +190,8 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
             {/* la carte, en grand */}
             <View testID="chargeCardEditor" style={[surfaces.card, styles.card, { backgroundColor: colours.card }]}>
                 {hasRing && (
-                    <View>
+                    // centré sur la hauteur de la carte, comme dans l'historique
+                    <View style={styles.ring}>
                         <Pressable
                             testID="chargeCardEditorRing"
                             accessibilityRole="button"
@@ -406,6 +407,9 @@ const styles = StyleSheet.create({
         alignItems: 'flex-start',
         gap: spacerM,
         padding: cardSpacing.inset - 4,
+    },
+    ring: {
+        alignSelf: 'center',
     },
     grid: {
         flex: 1,
