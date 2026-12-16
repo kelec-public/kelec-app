@@ -87,9 +87,13 @@ test('history layout: by default the history is unchanged and the page shows eve
     expect(screen.getByTestId('layoutSummarySection')).toBeDefined();
     expect(screen.getByTestId('layoutMonthSection')).toBeDefined();
     expect(screen.getByTestId('layoutChargeSection')).toBeDefined();
-    // pas de session V2G dans l'historique : pas de réglage V2G ; rien à réinitialiser
-    expect(screen.queryByTestId('layoutChargeSwitchv2gCharged')).toBeNull();
-    expect(screen.queryByTestId('layoutChargeReset')).toBeNull();
+    // éditeur de la carte : modèle « Détaillé » ; pas de session V2G dans l'historique, pas de bloc V2G
+    expect(screen.getByTestId('chargeCardPresetdetailed').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('chargeBlockCardenergy')).toBeDefined();
+    expect(screen.queryByTestId('chargeBlockCardv2gCharged')).toBeNull();
+    // anneau à gauche, hors de la grille
+    expect(screen.getByTestId('chargeCardEditorRing')).toBeDefined();
+    expect(screen.queryByTestId('chargeBlockCardgauge')).toBeNull();
 });
 
 test('history layout: hiding the summary and the month grouping', async () => {
@@ -165,26 +169,61 @@ test('history layout: month header and month view', async () => {
     expect(screen.getAllByTestId('ChargeCard').length).toBeGreaterThan(0);
 });
 
-test('history layout: charge card items, ring, and reset', async () => {
+test('history layout: charge card editor, block settings, hidden blocks and presets', async () => {
     const user = await openHistory();
     await openLayoutPage(user);
 
-    fireEvent(screen.getByTestId('layoutChargeRing'), 'valueChange', false);
-    fireEvent(screen.getByTestId('layoutChargeSwitchenergy'), 'valueChange', false);
-    // la puissance passe avant le % gagné
-    moveUp('layoutChargeHandlepower');
-    await waitFor(async () => expect((await storedLayout())?.charge.showRing).toBe(false));
+    // « – » : l'énergie est masquée
+    await user.press(screen.getByTestId('hideChargeBlockCardenergy'));
+    await waitFor(() => expect(screen.queryByTestId('chargeBlockCardenergy')).toBeNull());
+
+    // réglages d'un bloc : la puissance en grand, puis une place plus haut (avant le % gagné)
+    await user.press(screen.getByTestId('pressChargeBlockCardpower'));
+    await user.press(await screen.findByTestId('chargeBlockSizelarge'));
+    await user.press(screen.getByTestId('chargeBlockMoveUp'));
+    await waitFor(async () => expect((await storedLayout())?.charge.sizes.power).toBe('large'));
+    await user.press(screen.getByTestId('chargeBlockSheetCloseButton'));
+
+    // la jauge passe en barre : elle devient un bloc de la grille
+    await user.press(screen.getByTestId('chargeCardEditorRing'));
+    await user.press(await screen.findByTestId('chargeGaugeStylebar'));
+    await waitFor(() => expect(screen.getByTestId('chargeBlockCardgauge')).toBeDefined());
+    await user.press(screen.getByTestId('chargeBlockSheetCloseButton'));
+    expect(screen.getByTestId('chargeCardPresetdetailed').props.accessibilityState.selected).toBe(false);
 
     await closeLayoutPage(user);
     expect(screen.queryAllByTestId('kwhChargedText')).toHaveLength(0);
-    expect(firstCardStats()).toEqual(['chargeStatlength', 'chargeStatpower', 'chargeStatlevelDelta']);
+    expect(screen.queryAllByTestId('chargeLevelRing')).toHaveLength(0);
+    expect(screen.getAllByTestId('chargeLevelBar').length).toBeGreaterThan(0);
+    // la puissance, en grand, coupe la ligne des stats : durée | puissance | % gagné
+    const card = screen.getAllByTestId('ChargeCard')[0];
+    const statsRows = within(card).getAllByTestId('chargeStats');
+    expect(statsRows.map(row => within(row).queryAllByTestId(/^chargeStat(?!s$)/).map(stat => stat.props.testID)))
+        .toEqual([['chargeStatlength'], ['chargeStatlevelDelta']]);
+    expect(within(card).getByTestId('averagePowerText')).toBeDefined();
 
-    // réinitialiser : la carte d'origine
+    // « Ajouter un bloc » : l'énergie revient à sa place
     await openLayoutPage(user);
-    await user.press(screen.getByTestId('layoutChargeReset'));
-    await waitFor(() => expect(screen.queryByTestId('layoutChargeReset')).toBeNull());
+    await user.press(screen.getByTestId('addChargeBlockButton'));
+    await user.press(await screen.findByTestId('showChargeBlockenergy'));
+    await waitFor(() => expect(screen.getByTestId('chargeBlockCardenergy')).toBeDefined());
+
+    // modèle « Minimal » : la date, l'énergie et le prix, sans jauge
+    await user.press(screen.getByTestId('chargeCardPresetminimal'));
+    await waitFor(() => expect(screen.getByTestId('chargeCardPresetminimal').props.accessibilityState.selected).toBe(true));
+    await closeLayoutPage(user);
+    expect(screen.queryAllByTestId('chargeLevelRing')).toHaveLength(0);
+    expect(screen.queryAllByTestId('chargeLevelBar')).toHaveLength(0);
+    expect(screen.queryAllByTestId('endPercentage')).toHaveLength(0);
+    expect(screen.getAllByTestId('kwhChargedText').length).toBeGreaterThan(0);
+
+    // « Détaillé » : la carte d'origine
+    await openLayoutPage(user);
+    await user.press(screen.getByTestId('chargeCardPresetdetailed'));
+    await waitFor(() => expect(screen.getByTestId('chargeCardPresetdetailed').props.accessibilityState.selected).toBe(true));
     await closeLayoutPage(user);
     expect(firstCardStats()).toEqual(['chargeStatlength', 'chargeStatenergy', 'chargeStatlevelDelta', 'chargeStatpower']);
+    expect(screen.getAllByTestId('chargeLevelRing').length).toBeGreaterThan(0);
 });
 
 test('history layout: the saved layout is applied at the next opening', async () => {

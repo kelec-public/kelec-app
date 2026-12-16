@@ -1,5 +1,5 @@
 import {
-    CHARGE_INFO_ITEMS, CHARGE_ITEMS, CHARGE_STAT_ITEMS, ChargeItemId, ChargesHistoryLayout, MONTH_STATS, SUMMARY_ITEMS,
+    CHARGE_BLOCKS, CHARGE_BLOCK_SIZES, ChargeBlockSize, ChargeCardLayout, ChargesHistoryLayout, MONTH_STATS, SUMMARY_ITEMS,
     defaultChargesHistoryLayout,
 } from "../models/ChargesHistoryLayout";
 import { normalizeItems } from "./itemsLayout";
@@ -28,33 +28,21 @@ export function normalizeChargesHistoryLayout(stored: unknown): ChargesHistoryLa
             showDays: asBoolean(monthContent.showDays, defaults.monthContent.showDays),
             showToggle: asBoolean(monthContent.showToggle, defaults.monthContent.showToggle),
         },
-        charge: {
-            ...normalizeItems(charge, CHARGE_ITEMS),
-            showRing: asBoolean(charge.showRing, defaults.charge.showRing),
-        },
+        charge: normalizeChargeCard(charge, defaults.charge),
     };
 }
 
-/** Une ligne de la carte d'une charge : la période, les niveaux, ou une suite de stats ou d'infos. */
-export type ChargeCardRow =
-    | { kind: 'period' }
-    | { kind: 'levels' }
-    | { kind: 'stats'; items: ChargeItemId[] }
-    | { kind: 'info'; items: ChargeItemId[] };
-
-/** Lignes de la carte d'une charge, d'après ses éléments affichés (dans l'ordre) : les stats et les infos qui se suivent sont regroupées. */
-export function chargeCardRows(items: readonly ChargeItemId[]): ChargeCardRow[] {
-    const rows: ChargeCardRow[] = [];
-    for (const id of items) {
-        const kind = CHARGE_STAT_ITEMS.includes(id) ? 'stats' : CHARGE_INFO_ITEMS.includes(id) ? 'info' : id as 'period' | 'levels';
-        const last = rows[rows.length - 1];
-        if ((kind === 'stats' || kind === 'info') && last?.kind === kind) {
-            last.items.push(id);
-        } else if (kind === 'stats' || kind === 'info') {
-            rows.push({ kind, items: [id] });
-        } else {
-            rows.push({ kind });
-        }
-    }
-    return rows;
+/** Carte d'une charge lue du stockage : tailles permises seulement (sinon celle par défaut), style de jauge connu. */
+function normalizeChargeCard(stored: Record<string, unknown>, defaults: ChargeCardLayout): ChargeCardLayout {
+    const sizes = asObject(stored.sizes);
+    const validSizes = { ...defaults.sizes };
+    CHARGE_BLOCKS.forEach(id => {
+        const size = sizes[id];
+        if (CHARGE_BLOCK_SIZES[id].includes(size as ChargeBlockSize)) validSizes[id] = size as ChargeBlockSize;
+    });
+    return {
+        ...normalizeItems(stored, CHARGE_BLOCKS),
+        sizes: validSizes,
+        gauge: stored.gauge === 'bar' || stored.gauge === 'ring' ? stored.gauge : defaults.gauge,
+    };
 }

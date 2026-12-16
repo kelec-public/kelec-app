@@ -8,21 +8,24 @@ import { PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
 import Button from "../../../kelec-model/view/Button";
 import { spacerL, spacerM, spacerS } from "../../../kelec-model/view/Spacers";
 import { subTitle2 } from "../../../kelec-model/view/Titles";
-import { DETAIL_CARD_SIZES, DetailCardId } from "../../models/ChargeDetailLayout";
 import { GRID_COLUMNS } from "../../services/detailGrid";
 import { useHistoryColours } from "../historyColours";
 
-type Props = {
+type Props<T extends string> = {
     readonly visible: boolean;
-    readonly hidden: readonly DetailCardId[];
-    readonly labelOf: (id: DetailCardId) => string;
+    readonly hidden: readonly T[];
+    readonly labelOf: (id: T) => string;
     /** La vraie carte, telle qu'elle s'affiche dans la grille. */
-    readonly renderCard: (id: DetailCardId) => React.ReactNode;
+    readonly renderCard: (id: T) => React.ReactNode;
+    /** Carte sur toute la largeur (sinon : une colonne). */
+    readonly isLarge: (id: T) => boolean;
     readonly title: string;
-    readonly resetLabel: string;
-    readonly onShow: (id: DetailCardId) => void;
-    readonly onReset: () => void;
-    readonly onClose: () => void;
+    readonly onShow: (id: T) => void;
+    /** Bouton « Disposition par défaut » en bas de la feuille ; absent : pas de bouton. */
+    readonly reset?: { label: string; onPress: () => void };
+    /** testID de la feuille, et préfixe de celui de chaque carte (`<itemTestIDPrefix><id>`). */
+    readonly testID?: string;
+    readonly itemTestIDPrefix?: string;
 };
 
 const GAP = spacerM;
@@ -33,24 +36,26 @@ const ADD_SIZE = 24;
  * aura dans la grille (une colonne ou toute la largeur), avec son nom ; une touche la remet à sa place.
  * L'aperçu est la vraie carte, rendue inerte (ni touche, ni lecteur d'écran : la touche entière porte le nom).
  */
-function AddCardSheet({ visible, hidden, labelOf, renderCard, title, resetLabel, onShow, onReset, onClose }: Props): React.JSX.Element {
+function AddCardSheet<T extends string>(props: Props<T> & { readonly onClose: () => void }): React.JSX.Element {
+    const { visible, hidden, labelOf, renderCard, isLarge, title, onShow, reset, onClose } = props;
+    const { testID = "addDetailCardSheet", itemTestIDPrefix = 'showDetailCard' } = props;
     const theme = useTheme();
     const colours = useHistoryColours();
     const [width, setWidth] = useState(0);
     const smallWidth = width > 0 ? (width - GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS : undefined;
 
     return (
-        <BottomSheet testID="addDetailCardSheet" visible={visible} title={title} onClose={onClose}>
+        <BottomSheet testID={testID} visible={visible} title={title} onClose={onClose}>
             <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
                 <View style={styles.gallery} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
                     {hidden.map(id => (
                         <TouchableOpacity
                             key={id}
-                            testID={'showDetailCard' + id}
+                            testID={itemTestIDPrefix + id}
                             accessibilityRole="button"
                             accessibilityLabel={labelOf(id)}
                             onPress={() => onShow(id)}
-                            style={DETAIL_CARD_SIZES[id] === 'large' || smallWidth === undefined ? styles.full : { width: smallWidth }}
+                            style={isLarge(id) || smallWidth === undefined ? styles.full : { width: smallWidth }}
                         >
                             <View
                                 pointerEvents="none"
@@ -69,16 +74,18 @@ function AddCardSheet({ visible, hidden, labelOf, renderCard, title, resetLabel,
                     ))}
                 </View>
             </ScrollView>
-            <View style={styles.footer}>
-                <Button
-                    testID="resetDetailLayoutButton"
-                    buttonStyle={theme.buttons.neutral}
-                    text={resetLabel}
-                    icon="restore"
-                    iconPosition="start"
-                    onPress={onReset}
-                />
-            </View>
+            {reset && (
+                <View style={styles.footer}>
+                    <Button
+                        testID="resetDetailLayoutButton"
+                        buttonStyle={theme.buttons.neutral}
+                        text={reset.label}
+                        icon="restore"
+                        iconPosition="start"
+                        onPress={reset.onPress}
+                    />
+                </View>
+            )}
         </BottomSheet>
     );
 }

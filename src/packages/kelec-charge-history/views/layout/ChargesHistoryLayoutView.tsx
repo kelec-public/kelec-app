@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/MaterialIcons";
-import CommunityIcon from "react-native-vector-icons/MaterialCommunityIcons";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import commonStyles from "../../../../lib/graphics/commonStyle";
 import Text from "../../../../screen/Common/CustomText";
@@ -17,7 +16,7 @@ import { textBody } from "../../../kelec-model/view/Titles";
 import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
 import { useTariffSettings } from "../../../kelec-charge-cost";
 import {
-    CHARGE_ITEMS, CHARGE_V2G_ITEMS, ChargeItemId, ItemsLayout, MONTH_STATS, MonthStatId, SUMMARY_ITEMS,
+    CHARGE_BLOCKS, CHARGE_V2G_BLOCKS, ChargeBlockId, ItemsLayout, MONTH_STATS, MonthStatId, SUMMARY_ITEMS,
     SummaryItemId, defaultChargesHistoryLayout,
 } from "../../models/ChargesHistoryLayout";
 import { useChargesHistoryLayout } from "../../controllers/useChargesHistoryLayout";
@@ -30,8 +29,7 @@ import ChargesLayoutContext from "../../controllers/ChargesLayoutContext";
 import { groupChargeMonths, sortByStartDate } from "../../services/chargeMonths";
 import { isDefaultItems, moveItem, setItemVisible, visibleItems } from "../../services/itemsLayout";
 import { useHistoryColours } from "../historyColours";
-import BatteryPlusIcon from "../BatteryPlusIcon";
-import ChargeCard from "../ChargeCard";
+import ChargeCardEditor from "./ChargeCardEditor";
 import ChargesYearSummaryCard from "../summary/ChargesYearSummaryCard";
 import ChargeMonthSection from "../month/ChargeMonthSection";
 
@@ -73,7 +71,7 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
     };
 
     /** Actions d'une liste d'éléments de la personnalisation (`key`), limitée aux éléments proposés (`shown`). */
-    const itemsActions = <K extends 'summary' | 'monthHeader' | 'charge', T extends string>(key: K, shown: readonly T[]) => ({
+    const itemsActions = <K extends 'summary' | 'monthHeader', T extends string>(key: K, shown: readonly T[]) => ({
         onToggle: (id: T, visible: boolean) => update(current => ({
             ...current,
             [key]: setItemVisible(current[key] as unknown as ItemsLayout<T>, id, visible),
@@ -84,7 +82,7 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
         }),
     });
 
-    const resetItems = (key: 'summary' | 'monthHeader' | 'charge') => update(current => ({
+    const resetItems = (key: 'summary' | 'monthHeader') => update(current => ({
         ...current,
         [key]: { ...current[key], order: [...defaultChargesHistoryLayout()[key].order], hidden: [] },
     }));
@@ -114,20 +112,22 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
 
     /* ------------------------------ CARTE D'UNE CHARGE ------------------------------ */
 
-    const chargeItems: readonly ChargeItemId[] = CHARGE_ITEMS.filter(id =>
-        (hasV2G || !CHARGE_V2G_ITEMS.includes(id)) && (hasCosts || id !== 'cost'));
-    const chargeLabels: Record<ChargeItemId, ReorderableItem<ChargeItemId>> = {
-        period: { id: 'period', label: t("date"), icon: 'event' },
-        levels: { id: 'levels', label: t("detailCardLevels"), icon: <CommunityIcon name="ev-plug-type2" size={20} color={colours.secondaryText} /> },
-        length: { id: 'length', label: t("summaryTime"), icon: 'schedule' },
-        energy: { id: 'energy', label: t("summaryEnergy"), icon: 'battery-3-bar' },
-        levelDelta: { id: 'levelDelta', label: t("addedPercentage"), icon: <BatteryPlusIcon color={colours.secondaryText} size={16} /> },
-        power: { id: 'power', label: t("averagePowerLabel"), icon: <CommunityIcon name="diameter-variant" size={20} color={colours.secondaryText} /> },
-        v2gCharged: { id: 'v2gCharged', label: t("summaryEnergy") + " (V2G)", icon: 'battery-3-bar' },
-        v2gDischarged: { id: 'v2gDischarged', label: t("v2gEnergyReturned"), icon: 'house' },
-        v2gBalance: { id: 'v2gBalance', label: t("v2gBalance"), icon: 'electric-car' },
-        cost: { id: 'cost', label: t("chargeCost"), icon: 'payments' },
-        mileage: { id: 'mileage', label: t("mileageAtChargeStart"), icon: 'speed' },
+    // blocs proposés : pas d'éléments V2G sans session V2G, pas de coût sans tarif ni prix saisi
+    const chargeBlocks: readonly ChargeBlockId[] = CHARGE_BLOCKS.filter(id =>
+        (hasV2G || !CHARGE_V2G_BLOCKS.includes(id)) && (hasCosts || id !== 'cost'));
+    const chargeLabelKeys: Record<ChargeBlockId, string> = {
+        gauge: "chargeLevelGauge",
+        period: "date",
+        levels: "detailCardLevels",
+        length: "summaryTime",
+        energy: "summaryEnergy",
+        levelDelta: "addedPercentage",
+        power: "averagePowerLabel",
+        v2gCharged: "v2gEnergyCharged",
+        v2gDischarged: "v2gEnergyReturned",
+        v2gBalance: "v2gBalance",
+        cost: "chargeCost",
+        mileage: "mileageAtChargeStart",
     };
 
     const listOf = <T extends string>(items: ItemsLayout<T>, shown: readonly T[], labels: Record<T, ReorderableItem<T>>) =>
@@ -257,36 +257,15 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
 
                     <Section title={t("chargeCardSettings")} testID="layoutChargeSection">
                         {charges.length > 0 && (
-                            <Preview>
-                                <View style={[surfaces.card, styles.chargePreview, { backgroundColor: colours.card }]}>
-                                    <ChargeCard charge={charges[0]} />
-                                </View>
-                            </Preview>
+                            <ChargeCardEditor
+                                charge={charges[0]}
+                                layout={layout.charge}
+                                shown={chargeBlocks}
+                                labelOf={id => t(chargeLabelKeys[id])}
+                                onChange={charge => update(current => ({ ...current, charge }))}
+                                onDraggingChange={setIsDragging}
+                            />
                         )}
-                        <View style={[styles.card, { backgroundColor: colours.card }]}>
-                            <SwitchRow
-                                testID="layoutChargeRing"
-                                icon="donut-large"
-                                label={t("chargeLevelRing")}
-                                value={layout.charge.showRing}
-                                onValueChange={value => update(current => ({ ...current, charge: { ...current.charge, showRing: value } }))}
-                            />
-                            <Divider />
-                            <ReorderableList
-                                testID="layoutCharge"
-                                items={listOf(layout.charge, chargeItems, chargeLabels)}
-                                hidden={layout.charge.hidden}
-                                {...itemsActions('charge', chargeItems)}
-                                {...reorderProps}
-                            />
-                        </View>
-                        <ResetButton
-                            testID="layoutChargeReset"
-                            visible={!layout.charge.showRing || !isDefaultItems(layout.charge, CHARGE_ITEMS, chargeItems)}
-                            label={t("resetDetailLayout")}
-                            onPress={() => update(current => ({ ...current, charge: { ...defaultChargesHistoryLayout().charge } }))}
-                            buttonStyle={theme.buttons.neutral}
-                        />
                     </Section>
                 </ScrollView>
               </ChargesLayoutContext.Provider>
@@ -420,10 +399,6 @@ const styles = StyleSheet.create({
         marginHorizontal: -cardSpacing.inset,
         // la carte de liste a déjà son espace en dessous
         marginBottom: -cardSpacing.gap,
-    },
-    chargePreview: {
-        paddingVertical: 4,
-        overflow: 'hidden',
     },
     switchRow: {
         flexDirection: 'row',

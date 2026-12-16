@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Pressable, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
 import Animated, {
     cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
 } from "react-native-reanimated";
@@ -7,13 +7,14 @@ import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { NEUTRAL_300, NEUTRAL_400 } from "../../../kelec-model/lib/colours";
-import { DetailCardId } from "../../models/ChargeDetailLayout";
-import { GridRect } from "../../services/detailGrid";
 
-type Props = {
-    readonly id: DetailCardId;
+/** Un rectangle, en points, dans la grille. */
+type Rect = { x: number; y: number; width: number; height: number };
+
+type Props<T extends string> = {
+    readonly id: T;
     /** Place dans la grille ; `null` tant que la largeur de la grille n'est pas connue (carte posée l'une sous l'autre). */
-    readonly rect: GridRect | null;
+    readonly rect: Rect | null;
     /** Rang dans la grille : décale le départ du tremblement d'une carte à l'autre. */
     readonly index: number;
     readonly isLarge: boolean;
@@ -22,12 +23,18 @@ type Props = {
     readonly animate: boolean;
     /** Libellé du bouton « masquer » (déjà traduit). */
     readonly hideLabel: string;
-    readonly onMeasure: (id: DetailCardId, height: number, width: number) => void;
+    readonly onMeasure: (id: T, height: number, width: number) => void;
     readonly onDragStart: () => void;
     /** Centre de la carte glissée, dans la grille. */
-    readonly onDragMove: (id: DetailCardId, centerX: number, centerY: number) => void;
+    readonly onDragMove: (id: T, centerX: number, centerY: number) => void;
     readonly onDrop: () => void;
-    readonly onHide: (id: DetailCardId) => void;
+    readonly onHide: (id: T) => void;
+    /** En mode disposition, toucher la carte (ex. ouvrir ses réglages). */
+    readonly onPress?: (id: T) => void;
+    /** Tremblement en mode disposition (par défaut). */
+    readonly jiggle?: boolean;
+    /** Préfixe des testID : `<prefix>Card<id>`, `hide<Prefix>Card<id>` (par défaut `detail`). */
+    readonly testIDPrefix?: string;
     readonly children: React.ReactNode;
 };
 
@@ -44,8 +51,10 @@ const REMOVE_SIZE = 24;
  * Une carte de la grille du détail : placée et animée par Reanimated (translation vers sa place),
  * glissée après un appui long en mode disposition (elle suit le doigt, les autres se décalent), et masquée par « – ».
  */
-function DetailGridCard(props: Props): React.JSX.Element {
-    const { id, rect, index, isLarge, isArranging, animate, hideLabel, onMeasure, onDragStart, onDragMove, onDrop, onHide, children } = props;
+function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
+    const { id, rect, index, isLarge, isArranging, animate, hideLabel, onMeasure, onDragStart, onDragMove, onDrop, onHide, onPress, children } = props;
+    const { jiggle = true, testIDPrefix = 'detail' } = props;
+    const prefixUpper = testIDPrefix.charAt(0).toUpperCase() + testIDPrefix.slice(1);
     const isDarkMode = useColorScheme() === 'dark';
 
     const x = useSharedValue(rect?.x ?? 0);
@@ -82,7 +91,7 @@ function DetailGridCard(props: Props): React.JSX.Element {
     }, [rect, animate, x, y, targetX, targetY, halfWidth, halfHeight, dragging]);
 
     useEffect(() => {
-        if (isArranging) {
+        if (isArranging && jiggle) {
             const angle = isLarge ? JIGGLE_LARGE : JIGGLE_SMALL;
             rotation.value = withDelay(
                 (index % 3) * 40,
@@ -92,7 +101,7 @@ function DetailGridCard(props: Props): React.JSX.Element {
             cancelAnimation(rotation);
             rotation.value = withTiming(0, { duration: JIGGLE_MS });
         }
-    }, [isArranging, isLarge, index, rotation]);
+    }, [isArranging, jiggle, isLarge, index, rotation]);
 
     const pan = usePanGesture({
         enabled: isArranging && rect !== null,
@@ -143,15 +152,21 @@ function DetailGridCard(props: Props): React.JSX.Element {
     return (
         <GestureDetector gesture={pan}>
             <Animated.View
-                testID={'detailCard' + id}
+                testID={testIDPrefix + 'Card' + id}
                 onLayout={event => onMeasure(id, event.nativeEvent.layout.height, event.nativeEvent.layout.width)}
                 style={rect ? [styles.placed, { width: rect.width }, animatedStyle] : undefined}
             >
-                {/* en mode disposition, le contenu de la carte (champs, boutons) ne réagit plus */}
-                <View pointerEvents={isArranging ? 'none' : 'auto'}>{children}</View>
+                {/* en mode disposition, le contenu de la carte (champs, boutons) ne réagit plus ; la carte entière peut être touchée */}
+                {isArranging && onPress ? (
+                    <Pressable testID={'press' + prefixUpper + 'Card' + id} accessibilityRole="button" onPress={() => onPress(id)}>
+                        <View pointerEvents="none">{children}</View>
+                    </Pressable>
+                ) : (
+                    <View pointerEvents={isArranging ? 'none' : 'auto'}>{children}</View>
+                )}
                 {isArranging && (
                     <TouchableOpacity
-                        testID={'hideDetailCard' + id}
+                        testID={'hide' + prefixUpper + 'Card' + id}
                         accessibilityRole="button"
                         accessibilityLabel={hideLabel}
                         hitSlop={10}

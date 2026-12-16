@@ -16,7 +16,7 @@ import { ChargeDetailController, useChargeDetail } from "../../controllers/useCh
 import { useChargeDetailLayout } from "../../controllers/useChargeDetailLayout";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import Charge from "../../models/Charge";
-import { DEFAULT_DETAIL_ORDER, DetailCardId } from "../../models/ChargeDetailLayout";
+import { DEFAULT_DETAIL_ORDER, DETAIL_CARD_SIZES, DetailCardId } from "../../models/ChargeDetailLayout";
 import { useHistoryColours } from "../historyColours";
 import ChargeDetailHero from "./ChargeDetailHero";
 import ChargeDetailGrid from "./ChargeDetailGrid";
@@ -194,14 +194,17 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
                 labelOf={cardLabel}
                 renderCard={renderCard}
                 title={t("addDetailCard")}
-                resetLabel={t("resetDetailLayout")}
+                isLarge={id => DETAIL_CARD_SIZES[id] === 'large'}
                 onShow={id => {
                     layout.show(id);
                     if (layout.hidden.length <= 1) closeAddSheet();
                 }}
-                onReset={() => {
-                    layout.reset();
-                    closeAddSheet();
+                reset={{
+                    label: t("resetDetailLayout"),
+                    onPress: () => {
+                        layout.reset();
+                        closeAddSheet();
+                    },
                 }}
                 onClose={closeAddSheet}
             />

@@ -1,5 +1,10 @@
-import { CHARGE_ITEMS, SUMMARY_ITEMS, defaultChargesHistoryLayout } from "../../../src/packages/kelec-charge-history/models/ChargesHistoryLayout";
-import { chargeCardRows, normalizeChargesHistoryLayout } from "../../../src/packages/kelec-charge-history/services/chargesHistoryLayout";
+import {
+    CHARGE_BLOCKS, CHARGE_CARD_PRESETS, SUMMARY_ITEMS, defaultChargesHistoryLayout,
+} from "../../../src/packages/kelec-charge-history/models/ChargesHistoryLayout";
+import { normalizeChargesHistoryLayout } from "../../../src/packages/kelec-charge-history/services/chargesHistoryLayout";
+import {
+    cardBlocks, cardDropIndex, cardRects, cardRows, isSameCard, showsRing,
+} from "../../../src/packages/kelec-charge-history/services/chargeCardGrid";
 import { isDefaultItems, moveItem, normalizeItems, setItemVisible, visibleItems } from "../../../src/packages/kelec-charge-history/services/itemsLayout";
 
 describe('normalizeItems', () => {
@@ -51,32 +56,96 @@ describe('items actions', () => {
 describe('normalizeChargesHistoryLayout', () => {
     test('invalid values fall back to their default', () => {
         expect(normalizeChargesHistoryLayout(undefined)).toEqual(defaultChargesHistoryLayout());
-        expect(normalizeChargesHistoryLayout({ showSummary: 'yes', monthContent: { showDays: false }, charge: { showRing: false } }))
-            .toEqual({
-                ...defaultChargesHistoryLayout(),
-                monthContent: { showDays: false, showToggle: true },
-                charge: { order: [...CHARGE_ITEMS], hidden: [], showRing: false },
-            });
+        expect(normalizeChargesHistoryLayout({ showSummary: 'yes', monthContent: { showDays: false } }))
+            .toEqual({ ...defaultChargesHistoryLayout(), monthContent: { showDays: false, showToggle: true } });
+    });
+
+    test('charge card: only allowed sizes, known gauge style', () => {
+        const card = normalizeChargesHistoryLayout({
+            charge: { order: ['energy'], hidden: ['period'], sizes: { energy: 'large', period: 'small', cost: 'huge' }, gauge: 'pie' },
+        }).charge;
+        // la jauge, absente de l'ordre enregistré, revient à sa place par défaut (en tête)
+        expect(card.order.slice(0, 2)).toEqual(['gauge', 'period']);
+        expect(card.hidden).toEqual(['period']);
+        expect(card.sizes.energy).toBe('large');
+        // la période n'a qu'une taille ; une taille inconnue reprend celle par défaut
+        expect(card.sizes.period).toBe('large');
+        expect(card.sizes.cost).toBe('medium');
+        expect(card.gauge).toBe('ring');
     });
 });
 
-describe('chargeCardRows', () => {
-    test('default order: period, levels, one stats row, one info row', () => {
-        expect(chargeCardRows(['period', 'levels', 'length', 'energy', 'levelDelta', 'power', 'cost', 'mileage'])).toEqual([
-            { kind: 'period' },
-            { kind: 'levels' },
-            { kind: 'stats', items: ['length', 'energy', 'levelDelta', 'power'] },
-            { kind: 'info', items: ['cost', 'mileage'] },
+describe('charge card grid', () => {
+    const all = [...CHARGE_BLOCKS];
+
+    test('default card: period, levels, one row of stats, cost and mileage side by side; ring on the left', () => {
+        const layout = CHARGE_CARD_PRESETS.detailed();
+        expect(showsRing(layout)).toBe(true);
+        const available = all.filter(id => !id.startsWith('v2g'));
+        expect(cardRows(cardBlocks(layout, available))).toEqual([
+            { size: 'large', ids: ['period'] },
+            { size: 'large', ids: ['levels'] },
+            { size: 'small', ids: ['length', 'energy', 'levelDelta', 'power'] },
+            { size: 'medium', ids: ['cost', 'mileage'] },
         ]);
     });
 
-    test('stats split by another item make two rows', () => {
-        expect(chargeCardRows(['length', 'period', 'energy', 'mileage', 'power'])).toEqual([
-            { kind: 'stats', items: ['length'] },
-            { kind: 'period' },
-            { kind: 'stats', items: ['energy'] },
-            { kind: 'info', items: ['mileage'] },
-            { kind: 'stats', items: ['power'] },
+    test('rows: small blocks that follow each other, two medium blocks at most, one large block', () => {
+        expect(cardRows([
+            { id: 'length', size: 'small' },
+            { id: 'energy', size: 'medium' },
+            { id: 'power', size: 'medium' },
+            { id: 'cost', size: 'medium' },
+            { id: 'gauge', size: 'large' },
+            { id: 'mileage', size: 'small' },
+        ])).toEqual([
+            { size: 'small', ids: ['length'] },
+            { size: 'medium', ids: ['energy', 'power'] },
+            { size: 'medium', ids: ['cost'] },
+            { size: 'large', ids: ['gauge'] },
+            { size: 'small', ids: ['mileage'] },
         ]);
+    });
+
+    test('a bar gauge is a block of the grid, a hidden gauge is nowhere', () => {
+        const bar = CHARGE_CARD_PRESETS.bar();
+        expect(showsRing(bar)).toBe(false);
+        expect(cardBlocks(bar, all).map(block => block.id)).toContain('gauge');
+        const hidden = { ...CHARGE_CARD_PRESETS.detailed(), hidden: ['gauge' as const] };
+        expect(showsRing(hidden)).toBe(false);
+        expect(cardBlocks(hidden, all).map(block => block.id)).not.toContain('gauge');
+    });
+
+    test('rects: blocks of a row share its width, rows are as tall as their tallest block', () => {
+        const rows = cardRows([{ id: 'period', size: 'large' }, { id: 'length', size: 'small' }, { id: 'energy', size: 'small' }]);
+        const { rects, height } = cardRects(rows, { period: 20, length: 30, energy: 40 }, 210, 10);
+        expect(rects.period).toEqual({ x: 0, y: 0, width: 210, height: 20 });
+        expect(rects.length).toEqual({ x: 0, y: 30, width: 100, height: 30 });
+        expect(rects.energy).toEqual({ x: 110, y: 30, width: 100, height: 40 });
+        expect(height).toBe(70);
+    });
+
+    test('drop index: the place whose center is the closest to the dragged block', () => {
+        const blocks = [
+            { id: 'period' as const, size: 'large' as const },
+            { id: 'length' as const, size: 'small' as const },
+            { id: 'energy' as const, size: 'small' as const },
+        ];
+        const heights = { period: 20, length: 30, energy: 30 };
+        // l'énergie glissée tout en haut : avant la période
+        expect(cardDropIndex(blocks, 'energy', { x: 105, y: 0 }, heights, 210, 10)).toBe(0);
+        // la durée glissée à droite de sa ligne : après l'énergie
+        expect(cardDropIndex(blocks, 'length', { x: 200, y: 45 }, heights, 210, 10)).toBe(2);
+        expect(cardDropIndex(blocks, 'mileage', { x: 0, y: 0 }, heights, 210, 10)).toBe(-1);
+    });
+
+    test('same card as a preset: blocks not offered (V2G without V2G sessions) do not count', () => {
+        const shown = all.filter(id => !id.startsWith('v2g'));
+        const detailed = CHARGE_CARD_PRESETS.detailed();
+        expect(isSameCard(detailed, CHARGE_CARD_PRESETS.detailed(), shown)).toBe(true);
+        expect(isSameCard({ ...detailed, hidden: ['v2gBalance'] }, detailed, shown)).toBe(true);
+        expect(isSameCard({ ...detailed, sizes: { ...detailed.sizes, energy: 'large' } }, detailed, shown)).toBe(false);
+        expect(isSameCard({ ...detailed, gauge: 'bar' }, detailed, shown)).toBe(false);
+        expect(isSameCard(CHARGE_CARD_PRESETS.compact(), detailed, shown)).toBe(false);
     });
 });
