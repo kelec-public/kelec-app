@@ -3,6 +3,7 @@ import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import Text from "../../../../screen/Common/CustomText";
+import { subTitle2, textBody } from "../../../kelec-model/view/Titles";
 import { formatFilterDate } from "../../services/chargesFilters";
 import { filterStyles, useFilterColours } from "./filterStyles";
 
@@ -14,7 +15,7 @@ type Props = {
     readonly testIDSuffix: string;
 }
 
-/** Champ date compact de la feuille des filtres : libellé, date (ou exemple vide) et icône calendrier. */
+/** Champ date de la feuille des filtres : libellé, puis un bloc avec la date (ou un exemple vide) et une icône calendrier. */
 function FilterDateField({ label, value, onChange, testIDSuffix }: Props): React.JSX.Element {
     const colours = useFilterColours();
     const [iosPickerVisible, setIosPickerVisible] = useState(false);
@@ -33,16 +34,18 @@ function FilterDateField({ label, value, onChange, testIDSuffix }: Props): React
 
     return (
         <View style={filterStyles.column}>
-            <Text style={[filterStyles.label, { color: colours.text }]}>{label}</Text>
+            <Text style={[subTitle2, { color: colours.secondaryText }]}>{label}</Text>
             <TouchableOpacity
                 onPress={open}
                 testID={"dateButton" + testIDSuffix}
-                style={[filterStyles.inputBox, styles.dateBox, { borderColor: colours.border }]}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                style={[filterStyles.inputBox, styles.dateBox, { backgroundColor: colours.surface }]}
             >
-                <Text style={[filterStyles.inputText, { color: value ? colours.text : colours.placeholder }]}>
+                <Text style={[textBody, styles.date, { color: value ? colours.text : colours.placeholder }]}>
                     {formatFilterDate(value) ?? "--/--/----"}
                 </Text>
-                <Icon name="calendar-today" size={16} color={colours.text} />
+                <Icon name="calendar-today" size={18} color={colours.secondaryText} />
             </TouchableOpacity>
             {iosPickerVisible && (
                 <DateTimePicker
@@ -63,6 +66,9 @@ function FilterDateField({ label, value, onChange, testIDSuffix }: Props): React
 const styles = StyleSheet.create({
     dateBox: {
         justifyContent: 'space-between',
+    },
+    date: {
+        flexShrink: 1,
     },
 });
 

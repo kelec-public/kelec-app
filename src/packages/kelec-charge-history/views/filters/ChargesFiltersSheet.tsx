@@ -8,7 +8,9 @@ import { Filter, getFiltersAvailable } from "../../models/Filter";
 import ChargesFiltersContext from "../../controllers/ChargesFiltersContext";
 import { useChargesFiltersDraft } from "../../controllers/useChargesFiltersDraft";
 import FilterSection from "./FilterSection";
-import { useFilterColours } from "./filterStyles";
+import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
+import { spacerL, spacerM } from "../../../kelec-model/view/Spacers";
+import { FILTER_TEXT_INDENT, useFilterColours } from "./filterStyles";
 
 type Props = {
     readonly visible: boolean;
@@ -52,7 +54,7 @@ function FiltersSheetContent({ appliedFilters, onApply }: Pick<Props, 'appliedFi
                     <View key={resetCount} style={styles.sections}>
                         {getFiltersAvailable(appPreferences.mergeCharges).map((filter, index) => (
                             <View key={filter.filterName}>
-                                {index > 0 && <View style={[styles.separator, { backgroundColor: colours.separator }]} />}
+                                {index > 0 && <View style={[surfaces.divider, styles.separator, { backgroundColor: colours.separator }]} />}
                                 <FilterSection filter={filter} />
                             </View>
                         ))}
@@ -90,17 +92,18 @@ const styles = StyleSheet.create({
         flexShrink: 1,
     },
     sections: {
-        paddingTop: 17,
+        paddingTop: spacerL,
     },
+    // séparateur aligné sur les titres (après l'icône)
     separator: {
-        height: 1,
-        marginVertical: 23,
+        marginLeft: FILTER_TEXT_INDENT,
+        marginVertical: cardSpacing.gap,
     },
     buttons: {
         flexDirection: 'row',
-        gap: 20,
-        marginTop: 40,
-        marginBottom: 15,
+        gap: spacerM,
+        marginTop: cardSpacing.inset * 2,
+        marginBottom: spacerL,
     },
     button: {
         flex: 1,
