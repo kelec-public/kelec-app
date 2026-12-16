@@ -31,6 +31,7 @@ kelec-charge-history/
 │   ├── statsRow.ts            Les stats d'une carte tiennent-elles sur une ligne ? (sinon, grande police : grille de deux colonnes)
 │   ├── detailGrid.ts          Grille du détail : placement (packGrid), positions, place de dépôt, déplacer / masquer (pur)
 │   ├── chargeDetailLayoutRepository.ts   Disposition du détail (chargeDetailLayout, commune à toutes les voitures)
+│   ├── chargesSummaryMetricRepository.ts Donnée tracée par le graphique du bilan (chargesSummaryMetric, commune à toutes les voitures)
 │   ├── chargeEditDraft.ts     Brouillon du mode édition → correction (seuls les champs ≠ voiture), validation, miles (pur)
 │   ├── chargeEditsRepository.ts   Corrections (<vin>/chargeEdits)
 │   ├── manualPrice.ts         Prix payé : total à partir d'un montant ou d'un prix au kWh, conversion de la saisie (pur)
@@ -125,6 +126,7 @@ Si le modèle n'est pas renseigné (`max_ac_power` à 0), le seuil reste à 26 k
 | `<vin>/chargesHistorySaved` | Ancien format (toutes les charges dans une seule entrée) : relu si présent, supprimé à la première écriture |
 | `<vin>/chargeCostOverrides` | Prix saisis à la main : `[{ chargeStartDate, amount }]` |
 | `chargeDetailLayout` | Disposition du détail d'une charge (commune à toutes les voitures) : `{ order, hidden }` |
+| `chargesSummaryMetric` | Donnée tracée par le graphique du bilan (commune à toutes les voitures) : `count`, `energy` ou `time` (texte brut) |
 | `<vin>/chargeEdits` | Corrections saisies à la main : `[{ chargeStartDate, <champs corrigés> }]` |
 
 - Les noms des champs sérialisés de `Charge` (`chargeStartDate`, `V2GEnergyDischarged`…) **ne doivent pas changer** : ils servent au stockage et à l'export.
