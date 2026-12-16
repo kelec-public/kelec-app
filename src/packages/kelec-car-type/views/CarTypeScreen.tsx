@@ -10,6 +10,7 @@ import StepLayout from "../../kelec-model/view/StepLayout";
 import SwitchCard from "../../kelec-model/view/SwitchCard";
 import { useCarTypeForm } from "../controllers/useCarTypeForm";
 import { CarCatalog } from "../services/carCatalog";
+import { toImageUri, useCarImage } from "../../kelec-garage";
 import { CarTypeRouteParams } from "../routes";
 import AsyncDropDown from "./AsyncDropDown";
 import ChargeLimitSlider from "./ChargeLimitSlider";
@@ -31,6 +32,10 @@ const CarTypeScreen = ({ navigation, route, onConfirmed }: Props) => {
     const t = (key: string) => languageHandler.getTranslation(key);
     const { vin, imageUrl, titleKey, subTitleKey, nextButtonTextKey, safeAreaEdges } = route.params;
 
+    // image enregistrée (dont la photo choisie par l'utilisateur) ; celle du constructeur tant qu'il n'y en a pas (ajout)
+    const storedImage = useCarImage(vin);
+    const imageUri = storedImage ? toImageUri(storedImage) : imageUrl;
+
     const controller = useCarTypeForm(vin);
     const { form, showErrors } = controller;
 
@@ -51,7 +56,7 @@ const CarTypeScreen = ({ navigation, route, onConfirmed }: Props) => {
             }}
         >
             <View style={{ gap: cardSpacing.gap }}>
-                <Image source={{ uri: imageUrl }} style={styles.mainCarImage} />
+                <Image testID="carTypeImage" source={{ uri: imageUri }} style={styles.mainCarImage} />
 
                 <AsyncDropDown
                     testID="brandDropdown"

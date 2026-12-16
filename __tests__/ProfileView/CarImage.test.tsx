@@ -164,4 +164,8 @@ test("la page voiture affiche la nouvelle image sans redémarrer l'app", async (
         const summaryImage = screen.getByTestId('summaryCard').findAllByType(require('react-native').Image)[0];
         expect(summaryImage.props.source.uri).toBe('data:image/jpeg;base64,cropped');
     });
+
+    // roue crantée : écran du modèle de la voiture
+    await userSetup.press(screen.getByTestId('openModalButton'));
+    await waitFor(() => expect(screen.getByTestId('carTypeImage').props.source.uri).toBe('data:image/jpeg;base64,cropped'));
 });

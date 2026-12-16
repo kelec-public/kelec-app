@@ -46,7 +46,7 @@ navigation.navigate(CAR_TYPE_ROUTE, { vin, imageUrl, titleKey: 'carModel', nextB
 | Appelant | `onConfirmed` |
 |---|---|
 | Ajout de voiture (`LoginEntryView`) | ajoute la voiture au compte (`onConfirmCarAdd`) |
-| Page voiture (`CarsPageView`) | `navigation.goBack()`. `CarView` relit l'image et le modèle enregistrés quand il reprend le focus (`useFocusEffect`) |
+| Page voiture (`CarsPageView`) | `navigation.goBack()`. `CarView` relit le modèle enregistré quand il reprend le focus (`useFocusEffect`) ; l'image suit seule ses changements (`useCarImage`) |
 
 ## Règles
 
@@ -85,7 +85,7 @@ Natif (widgets, montre) : non concerné pour l'instant, la limite Renault n'y es
 
 - `kelec-login/views/Steps/Step4/` a été déplacé dans `kelec-car-type` (avec `git mv`) :
   `CarModelSelector` → `CarTypeScreen`, `CarModelChoiceLeasing` → `LeasingCard`, `DropDownView` → `AsyncDropDown`.
-- **Paramètres de route rendus sérialisables** : il n'y a plus d'objet `CarModel` (on passe `vin` et `imageUrl`)
+- **Paramètres de route rendus sérialisables** : il n'y a plus d'objet `CarModel` (on passe `vin` et `imageUrl`). L'écran affiche l'image enregistrée pour ce VIN (`useCarImage`, dont la photo de l'utilisateur), et `imageUrl` seulement s'il n'y en a pas encore (ajout)
   ni de callback `onConfirmUpdate` dans les paramètres (il devient la prop `onConfirmed` de l'écran).
 - La page voiture n'importe plus de fichier interne de `kelec-login`.
 - Au passage (PR précédente) : le style du lien « Ma voiture n'est pas listée » est corrigé.
