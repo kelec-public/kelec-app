@@ -3,7 +3,7 @@ import {
 } from "../../../src/packages/kelec-charge-history/models/ChargesHistoryLayout";
 import { normalizeChargesHistoryLayout } from "../../../src/packages/kelec-charge-history/services/chargesHistoryLayout";
 import {
-    applyResize, cardBlocks, cardDropTarget, cardRects, cardRows, currentStep, isSameCard, resizeSteps, resizedStep, showsRing, steppedSize,
+    applyResize, cardBlocks, cardDropTarget, cardRects, cardRows, currentStep, isSameCard, resizeSteps, showsRing,
 } from "../../../src/packages/kelec-charge-history/services/chargeCardGrid";
 import { isDefaultItems, moveItem, normalizeItems, setItemVisible, visibleItems } from "../../../src/packages/kelec-charge-history/services/itemsLayout";
 
@@ -153,28 +153,14 @@ describe('charge card grid', () => {
         expect(cardDropTarget(withPeriod, 'period', 'large', { x: 160, y: 15 }, { cost: 30, period: 30 }, 210, 10)).toEqual({ index: 0, size: 'large' });
     });
 
-    test('resize handle: steps of a block, and the closest size to the width pulled', () => {
+    test('size menu: sizes offered for a block (the gauge goes from the ring to the bar)', () => {
         expect(resizeSteps('period')).toEqual(['large']);
         expect(resizeSteps('levels')).toEqual(['medium', 'large']);
         expect(resizeSteps('cost')).toEqual(['small', 'medium', 'large']);
         expect(resizeSteps('gauge')).toEqual(['ring', 'large']);
-        // grille de 300 : petit 100, moyen 150, grand 300
-        expect(resizedStep('energy', 'small', 0, 300)).toBe('small');
-        expect(resizedStep('energy', 'small', 40, 300)).toBe('medium');
-        expect(resizedStep('energy', 'medium', 90, 300)).toBe('large');
-        expect(resizedStep('energy', 'large', -160, 300)).toBe('medium');
-        expect(resizedStep('energy', 'large', -400, 300)).toBe('small');
-        // les niveaux n'ont pas de petite taille
-        expect(resizedStep('levels', 'medium', -400, 300)).toBe('medium');
-        // la jauge : l'anneau tiré vers la droite devient la barre
-        expect(resizedStep('gauge', 'ring', 20, 300)).toBe('ring');
-        expect(resizedStep('gauge', 'ring', 150, 300)).toBe('large');
-        expect(steppedSize('energy', 'small', 1)).toBe('medium');
-        expect(steppedSize('energy', 'small', -1)).toBe('small');
-        expect(steppedSize('gauge', 'large', -1)).toBe('ring');
     });
 
-    test('resize handle: applied to the card (the gauge changes its style)', () => {
+    test('size menu: applied to the card (the gauge changes its style)', () => {
         const detailed = CHARGE_CARD_PRESETS.detailed();
         expect(currentStep(detailed, 'gauge')).toBe('ring');
         expect(applyResize(detailed, 'gauge', 'large').gauge).toBe('bar');

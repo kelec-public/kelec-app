@@ -7,7 +7,7 @@ import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import { NEUTRAL_300, NEUTRAL_400 } from "../../../kelec-model/lib/colours";
-import ResizeHandle, { ResizeCallbacks, useResizePan } from "./ResizeHandle";
+import SizeHandle, { SizeHandleProps } from "./SizeHandle";
 
 /** Un rectangle, en points, dans la grille. */
 type Rect = { x: number; y: number; width: number; height: number };
@@ -34,8 +34,8 @@ type Props<T extends string> = {
     readonly onPress?: (id: T) => void;
     /** Tremblement en mode disposition (par défaut). */
     readonly jiggle?: boolean;
-    /** Poignée de redimensionnement en bas à droite, en mode disposition (testID `resize<Prefix>Card<id>`). */
-    readonly resize?: ResizeCallbacks;
+    /** Bouton de taille en bas à droite, en mode disposition (testID `size<Prefix>Card<id>`) : il ouvre le menu des tailles. */
+    readonly sizeHandle?: SizeHandleProps;
     /** Préfixe des testID : `<prefix>Card<id>`, `hide<Prefix>Card<id>` (par défaut `detail`). */
     readonly testIDPrefix?: string;
     readonly children: React.ReactNode;
@@ -56,7 +56,7 @@ const REMOVE_SIZE = 24;
  */
 function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
     const { id, rect, index, isLarge, isArranging, animate, hideLabel, onMeasure, onDragStart, onDragMove, onDrop, onHide, onPress, children } = props;
-    const { jiggle = true, testIDPrefix = 'detail', resize } = props;
+    const { jiggle = true, testIDPrefix = 'detail', sizeHandle } = props;
     const prefixUpper = testIDPrefix.charAt(0).toUpperCase() + testIDPrefix.slice(1);
     const isDarkMode = useColorScheme() === 'dark';
 
@@ -123,17 +123,15 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
         return startX.value + grabX.value + translationX.value - grabFraction.value * cardWidth.value;
     };
 
-    const resizePan = useResizePan(isArranging ? resize : undefined);
-    // le glissement a commencé sur la poignée : la carte ne bouge pas (la poignée la redimensionne)
+    // le doigt est sur le bouton de taille : tenu, il ouvre le menu des tailles et ne saisit pas la carte
+    const isHandleTouched = useSharedValue(false);
     const isIgnored = useSharedValue(false);
     const pan = usePanGesture({
         enabled: isArranging && rect !== null,
-        // la poignée d'abord : tenue immobile, elle ne saisit pas la carte
-        requireToFail: resizePan.gesture,
         activateAfterLongPress: LONG_PRESS_MS,
         onActivate: event => {
             'worklet';
-            isIgnored.value = resizePan.isTouched.value;
+            isIgnored.value = isHandleTouched.value;
             if (isIgnored.value) return;
             startX.value = x.value;
             startY.value = y.value;
@@ -216,8 +214,12 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
                         <Icon name="remove" size={18} color="white" />
                     </TouchableOpacity>
                 )}
-                {isArranging && resize && (
-                    <ResizeHandle gesture={resizePan.gesture} resize={resize} testID={'resize' + prefixUpper + 'Card' + id} />
+                {isArranging && sizeHandle && (
+                    <SizeHandle
+                        {...sizeHandle}
+                        testID={'size' + prefixUpper + 'Card' + id}
+                        onTouchChange={touched => { isHandleTouched.value = touched; }}
+                    />
                 )}
             </Animated.View>
         </GestureDetector>

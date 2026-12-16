@@ -78,7 +78,8 @@ kelec-charge-history/
 │   │   ├── ChargeDetailView.tsx     Écran : en-tête (disposition + crayon collés), grille des cartes
 │   │   ├── AddCardSheet.tsx         Feuille « Ajouter une carte » : aperçu (vraie carte, inerte) de chaque carte masquée
 │   │   ├── ChargeDetailGrid.tsx     Grille façon widgets iOS : mesure des cartes, place de chacune, dépôt de la carte glissée
-│   │   ├── ResizeHandle.tsx         Poignée de taille d'un bloc (glisser, ou un cran au lecteur d'écran)
+│   │   ├── SizeHandle.tsx           Bouton de taille d'un bloc (appui court ou long)
+│   │   ├── SizeMenu.tsx             Petit menu des tailles, près du bouton
 │   │   ├── DetailGridCard.tsx       Une carte : place animée (Reanimated), glissement après appui long, tremblement, « – »
 │   │   ├── ChargeDetailHero.tsx     Anneau de niveau (% ajouté au centre), AC / DC / V2G, niveaux, jour et heures
 │   │   ├── ChargeStatTiles.tsx      Tuiles (une carte chacune) : durée, énergie, puissance, kilométrage (V2G : chargée, rendue, bilan)
@@ -244,14 +245,12 @@ Feuille « … » → « Personnaliser l'affichage » (`CHARGES_HISTORY_LAYOUT_R
     pour partager sa ligne, et le bloc en place se réduit en douceur pendant que le doigt est encore posé ; seul sur sa ligne, il reprend sa taille.
     Le bloc glissé change de largeur autour du point saisi (il reste sous le doigt), et sa place se calcule avec sa taille
     au moment de la saisie : sinon sa nouvelle largeur déplaçait son centre, qui changeait sa place, et il faisait des allers-retours.
-  - **Poignée de taille** (en bas à droite, comme une zone de texte : `ResizeHandle`, sans appui long) : tirée vers la droite, le bloc grandit,
-    vers la gauche il rétrécit (`resizedStep` : la taille dont la largeur indicative, petit ⅓, moyen ½, grand toute la ligne, est la plus proche).
-    Les autres blocs s'ajustent pendant qu'elle est tirée (deux moyens côte à côte : l'un agrandi passe seul sur sa ligne, l'autre, seul aussi,
-    prend toute la largeur) ; la taille est enregistrée au lâcher. Pas de poignée pour un bloc qui n'a qu'une taille (période).
-    La jauge va de l'anneau (petit) à la barre (grand), changée dès que le seuil est passé (l'anneau et la barre ne sont pas au même endroit).
-    Le glissement de la carte attend l'échec de celui de la poignée (`requireToFail`), et s'il démarre quand même alors que le doigt
-    est posé sur la poignée (`isTouched`, dès le contact), il est ignoré : sinon la carte était saisie en même temps qu'elle était redimensionnée.
-    Au lecteur d'écran, la poignée est réglable (« increment » / « decrement », `steppedSize`).
+  - **Bouton de taille** (en bas à droite de chaque bloc qui a plusieurs tailles, et de l'anneau : `SizeHandle`) : un appui, court ou long
+    (100 ms, avant que le bloc ne soit saisi), ouvre un petit menu près du bouton (`SizeMenu`, une modale transparente placée par
+    `measureInWindow`) avec les tailles proposées (`resizeSteps`), l'actuelle cochée ; toucher une taille l'applique, toucher ailleurs ferme.
+    La jauge y va de l'anneau à la barre. Les autres blocs s'ajustent en douceur (deux moyens côte à côte : l'un passé en grand prend
+    sa ligne, l'autre, seul, toute la largeur). Le doigt posé sur le bouton, l'appui long du bloc est ignoré (`isHandleTouched`).
+    Un glissement de la poignée a été essayé et abandonné : peu pratique, il saisissait aussi le bloc.
     Ordre et taille sont enregistrés au dépôt.
   - **Jauge** : anneau à gauche de la carte (hors de la grille), ou barre pleine largeur placée parmi les blocs.
   - **Modèles** : Détaillé (par défaut), Compact, Minimal, Barre. Le modèle est sélectionné tant que la carte lui est identique (`isSameCard`).

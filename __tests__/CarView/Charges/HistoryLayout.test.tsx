@@ -226,28 +226,33 @@ test('history layout: charge card editor, block settings, hidden blocks and pres
     expect(screen.getAllByTestId('chargeLevelRing').length).toBeGreaterThan(0);
 });
 
-test('history layout: resize handles (screen reader: increment / decrement)', async () => {
+test('history layout: size button and its menu (tap or long press)', async () => {
     const user = await openHistory();
     await openLayoutPage(user);
-    const step = (testID: string, actionName: 'increment' | 'decrement') =>
-        fireEvent(screen.getByTestId(testID), 'accessibilityAction', { nativeEvent: { actionName } });
 
-    // l'énergie (petite) passe en moyen
-    const sizeRead = () => screen.getByTestId('resizeChargeBlockCardenergy').props.accessibilityValue.text;
-    const small = sizeRead();
-    step('resizeChargeBlockCardenergy', 'increment');
+    // un appui : le menu propose les tailles de l'énergie, la petite cochée
+    await user.press(screen.getByTestId('sizeChargeBlockCardenergy'));
+    expect(screen.getByTestId('chargeBlockSizeMenusmall').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('chargeBlockSizeMenularge')).toBeDefined();
+    await user.press(screen.getByTestId('chargeBlockSizeMenumedium'));
     await waitFor(async () => expect((await storedLayout())?.charge.sizes.energy).toBe('medium'));
-    // le lecteur d'écran lit la nouvelle taille
-    expect(sizeRead()).not.toBe(small);
-    // la période n'a qu'une taille : pas de poignée
-    expect(screen.queryByTestId('resizeChargeBlockCardperiod')).toBeNull();
+    // la période n'a qu'une taille : pas de bouton
+    expect(screen.queryByTestId('sizeChargeBlockCardperiod')).toBeNull();
+
+    // tenu comme pour tirer une poignée : le menu s'ouvre aussi ; toucher ailleurs le ferme sans rien changer
+    await user.longPress(screen.getByTestId('sizeChargeBlockCardenergy'));
+    expect(screen.getByTestId('chargeBlockSizeMenumedium').props.accessibilityState.selected).toBe(true);
+    await user.press(screen.getByTestId('chargeBlockSizeMenuBackdrop'));
+    expect((await storedLayout())?.charge.sizes.energy).toBe('medium');
 
     // l'anneau agrandi devient la barre, et la barre réduite redevient l'anneau
-    step('resizeChargeCardEditorRing', 'increment');
+    await user.press(screen.getByTestId('sizeChargeCardEditorRing'));
+    await user.press(screen.getByTestId('chargeBlockSizeMenularge'));
     await waitFor(() => expect(screen.getByTestId('chargeBlockCardgauge')).toBeDefined());
     expect(screen.queryByTestId('chargeCardEditorRing')).toBeNull();
     expect((await storedLayout())?.charge.gauge).toBe('bar');
-    step('resizeChargeBlockCardgauge', 'decrement');
+    await user.press(screen.getByTestId('sizeChargeBlockCardgauge'));
+    await user.press(screen.getByTestId('chargeBlockSizeMenuring'));
     await waitFor(() => expect(screen.getByTestId('chargeCardEditorRing')).toBeDefined());
     expect((await storedLayout())?.charge.gauge).toBe('ring');
 });

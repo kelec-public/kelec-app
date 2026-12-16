@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
@@ -15,7 +15,7 @@ import {
     CHARGE_BLOCK_SIZES, CHARGE_CARD_PRESETS, CHARGE_CARD_PRESET_IDS, ChargeBlockId, ChargeBlockSize, ChargeCardLayout, ChargeGaugeStyle,
 } from "../../models/ChargesHistoryLayout";
 import {
-    ResizeStep, applyResize, cardBlocks, cardDropTarget, cardRects, cardRows, currentStep, isSameCard, resizeSteps, resizedStep, showsRing, steppedSize,
+    ResizeStep, applyResize, cardBlocks, cardDropTarget, cardRects, cardRows, currentStep, isSameCard, resizeSteps, showsRing,
 } from "../../services/chargeCardGrid";
 import { moveItem, setItemVisible } from "../../services/itemsLayout";
 import { useHistoryColours } from "../historyColours";
@@ -23,7 +23,8 @@ import ChargeLevelRing from "../ChargeLevelRing";
 import { ChargeBlockPreview } from "../card/ChargeCardBlocks";
 import DetailGridCard from "../detail/DetailGridCard";
 import AddCardSheet from "../detail/AddCardSheet";
-import ResizeHandle, { ResizeCallbacks, useResizePan } from "../detail/ResizeHandle";
+import SizeHandle, { ScreenRect, SizeHandleProps } from "../detail/SizeHandle";
+import SizeMenu from "../detail/SizeMenu";
 
 type Props = {
     /** Charge de l'aperçu (la plus récente). */
@@ -139,55 +140,25 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
         onChange({ ...layout, order: moveItem(layout.order, blockIds, id, index + delta) });
     };
 
-    /* ------------------------------- REDIMENSIONNER ------------------------------ */
+    /* ----------------------------------- TAILLE ---------------------------------- */
 
-    // bloc dont la poignée est tirée, et sa taille au départ
-    const resizing = useRef<{ id: ChargeBlockId; from: ResizeStep } | null>(null);
+    // menu des tailles ouvert (bloc et bouton qui l'a ouvert) ; gardé pendant sa disparition, pour qu'il ne bouge pas
+    const [sizeMenu, setSizeMenu] = useState<{ id: ChargeBlockId; anchor: ScreenRect | null; visible: boolean } | null>(null);
     const stepLabel = (id: ChargeBlockId, step: ResizeStep) => {
         if (id === 'gauge') return t(GAUGE_KEYS[step === 'ring' ? 'ring' : 'bar']);
         return step === 'ring' ? '' : t(SIZE_KEYS[step]);
     };
-    const endResize = () => {
-        resizing.current = null;
-        onDraggingChange(false);
-        setDrag(null);
-    };
-    // la poignée d'un bloc (aucune s'il n'a qu'une taille) : les autres blocs s'ajustent pendant qu'elle est tirée,
-    // la taille est enregistrée au lâcher
-    const resizeOf = (id: ChargeBlockId): ResizeCallbacks | undefined => {
+    // le bouton de taille d'un bloc (aucun s'il n'a qu'une taille) : un appui, court ou long, ouvre le menu de ses tailles
+    const sizeHandleOf = (id: ChargeBlockId): SizeHandleProps | undefined => {
         if (resizeSteps(id).length < 2) return undefined;
         return {
             label: t("blockSize"),
             value: stepLabel(id, currentStep(current, id)),
-            onStart: () => {
-                resizing.current = { id, from: currentStep(layout, id) };
-                onDraggingChange(true);
-            },
-            onChange: deltaX => {
-                const start = resizing.current;
-                if (start?.id !== id) return;
-                const step = resizedStep(id, start.from, deltaX, width);
-                if (id === 'gauge') {
-                    // l'anneau et la barre ne sont pas au même endroit (la poignée disparaît) : changé tout de suite
-                    if (step === start.from) return;
-                    endResize();
-                    onChange(applyResize(layout, id, step));
-                    return;
-                }
-                setDrag(step === start.from || step === 'ring' ? null : { id, order: layout.order, size: step });
-            },
-            onEnd: deltaX => {
-                const start = resizing.current;
-                if (start?.id !== id) return;
-                endResize();
-                const step = resizedStep(id, start.from, deltaX, width);
-                if (step !== start.from) onChange(applyResize(layout, id, step));
-            },
-            onStep: delta => onChange(applyResize(layout, id, steppedSize(id, currentStep(layout, id), delta))),
+            onOpen: anchor => setSizeMenu({ id, anchor, visible: true }),
         };
     };
-    const ringResize = hasRing ? resizeOf('gauge') : undefined;
-    const ringPan = useResizePan(ringResize);
+    const ringSizeHandle = hasRing ? sizeHandleOf('gauge') : undefined;
+    const closeSizeMenu = () => setSizeMenu(menu => menu && { ...menu, visible: false });
 
     const renderBlock = (id: ChargeBlockId, size: ChargeBlockSize) => (
         <View style={[styles.block, { backgroundColor: colours.surface }]}>
@@ -229,8 +200,8 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
                         >
                             <ChargeLevelRing size={RING_SIZE} startLevel={charge.getStartPercentage()} endLevel={charge.getEndPercentage()} isV2G={charge.isV2G} />
                         </Pressable>
-                        {/* tirée vers la droite, l'anneau devient la barre */}
-                        {ringResize && <ResizeHandle gesture={ringPan.gesture} resize={ringResize} testID="resizeChargeCardEditorRing" />}
+                        {/* agrandi, l'anneau devient la barre */}
+                        {ringSizeHandle && <SizeHandle {...ringSizeHandle} testID="sizeChargeCardEditorRing" />}
                     </View>
                 )}
                 <Animated.View
@@ -255,7 +226,7 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
                             onDrop={onDrop}
                             onHide={hide}
                             onPress={blockId => showSheet(() => setOpenBlock(blockId))}
-                            resize={resizeOf(id)}
+                            sizeHandle={sizeHandleOf(id)}
                         >
                             {renderBlock(id, size)}
                         </DetailGridCard>
@@ -287,6 +258,18 @@ function ChargeCardEditor({ charge, layout, shown, labelOf, onChange, onDragging
                     if (hidden.length <= 1) closeSheets();
                 }}
                 onClose={closeSheets}
+            />
+            <SizeMenu
+                testID="chargeBlockSizeMenu"
+                visible={sizeMenu?.visible ?? false}
+                anchor={sizeMenu?.anchor ?? null}
+                options={sizeMenu ? resizeSteps(sizeMenu.id).map(step => ({ value: step, label: stepLabel(sizeMenu.id, step) })) : []}
+                value={sizeMenu ? currentStep(layout, sizeMenu.id) : null}
+                onSelect={step => {
+                    if (sizeMenu) onChange(applyResize(layout, sizeMenu.id, step));
+                    closeSizeMenu();
+                }}
+                onClose={closeSizeMenu}
             />
             <BlockSheet
                 id={openBlock}
