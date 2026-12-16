@@ -65,7 +65,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge,
     const yearSummary = useChargesYearSummary(controller.selectedCharges, costs?.costOf ?? null, dcThresholdKw);
     const { months } = controller;
     // personnalisation (bilan, regroupement par mois, contenu des cartes), mise à jour au retour de sa page
-    const { layout } = useChargesHistoryLayout();
+    const { layout, isLoaded: isLayoutLoaded } = useChargesHistoryLayout();
 
     const listRef = useRef<FlatList<ChargeMonth>>(null);
     const onScrollToIndexFailed = useScrollToMonth(listRef, months, controller.focusRequest);
@@ -136,7 +136,8 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge,
                         />
                         <ActiveFiltersRow onOpenFilters={controller.openFilters} />
                     </View>
-                    <FlatList
+                    {/* pas d'historique par défaut le temps de lire la personnalisation (déjà en mémoire, en général) */}
+                    {isLayoutLoaded && <FlatList
                         ref={listRef}
                         data={months}
                         onScrollToIndexFailed={onScrollToIndexFailed}
@@ -169,7 +170,7 @@ function ChargesHistoryView({ navigation, onImport, onOpenTariffs, onOpenCharge,
                         onEndReached={controller.loadMoreMonths}
                         onEndReachedThreshold={0.5}
                         ListFooterComponent={controller.hasMoreMonths ? <ActivityIndicator size="large" color="#0000ff" /> : undefined}
-                    />
+                    />}
                   </ChargesLayoutContext.Provider>
                   </OpenChargeContext.Provider>
                 </ChargeCostsContext.Provider>

@@ -2,10 +2,11 @@ import { StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native
 import Text from "../../../screen/Common/CustomText";
 import { getBlackColour, getGrayBackgroundColour } from "../../../lib/graphics/utils";
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { memo, useContext } from "react";
+import { memo, useContext, useEffect } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import { useChargesHistory } from "../controllers/ChargesHistoryProvider";
 import { CHARGES_HISTORY_ROUTE } from "../routes";
+import { preloadChargesHistoryLayout } from "../controllers/useChargesHistoryLayout";
 
 type Props = {
     readonly navigation: { navigate: (route: typeof CHARGES_HISTORY_ROUTE) => void };
@@ -18,6 +19,8 @@ function ChargesSummaryCard({ navigation }: Props): React.JSX.Element {
     const { languageHandler } = useContext(MainContext);
     const { history } = useChargesHistory();
     const [hours, minutes] = history.getTotalTimeCharging();
+    // la personnalisation de l'historique est lue dès maintenant : il s'ouvre directement avec elle
+    useEffect(preloadChargesHistoryLayout, []);
 
     return (
         <TouchableOpacity onPress={() => {

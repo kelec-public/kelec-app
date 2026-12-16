@@ -281,6 +281,9 @@ Même icône que la disposition du détail (`LAYOUT_ICON`, `view-dashboard-edit-
   - Les blocs V2G ne sont proposés que si l'historique a une session V2G, le coût que s'il y a des tarifs ou des prix saisis ;
     dans l'éditeur, une valeur que la dernière charge n'a pas est remplacée par un tiret.
 - **Réordonner** (mois) : poignée ≡ à glisser (`ReorderableList`, la page ne défile pas pendant le glissement, marges « always » comme le détail) ; au lecteur d'écran, « monter » / « descendre ».
+- Lecture : la personnalisation est lue dès l'affichage de la carte « Charges » de la page voiture (`preloadChargesHistoryLayout`)
+  et gardée en mémoire ; l'historique s'ouvre donc directement avec elle. Si elle n'est pas encore lue, la liste attend
+  (jamais l'historique par défaut, puis un saut vers la personnalisation).
 - Chaque changement est enregistré aussitôt et appliqué aux écrans montés (`useChargesHistoryLayout`). « Disposition par défaut » par carte,
   seulement si elle a été changée. À la lecture, les valeurs invalides reprennent leur valeur par défaut et les éléments ajoutés depuis à l'app
   reviennent après leur voisin par défaut (`normalizeItems`).
