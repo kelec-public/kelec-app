@@ -115,3 +115,55 @@ export function isSameCard(layout: ChargeCardLayout, other: ChargeCardLayout, sh
         && a.length === b.length
         && a.every((id, index) => id === b[index] && layout.sizes[id] === other.sizes[id]);
 }
+
+/* -------------------------------- REDIMENSIONNER -------------------------------- */
+
+/** Taille d'un bloc pour sa poignée : la jauge va de l'anneau (à gauche de la carte) à la barre (un grand bloc). */
+export type ResizeStep = ChargeBlockSize | 'ring';
+
+/** Largeur indicative de chaque taille, en part de la grille : la poignée choisit la plus proche de la largeur tirée. */
+const STEP_WIDTH: Record<ResizeStep, number> = { ring: 1 / 4, small: 1 / 3, medium: 1 / 2, large: 1 };
+
+/** Tailles par lesquelles passe la poignée d'un bloc, de la plus petite à la plus grande (une seule : pas de poignée). */
+export function resizeSteps(id: ChargeBlockId): ResizeStep[] {
+    if (id === 'gauge') return ['ring', 'large'];
+    return (['small', 'medium', 'large'] as const).filter(size => CHARGE_BLOCK_SIZES[id].includes(size));
+}
+
+export const currentStep = (layout: ChargeCardLayout, id: ChargeBlockId): ResizeStep =>
+    id === 'gauge' ? (layout.gauge === 'ring' ? 'ring' : 'large') : layout.sizes[id];
+
+/**
+ * Taille d'un bloc dont la poignée est tirée de `deltaX` points (vers la droite : plus grand), depuis la taille `from` :
+ * celle dont la largeur indicative est la plus proche (sans bouger, il garde sa taille, même seul sur sa ligne).
+ */
+export function resizedStep(id: ChargeBlockId, from: ResizeStep, deltaX: number, width: number): ResizeStep {
+    const steps = resizeSteps(id);
+    if (width <= 0 || !steps.includes(from)) return from;
+    const target = STEP_WIDTH[from] * width + deltaX;
+    let best = from;
+    let bestDistance = Math.abs(STEP_WIDTH[from] * width - target);
+    for (const step of steps) {
+        const distance = Math.abs(STEP_WIDTH[step] * width - target);
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            best = step;
+        }
+    }
+    return best;
+}
+
+/** Taille suivante (+1) ou précédente (-1) : la poignée au lecteur d'écran. */
+export function steppedSize(id: ChargeBlockId, from: ResizeStep, delta: 1 | -1): ResizeStep {
+    const steps = resizeSteps(id);
+    const index = steps.indexOf(from);
+    if (index < 0) return from;
+    return steps[Math.min(steps.length - 1, Math.max(0, index + delta))];
+}
+
+/** La carte avec le bloc à cette taille (la jauge : en anneau ou en barre). */
+export function applyResize(layout: ChargeCardLayout, id: ChargeBlockId, step: ResizeStep): ChargeCardLayout {
+    if (id === 'gauge') return { ...layout, gauge: step === 'ring' ? 'ring' : 'bar' };
+    if (step === 'ring') return layout;
+    return { ...layout, sizes: { ...layout.sizes, [id]: step } };
+}

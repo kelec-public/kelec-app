@@ -226,6 +226,32 @@ test('history layout: charge card editor, block settings, hidden blocks and pres
     expect(screen.getAllByTestId('chargeLevelRing').length).toBeGreaterThan(0);
 });
 
+test('history layout: resize handles (screen reader: increment / decrement)', async () => {
+    const user = await openHistory();
+    await openLayoutPage(user);
+    const step = (testID: string, actionName: 'increment' | 'decrement') =>
+        fireEvent(screen.getByTestId(testID), 'accessibilityAction', { nativeEvent: { actionName } });
+
+    // l'énergie (petite) passe en moyen
+    const sizeRead = () => screen.getByTestId('resizeChargeBlockCardenergy').props.accessibilityValue.text;
+    const small = sizeRead();
+    step('resizeChargeBlockCardenergy', 'increment');
+    await waitFor(async () => expect((await storedLayout())?.charge.sizes.energy).toBe('medium'));
+    // le lecteur d'écran lit la nouvelle taille
+    expect(sizeRead()).not.toBe(small);
+    // la période n'a qu'une taille : pas de poignée
+    expect(screen.queryByTestId('resizeChargeBlockCardperiod')).toBeNull();
+
+    // l'anneau agrandi devient la barre, et la barre réduite redevient l'anneau
+    step('resizeChargeCardEditorRing', 'increment');
+    await waitFor(() => expect(screen.getByTestId('chargeBlockCardgauge')).toBeDefined());
+    expect(screen.queryByTestId('chargeCardEditorRing')).toBeNull();
+    expect((await storedLayout())?.charge.gauge).toBe('bar');
+    step('resizeChargeBlockCardgauge', 'decrement');
+    await waitFor(() => expect(screen.getByTestId('chargeCardEditorRing')).toBeDefined());
+    expect((await storedLayout())?.charge.gauge).toBe('ring');
+});
+
 test('history layout: the saved layout is applied at the next opening', async () => {
     await AsyncStorage.setItem('chargesHistoryLayout', JSON.stringify({ showSummary: false, charge: { order: ['period'], hidden: ['levels'] } }));
     mockGetBatteryStatus.mockResolvedValueOnce({ hasError: false, apiData: mockJSONBatteryStatus });
