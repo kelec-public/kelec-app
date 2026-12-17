@@ -50,8 +50,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Kelec vous permet de choisir une photo de votre voiture dans votre photothèque pour l’afficher dans l’app et ses widgets.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>RTE_BASIC_AUTH</key>

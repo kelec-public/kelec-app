@@ -113,6 +113,7 @@
 		DA194AD1E573B30C8A8802DD /* SharedHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B748D26B442D53310A6ECA6 /* SharedHistory.swift */; };
 		DA5C3D69D8DE4F74BCA9290B /* NouvelRExtrabold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7D4DDF6B05B94D7984A043B8 /* NouvelRExtrabold.ttf */; };
 		DAA8E4769395E9EC0ACC063A /* SharedHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B748D26B442D53310A6ECA6 /* SharedHistory.swift */; };
+		DD3F79D1A1953D48C605A3E2 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0DA568797C862D54DE1E18DB /* InfoPlist.xcstrings */; };
 		DD70E7F6770A8131B0F8CD60 /* RenaultSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B53AE419075ECE912D2A1B /* RenaultSession.swift */; };
 		E350B546851FE63430C13339 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0484D79BAF8B9723903AA259 /* AppGroup.swift */; };
 		E4E4789D7365D3F23627DD71 /* VehicleLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3CFF2DD73D40078FF86337F /* VehicleLoader.swift */; };
@@ -211,6 +212,7 @@
 /* Begin PBXFileReference section */
 		02EF309CD5034231CEEECDB6 /* CarShortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CarShortcuts.swift; path = Kelec/CarShortcuts.swift; sourceTree = "<group>"; };
 		0484D79BAF8B9723903AA259 /* AppGroup.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
+		0DA568797C862D54DE1E18DB /* InfoPlist.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json.xcstrings; name = InfoPlist.xcstrings; path = Kelec/InfoPlist.xcstrings; sourceTree = "<group>"; };
 		0FF1701AA71F44B3276B4102 /* WatchSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSettingsView.swift; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* Kelec.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kelec.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Kelec/Images.xcassets; sourceTree = "<group>"; };
@@ -384,6 +386,7 @@
 				893FFEB02BA852AE006D7475 /* Kelec.entitlements */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
+				0DA568797C862D54DE1E18DB /* InfoPlist.xcstrings */,
 				EB2EC55F2D9DBC7D001C6DD8 /* AppDelegare.swift */,
 				EBD5D182306576FB000AEAE1 /* SceneDelegate.swift */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
@@ -845,6 +848,7 @@
 				516DBEF07CAD4C67AE0CD2F3 /* NouvelRSemibold.ttf in Resources */,
 				8916EAE32BA8C82200AF4659 /* FontAwesome6_Brands.ttf in Resources */,
 				5C6A7AC9B97884F8DFE646C9 /* PrivacyInfo.xcprivacy in Resources */,
+				DD3F79D1A1953D48C605A3E2 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

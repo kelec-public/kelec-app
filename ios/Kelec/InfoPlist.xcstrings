@@ -1,0 +1,143 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "NSPhotoLibraryUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelec ви позволява да изберете снимка на автомобила си от фотобиблиотеката, за да я показва в приложението и неговите уиджети."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelec us permet triar una foto del vostre cotxe de la fototeca per mostrar-la a l’app i als seus ginys."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V aplikaci Kelec si můžete z knihovny fotek vybrat fotku svého auta, která se zobrazí v aplikaci a jejích widgetech."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Med Kelec kan du vælge et billede af din bil fra dit fotobibliotek og få det vist i appen og dens widgets."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Kelec kannst du ein Foto deines Autos aus deiner Fotomediathek auswählen und es in der App und ihren Widgets anzeigen lassen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Kelec σάς επιτρέπει να επιλέξετε μια φωτογραφία του αυτοκινήτου σας από τη βιβλιοθήκη φωτογραφιών σας για να εμφανίζεται στην εφαρμογή και στα widget της."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelec lets you choose a photo of your car from your photo library to display in the app and its widgets."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelec le permite elegir una foto de su coche de la fototeca para mostrarla en la app y en sus widgets."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelecissa voit valita kuvakirjastostasi kuvan autostasi. Kuva näkyy apissa ja sen widgeteissä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelec vous permet de choisir une photo de votre voiture dans votre photothèque pour l’afficher dans l’app et ses widgets."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelec vam omogućuje da iz medijateke odaberete fotografiju svojeg automobila koja će se prikazivati u aplikaciji i njezinim widgetima."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Kelecben kiválaszthat egy fényképet az autójáról a fotókönyvtárból, hogy az megjelenjen az alkalmazásban és a widgetjeiben."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelec ti permette di scegliere una foto della tua auto dalla libreria fotografica per mostrarla nell’app e nei suoi widget."
+          }
+        },
+        "lb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mat Kelec kënnt Dir eng Foto vun Ärem Auto aus Ärer Fotothéik auswielen, fir se an der App an hire Widgets ze weisen."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Med Kelec kan du velge et bilde av bilen din fra bildebiblioteket og vise det i appen og widgetene."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met Kelec kunt u een foto van uw auto uit uw fotobibliotheek kiezen om die in de app en de bijbehorende widgets te tonen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W Kelec możesz wybrać z biblioteki zdjęć zdjęcie swojego samochodu, które będzie widoczne w aplikacji i jej widżetach."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Kelec permite-lhe escolher uma fotografia do seu carro na fototeca para a apresentar na aplicação e nos respetivos widgets."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelec vă permite să alegeți din biblioteca foto o fotografie a mașinii dumneavoastră pentru a o afișa în aplicație și în widgeturile acesteia."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V aplikaciji Kelec lahko iz knjižnice fotografij izberete fotografijo svojega avtomobila, ki bo prikazana v aplikaciji in njenih pripomočkih."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Med Kelec kan du välja en bild på din bil från bildbiblioteket och visa den i appen och dess widgetar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kelec, uygulamada ve araç takımlarında göstermek üzere fotoğraf arşivinizden aracınızın bir fotoğrafını seçmenize olanak tanır."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
