@@ -17,5 +17,7 @@ export const getCarMakerLogo = (brand: CarMaker, isDarkMode: boolean): any => {
             return isDarkMode ? require('../../../assets/logos/car_makers/dacia_white.png') : require('../../../assets/logos/car_makers/dacia_black.png');
         case CarMaker.ALPINE:
             return isDarkMode ? require('../../../assets/logos/car_makers/alpine_white.png') : require('../../../assets/logos/car_makers/alpine_black.png');
+        case CarMaker.NISSAN:
+            return isDarkMode ? require('../../../assets/logos/car_makers/nissan_white.png') : require('../../../assets/logos/car_makers/nissan_black.png');
     }
 }

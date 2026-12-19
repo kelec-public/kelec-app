@@ -6,6 +6,7 @@
 //  Called by the Turbo Module RNSharedWidgetModule.mm, which turns the results into promises.
 //
 
+import CryptoKit
 import Foundation
 import WidgetKit
 
@@ -52,6 +53,15 @@ import WidgetKit
 
   @objc static func clearCryptedData(_ key: String) -> Bool {
     Keychain.delete(key)
+  }
+
+  // MARK: Hashing (PKCE code challenge of the Nissan sign-in)
+
+  @objc static func sha256Base64Url(_ value: String) -> String {
+    Data(SHA256.hash(data: Data(value.utf8))).base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
   }
 
   // MARK: Widgets

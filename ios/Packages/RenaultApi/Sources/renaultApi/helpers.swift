@@ -25,6 +25,7 @@ public enum CarMaker: String, Codable {
     HYUNDAI = "hyundai"
     case
     DEMO = "demo"
+    case NISSAN = "nissan"
 }
 
 // localized text from the app bundle (the app owns the translations)

@@ -1,6 +1,7 @@
 import { AccountInterface, CarMaker } from "../../../lib/clients/accounts/account";
 import DemoAccount from "../../../lib/clients/accounts/demoAccount";
 import HyundaiAccount from "../../../lib/clients/accounts/hyundaiAccount";
+import NissanAccount from "../../../lib/clients/accounts/nissanAccount";
 import RenaultAccount from "../../../lib/clients/accounts/renaultAccount";
 import UserAccount, { UserAccountInterface } from "../../../lib/clients/accounts/userAccount";
 import CarModel, { CarModelInterface } from "../../../lib/clients/cars/carModel";
@@ -44,6 +45,9 @@ export async function buildUserAccount(
                 break;
             case CarMaker.HYUNDAI:
                 user.addCar(new HyundaiAccount(account.email, password ?? '', account.pinCode ?? "", carModel));
+                break;
+            case CarMaker.NISSAN:
+                user.addCar(new NissanAccount(account.email, password ?? '', carModel));
                 break;
             case CarMaker.DEMO:
                 user.addCar(new DemoAccount(account.email, password ?? '', account.carMaker, carModel));

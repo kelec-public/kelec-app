@@ -16,6 +16,7 @@ enum CarMaker {
     DACIA = 'dacia',
     DEMO = 'demo',
     ALPINE = 'alpine',
+    NISSAN = 'nissan',
 };
 
 const CAR_MAKER_DISPLAY: Record<CarMaker, string> = {
@@ -24,6 +25,7 @@ const CAR_MAKER_DISPLAY: Record<CarMaker, string> = {
     [CarMaker.DACIA]: 'Dacia',
     [CarMaker.DEMO]: 'Demo',
     [CarMaker.ALPINE]: 'Alpine',
+    [CarMaker.NISSAN]: 'Nissan',
 };
 
 enum MoveDirection {

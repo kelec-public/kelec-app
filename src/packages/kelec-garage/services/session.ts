@@ -1,4 +1,5 @@
 import UserAccount from "../../../lib/clients/accounts/userAccount";
+import { NissanSession } from "../../../lib/clients/carMakers/nissan/nissanSession";
 import { RenaultCredentials } from "../../../lib/clients/carMakers/renaultCredentials";
 import { saveNativeAccount } from "../../../lib/storage/sharedPlatformsData";
 import { AppStorage } from "../../kelec-storage/appStorage";
@@ -15,6 +16,7 @@ export async function logOut(user: UserAccount): Promise<void> {
         return [
             ...(vin ? [PasswordVault.clear(vin)] : []),
             RenaultCredentials.clearCredentials(account.getEmail()),
+            NissanSession.clear(account.getEmail()),
         ];
     }));
 
