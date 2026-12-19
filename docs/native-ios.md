@@ -107,9 +107,10 @@ Les deux modules de l'app sont des Turbo Modules (nouvelle architecture) côté 
 - Le nom du module (`moduleName`, `modulesProvider`) ne change pas : `RNSharedWidget`, `OpenCarRequests`.
 - Android implémente les mêmes specs (voir [native-android.md](native-android.md#turbo-modules)).
 
-`RNSharedWidget` garde le même nom côté JS. Toutes ses méthodes renvoient une promesse :
+`RNSharedWidget` garde le même nom côté JS. Ses méthodes de stockage renvoient une promesse :
 `setData`, `getData` (valeur `Data` ou `String`, `null` si absente), `setCryptedData`, `getCryptedData`,
-`clearCryptedData`, `refreshWidgets`.
+`clearCryptedData`, `refreshWidgets`. `sha256Base64Url` est synchrone (CryptoKit) : elle calcule le challenge PKCE
+de la connexion Nissan (voir [nissan.md](./nissan.md)).
 
 Une série de `setData` (compte, préférences, images) ne recharge les widgets qu'une fois (après 0,5 s).
 Côté JS, tout passe par `src/lib/storage/sharedPlatformsData.tsx`. Les appels iOS ne plantent pas si le module est absent (tests).

@@ -240,6 +240,7 @@ Même nom et mêmes méthodes que sur iOS, toutes en promesses :
 `setData`, `getData` (`null` si absente), `setCryptedData`, `getCryptedData` (`null` si absente ou illisible),
 `clearCryptedData`, `refreshWidgets`. Une série de `setData` ne recharge le widget qu'une fois (après 0,5 s).
 `NativeLanguage.getLanguage()` (synchrone) reste à part.
+`sha256Base64Url` est synchrone (`MessageDigest`) : elle calcule le challenge PKCE de la connexion Nissan.
 
 ## App Wear OS (`:wear`)
 
