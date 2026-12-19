@@ -1,3 +1,4 @@
+import { CarMaker } from "../../../lib/clients/accounts/account";
 import CarType, { AUTHORISED_MODELS, CarAvailableModels, LeasingData } from "../../../lib/clients/cars/carTypes/carType";
 import { BatteryApi, BrandApi, ModelApi } from "../../../lib/clients/kelec-api/kelecApiHandler";
 import { DropDownData } from "../../../screen/Common/DropDown";
@@ -67,7 +68,8 @@ export const isCarTypeFormValid = (form: CarTypeForm): boolean => {
 
 /** La limite de charge n'est proposée que pour les modèles qui la gèrent. */
 export const supportsChargingLimit = (form: CarTypeForm): boolean =>
-    form.battery !== null && AUTHORISED_MODELS.includes(form.model?.value as CarAvailableModels);
+    form.battery !== null
+    && (AUTHORISED_MODELS.includes(form.model?.value as CarAvailableModels) || form.brand?.value === CarMaker.NISSAN);
 
 /**
  * Affichage du slider de limite de charge :

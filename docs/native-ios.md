@@ -65,7 +65,7 @@ ios/
 │                                   contrôle « confort thermique » (LaunchHVACControl, iOS 18)
 ├── KelecWatchOs Watch App/         WatchSync, CarViewModel, vues (CarView, BatteryCardView, MapView, WatchSettingsView)
 ├── KelecWatchOSWidgets/            Widgets de la montre (configuration statique)
-└── Packages/RenaultApi/            Package local renaultApi : clients Renault group, Hyundai, démo, RTE Tempo
+└── Packages/RenaultApi/            Package local renaultApi : clients Renault group, Hyundai, démo, RTE Tempo (Nissan : client qui répond « erreur serveur »)
 ```
 
 Les fichiers de `Shared/` sont ajoutés aux targets avec la gem `xcodeproj` (installée avec CocoaPods),
@@ -156,6 +156,7 @@ Côté JS, tout passe par `src/lib/storage/sharedPlatformsData.tsx`. Les appels 
    - image de la voiture (`<vin>/image`) ;
    - `VehicleLoader.fetchStatus` : `getCarMakerApiClient` (Renault group avec le cookie de session du Keychain,
      Hyundai avec le mot de passe du Keychain, démo) → `getVehicleInfo(vin:)`.
+     Nissan n'est géré que dans l'app RN : `NissanApiClient` lève toujours `serverError` (widget « erreur serveur »), voir [nissan.md](./nissan.md).
 3. Succès : `VehicleCache.saveStatus` (cache par VIN) et `SharedHistory.record` (`<vin>_batteryStatus`, kilométrage).
    Échec : `VehicleCache.loadStatus`, sinon aucune donnée → widget « erreur serveur ».
 4. Une seule entrée par timeline, valable jusqu'au prochain rafraîchissement.

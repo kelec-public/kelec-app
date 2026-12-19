@@ -17,6 +17,7 @@ Il sert de référence pour les refactors en cours et à venir. Exemples concret
 - [Plaques d'immatriculation](./licence-plate.md) (`kelec-licence-plate`)
 - [Questions à l'utilisateur](./feedback.md) (`kelec-feedback`)
 - [Ouvrir une voiture depuis Spotlight, un raccourci ou un widget](./car-shortcuts.md) (`kelec-car-shortcuts`)
+- [Nissan](./nissan.md) (transverse : client, connexion OneID, sources réutilisées)
 - [Mode démo](./demo-mode.md) (transverse : sources démo des packages, données natives)
 
 Pour les vues, suivre le [guide du design system](./design-system.md).

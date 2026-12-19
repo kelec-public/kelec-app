@@ -20,6 +20,7 @@ test('constructeurs proposés, dans l\'ordre, avec leur nom affiché', () => {
         { brand: CarMaker.ALPINE, display: 'Alpine' },
         { brand: CarMaker.DACIA, display: 'Dacia' },
         { brand: CarMaker.HYUNDAI, display: 'Hyundai' },
+        { brand: CarMaker.NISSAN, display: 'Nissan' },
         { brand: CarMaker.RENAULT, display: 'Renault' },
     ]);
 });
