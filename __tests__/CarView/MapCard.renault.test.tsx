@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { WeatherCache } from "../../src/packages/kelec-weather/services/weatherCache";
 import App from "../../App";
 import React from "react";
 import Account, { CarMaker } from "../../src/lib/clients/accounts/account";
@@ -67,6 +68,46 @@ test('should render the map card', async () => {
         const resetSmallRegionButton = queryAllByTestId('resetSmallRegionButton');
         expect(resetSmallRegionButton).toHaveLength(0);
     });
+});
+
+test('uses the map weather for the active car and stops the animation on the full-screen map', async () => {
+    await WeatherCache.save(mockJSONLocation.gpsLatitude, mockJSONLocation.gpsLongitude, {
+        temperatureC: 12, iconUrl: 'https://x/icon.png', conditionCode: 1276, isDay: true,
+    });
+    mockGetBatteryStatus.mockResolvedValueOnce({ hasError: false, apiData: mockJSONBatteryStatus });
+    mockGetCockpitStatus.mockResolvedValueOnce({ hasError: false, apiData: mockJSONCockpit });
+    mockGetLocationStatus.mockResolvedValueOnce({ hasError: false, apiData: mockJSONLocation });
+    render(<App />);
+
+    await screen.findByTestId('weatherLightning');
+    expect(screen.getByText('12°')).toBeDefined();
+    await fireEventAsync.press(screen.getByTestId('fullScreenButton'));
+    await screen.findByTestId('mapCardFullRegion');
+    expect(screen.queryByTestId('weatherSky', { includeHiddenElements: true })).toBeNull();
+    await fireEventAsync.press(screen.getByTestId('closeModalButton'));
+    await screen.findByTestId('weatherLightning');
+});
+
+test('only animates the selected car when paging between locations', async () => {
+    const accounts = ['vin1', 'vin2'].map(vin => new Account('email', '', CarMaker.RENAULT,
+        new RenaultCar(vin, vin, 'image', CarMaker.RENAULT, 'AA0001AA')));
+    await AsyncStorage.setItem('account', JSON.stringify(new UserAccount(accounts)));
+    for (const [index, conditionCode] of [1276, 1000].entries()) {
+        const location = { ...mockJSONLocation, gpsLatitude: mockJSONLocation.gpsLatitude + index };
+        await WeatherCache.save(location.gpsLatitude, location.gpsLongitude, {
+            temperatureC: 12, iconUrl: 'https://x/icon.png', conditionCode, isDay: true,
+        });
+        mockGetBatteryStatus.mockResolvedValueOnce({ hasError: false, apiData: mockJSONBatteryStatus });
+        mockGetCockpitStatus.mockResolvedValueOnce({ hasError: false, apiData: mockJSONCockpit });
+        mockGetLocationStatus.mockResolvedValueOnce({ hasError: false, apiData: location });
+    }
+    render(<App />);
+    await screen.findByTestId('weatherLightning');
+    expect(screen.getAllByTestId('weatherSky')).toHaveLength(1);
+    await fireEventAsync(screen.getByTestId('pagerView'), 'onPageSelected', { nativeEvent: { position: 1 } });
+    await screen.findByTestId('weatherSky');
+    expect(screen.queryByTestId('weatherLightning')).toBeNull();
+    expect(screen.queryByTestId('weatherPrecipitation')).toBeNull();
 });
 
 test('should render the map card from cache', async () => {

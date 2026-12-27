@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react';
-import { StyleSheet, TouchableOpacity, View, useColorScheme } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import PagerView from 'react-native-pager-view';
 import CarModel from '../../../lib/clients/cars/carModel';
@@ -8,6 +8,7 @@ import CarsViewContext from '../../../lib/Contexts/CarsViewContext';
 import commonStyles from '../../../lib/graphics/commonStyle';
 import Text from '../../../screen/Common/CustomText';
 import { getBlackColour, getDisplayDate } from '../../../lib/graphics/utils';
+import { useSurfaceColours } from '../../kelec-model/view/surfaces';
 import GlassButton from '../../kelec-model/view/GlassButton';
 import BottomSheet from '../../../screen/Common/bottomSheet/BottomSheet';
 import QuickSwitchView from '../../../screen/loggedIn/CarsTab/CarView/Elements/QuickSwitch/QuickSwitchView';
@@ -22,7 +23,7 @@ type Props = {
 };
 
 function CarViewHeader({ carModel, lastUpdateDate, pagerRef, onOpenDonation }: Readonly<Props>): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+    const { isDarkMode, secondaryText } = useSurfaceColours();
     const { currentUser, languageHandler } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
 
@@ -50,7 +51,7 @@ function CarViewHeader({ carModel, lastUpdateDate, pagerRef, onOpenDonation }: R
                             {carModel.getModel()}
                         </Text>
                         {hasBeenUpdated && (
-                            <Text testID="lastUpdateText" style={styles.lastUpdateText}>
+                            <Text testID="lastUpdateText" style={{ color: secondaryText }}>
                                 {languageHandler.getTranslation('lastUpdated')}
                                 {getDisplayDate(lastUpdateDate)}
                             </Text>
@@ -109,9 +110,6 @@ const styles = StyleSheet.create({
     glassButton: {
         padding: 8,
         borderRadius: 999,
-    },
-    lastUpdateText: {
-        color: 'gray',
     },
 });
 
