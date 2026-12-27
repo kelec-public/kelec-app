@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
-import { useTheme } from '@react-navigation/native';
 import Icon from "react-native-vector-icons/MaterialIcons";
 import Text from "../../../../screen/Common/CustomText";
 import BottomSheet from "../../../../screen/Common/bottomSheet/BottomSheet";
 import { PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
-import Button from "../../../kelec-model/view/Button";
-import { spacerL, spacerM, spacerS } from "../../../kelec-model/view/Spacers";
+import { spacerM, spacerS } from "../../../kelec-model/view/Spacers";
 import { subTitle2 } from "../../../kelec-model/view/Titles";
 import { GRID_COLUMNS } from "../../services/detailGrid";
 import { useHistoryColours } from "../historyColours";
@@ -21,8 +19,6 @@ type Props<T extends string> = {
     readonly isLarge: (id: T) => boolean;
     readonly title: string;
     readonly onShow: (id: T) => void;
-    /** Bouton « Disposition par défaut » en bas de la feuille ; absent : pas de bouton. */
-    readonly reset?: { label: string; onPress: () => void };
     /** testID de la feuille, et préfixe de celui de chaque carte (`<itemTestIDPrefix><id>`). */
     readonly testID?: string;
     readonly itemTestIDPrefix?: string;
@@ -37,9 +33,8 @@ const ADD_SIZE = 24;
  * L'aperçu est la vraie carte, rendue inerte (ni touche, ni lecteur d'écran : la touche entière porte le nom).
  */
 function AddCardSheet<T extends string>(props: Props<T> & { readonly onClose: () => void }): React.JSX.Element {
-    const { visible, hidden, labelOf, renderCard, isLarge, title, onShow, reset, onClose } = props;
+    const { visible, hidden, labelOf, renderCard, isLarge, title, onShow, onClose } = props;
     const { testID = "addDetailCardSheet", itemTestIDPrefix = 'showDetailCard' } = props;
-    const theme = useTheme();
     const colours = useHistoryColours();
     const [width, setWidth] = useState(0);
     const smallWidth = width > 0 ? (width - GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS : undefined;
@@ -74,18 +69,6 @@ function AddCardSheet<T extends string>(props: Props<T> & { readonly onClose: ()
                     ))}
                 </View>
             </ScrollView>
-            {reset && (
-                <View style={styles.footer}>
-                    <Button
-                        testID="resetDetailLayoutButton"
-                        buttonStyle={theme.buttons.neutral}
-                        text={reset.label}
-                        icon="restore"
-                        iconPosition="start"
-                        onPress={reset.onPress}
-                    />
-                </View>
-            )}
         </BottomSheet>
     );
 }
@@ -121,10 +104,6 @@ const styles = StyleSheet.create({
     label: {
         textAlign: 'center',
         marginTop: spacerS,
-    },
-    footer: {
-        paddingTop: spacerM,
-        paddingBottom: spacerL,
     },
 });
 

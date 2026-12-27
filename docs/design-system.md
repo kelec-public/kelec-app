@@ -40,7 +40,7 @@ Appliquer `colours.background` au conteneur de l'écran. Choisir un seul propri�
 | Lignes regroupées | `surfaces.divider` avec `colours.separator`, aligné sur le texte | [Réglages](../src/packages/kelec-settings/views/SettingsSection.tsx) |
 | Champ ou bloc interne | `surfaces.inset` avec `colours.surface` | [Identifiants](../src/packages/kelec-model/view/Field.tsx) |
 | Badge, action compacte | `surfaces.pill` | [Actions du profil](../src/packages/kelec-profile/views/CarActions.tsx) |
-| Sélecteur | `surfaces.segments` sur le groupe, `surfaces.segment` sur chaque option, `surfaces.selected` et `colours.selected` sur l'option active | [Calendrier et liste](../src/packages/kelec-charge-history/views/month/ChargeMonthViewToggle.tsx) |
+| Sélecteur | `<Segments>` de `kelec-model/view/Segments`, posé sur une carte (son fond se confond avec celui de l'écran) | [Calendrier et liste](../src/packages/kelec-charge-history/views/month/ChargeMonthViewToggle.tsx) |
 
 Les cartes ont un rayon de 22, les blocs internes de 14. La marge de référence est de 16 et l'espacement de 14. Utiliser les exports du module pour que les ajustements futurs se propagent. Dans une grille animée, transmettre le même espacement au calcul des positions et au rendu.
 

@@ -25,6 +25,8 @@ type Props = {
     readonly onToggle: (monthYear: string) => void;
     /** Aperçu (page de personnalisation) : la carte sans ses charges (ni le titre de leur liste). */
     readonly withoutCharges?: boolean;
+    /** Aperçu : la vue en cours de choix, pas encore enregistrée (par défaut, celle des préférences). */
+    readonly previewView?: ChargesMonthView;
 }
 
 /**
@@ -32,11 +34,12 @@ type Props = {
  * et la liste des charges. En vue calendrier, toucher un jour ne garde que ses charges ; le retoucher les remet toutes.
  * La personnalisation peut retirer la vue du mois (seulement les charges) ou le choix calendrier / liste (vue des préférences).
  */
-function ChargeMonthSection({ month, expanded, onToggle, withoutCharges = false }: Props): React.JSX.Element {
+function ChargeMonthSection({ month, expanded, onToggle, withoutCharges = false, previewView }: Props): React.JSX.Element {
     const colours = useHistoryColours();
     const { languageHandler } = useContext(MainContext);
     const { dcThresholdKw } = useChargesHistory();
-    const { view, setView } = useChargesMonthView();
+    const { view: savedView, setView } = useChargesMonthView();
+    const view = previewView ?? savedView;
     const { monthContent } = useChargesLayout();
     const scaledStyles = useScaledStyles(styles);
 

@@ -1,12 +1,13 @@
 import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
 import { useContext } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from '@react-navigation/native';
 import Icon from "react-native-vector-icons/MaterialIcons";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import Text from "../../../../screen/Common/CustomText";
 import Button from "../../../kelec-model/view/Button";
+import Segments, { SegmentOption } from "../../../kelec-model/view/Segments";
 import { spacerM, spacerS, spacerXXL } from "../../../kelec-model/view/Spacers";
 import { subTitle3 } from "../../../kelec-model/view/Titles";
 import { useChargeEditor } from "../../controllers/useChargeEditor";
@@ -55,8 +56,9 @@ function ChargeEditView({ chargeStartDate, onDone }: Props): React.JSX.Element |
 
     // une seule ligne : « Auto · AC » (le type détecté d'après la puissance)
     const autoLabel = `${t("currentTypeAuto")} · ${editor.autoIsDC ? 'DC' : 'AC'}`;
-    const typeChoices: { value: CurrentTypeChoice; label: string }[] = [
-        { value: 'auto', label: autoLabel },
+    const typeChoices: SegmentOption<CurrentTypeChoice>[] = [
+        // plus long que « AC » / « DC »
+        { value: 'auto', label: autoLabel, flex: 1.6 },
         { value: 'AC', label: 'AC' },
         { value: 'DC', label: 'DC' },
     ];
@@ -99,34 +101,12 @@ function ChargeEditView({ chargeStartDate, onDone }: Props): React.JSX.Element |
 
                 <DetailCard>
                     <Text style={[subTitle3, { color: colours.secondaryText }]}>{t("currentTypeLabel")}</Text>
-                    <View style={[surfaces.segments, { backgroundColor: colours.surface }]}>
-                        {typeChoices.map(choice => {
-                            const selected = draft.currentType === choice.value;
-                            return (
-                                <Pressable
-                                    key={choice.value}
-                                    testID={'currentType' + choice.value}
-                                    accessibilityRole="button"
-                                    accessibilityState={{ selected }}
-                                    onPress={() => update({ currentType: choice.value })}
-                                    style={[
-                                        surfaces.segment,
-                                        styles.segmentPadding,
-                                        choice.value === 'auto' && styles.autoSegment,
-                                        selected && [surfaces.selected, { backgroundColor: colours.selected }],
-                                    ]}
-                                >
-                                    <Text
-                                        style={[subTitle3, { color: colours.text }, !selected && styles.idle]}
-                                        numberOfLines={1}
-                                        adjustsFontSizeToFit
-                                    >
-                                        {choice.label}
-                                    </Text>
-                                </Pressable>
-                            );
-                        })}
-                    </View>
+                    <Segments
+                        testID="currentType"
+                        options={typeChoices}
+                        value={draft.currentType}
+                        onChange={currentType => update({ currentType })}
+                    />
                 </DetailCard>
 
                 {editor.isEdited && (
@@ -157,14 +137,6 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacerS,
-    },
-    segmentPadding: { paddingHorizontal: spacerS },
-    // le libellé « Auto · AC » est plus long que « AC » / « DC »
-    autoSegment: {
-        flex: 1.6,
-    },
-    idle: {
-        opacity: 0.6,
     },
     footer: {
         paddingHorizontal: cardSpacing.inset,

@@ -1,10 +1,11 @@
 import { surfaces } from "../../../kelec-model/view/surfaces";
 import { useContext } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import Text from "../../../../screen/Common/CustomText";
 import { ORANGE_ONE, SECONDARY_COLOUR } from "../../../kelec-model/lib/colours";
 import { fontFamilyBold, fontWeightBold } from "../../../kelec-model/lib/fonts";
+import Segments from "../../../kelec-model/view/Segments";
 import { spacerM, spacerS } from "../../../kelec-model/view/Spacers";
 import { subTitle2, subTitle3 } from "../../../kelec-model/view/Titles";
 import { Currency, currencySymbol, formatPrice, formatPricePerKwh } from "../../../kelec-charge-cost";
@@ -52,23 +53,12 @@ function ManualPriceEditor({ amount, onChangeAmount, unit, onChangeUnit, total, 
         <View style={styles.container}>
             {/* une charge sans énergie ne peut pas avoir de prix au kWh */}
             {energyKwh > 0 && (
-                <View style={[surfaces.segments, { backgroundColor: colours.surface }]}>
-                    {UNITS.map(option => {
-                        const selected = option.unit === unit;
-                        return (
-                            <Pressable
-                                key={option.unit}
-                                testID={'manualPriceUnit' + option.unit}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected }}
-                                onPress={() => onChangeUnit(option.unit)}
-                                style={[surfaces.segment, selected && [surfaces.selected, { backgroundColor: colours.selected }]]}
-                            >
-                                <Text style={[subTitle3, { color: colours.text }, !selected && styles.segmentLabelIdle]}>{t(option.labelKey)}</Text>
-                            </Pressable>
-                        );
-                    })}
-                </View>
+                <Segments
+                    testID="manualPriceUnit"
+                    options={UNITS.map(option => ({ value: option.unit, label: t(option.labelKey) }))}
+                    value={unit}
+                    onChange={onChangeUnit}
+                />
             )}
 
             <View style={[styles.inputRow, { backgroundColor: colours.surface }]}>
@@ -105,9 +95,6 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: spacerS,
-    },
-    segmentLabelIdle: {
-        opacity: 0.6,
     },
     inputRow: {
         flexDirection: 'row',

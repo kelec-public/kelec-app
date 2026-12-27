@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
 import MainContext from "../../../../lib/Contexts/MainContext";
@@ -7,6 +7,7 @@ import CarsViewContext from "../../../../lib/Contexts/CarsViewContext";
 import Text from "../../../../screen/Common/CustomText";
 import BottomSheet from "../../../../screen/Common/bottomSheet/BottomSheet";
 import Button from "../../../kelec-model/view/Button";
+import Segments from "../../../kelec-model/view/Segments";
 import { spacerM, spacerS } from "../../../kelec-model/view/Spacers";
 import { subTitle2, textBody } from "../../../kelec-model/view/Titles";
 import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
@@ -200,23 +201,17 @@ function BlockGridEditor<T extends string, L extends BlocksLayout<T>>(props: Pro
     return (
         <View style={styles.editor}>
             {/* modèles de départ */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.presets}>
-                {presets.map(preset => {
-                    const selected = isPreset(layout, preset.layout());
-                    return (
-                        <Pressable
-                            key={preset.id}
-                            testID={testIDs.card + 'Preset' + preset.id}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected }}
-                            onPress={() => onChange(preset.layout())}
-                            style={[styles.preset, { backgroundColor: selected ? colours.selected : colours.surface }, selected && surfaces.selected]}
-                        >
-                            <Text style={[subTitle2, { color: selected ? colours.text : colours.secondaryText }]}>{preset.label}</Text>
-                        </Pressable>
-                    );
-                })}
-            </ScrollView>
+            <View style={[surfaces.card, styles.presets, { backgroundColor: colours.card }]}>
+                <Segments
+                    testID={testIDs.card + 'Preset'}
+                    options={presets.map(preset => ({ value: preset.id, label: preset.label }))}
+                    value={presets.find(preset => isPreset(layout, preset.layout()))?.id ?? null}
+                    onChange={id => {
+                        const chosen = presets.find(preset => preset.id === id);
+                        if (chosen) onChange(chosen.layout());
+                    }}
+                />
+            </View>
 
             {/* la carte, en grand */}
             <View testID={testIDs.card + 'Editor'} style={[surfaces.card, styles.card, { backgroundColor: colours.card }]}>
@@ -379,47 +374,12 @@ export function SheetGroup({ title, children }: { readonly title: string; readon
     );
 }
 
-type SegmentsProps<T extends string> = {
-    readonly testID: string;
-    readonly options: readonly { value: T; label: string }[];
-    readonly value: T;
-    readonly onChange: (value: T) => void;
-};
-
-export function Segments<T extends string>({ testID, options, value, onChange }: SegmentsProps<T>): React.JSX.Element {
-    const colours = useHistoryColours();
-    return (
-        <View style={[surfaces.segments, { backgroundColor: colours.surface }]}>
-            {options.map(option => {
-                const selected = option.value === value;
-                return (
-                    <Pressable
-                        key={option.value}
-                        testID={testID + option.value}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        onPress={() => onChange(option.value)}
-                        style={[surfaces.segment, selected && [surfaces.selected, { backgroundColor: colours.selected }]]}
-                    >
-                        <Text style={[styles.segmentLabel, { color: selected ? colours.text : colours.secondaryText }]}>{option.label}</Text>
-                    </Pressable>
-                );
-            })}
-        </View>
-    );
-}
-
 const styles = StyleSheet.create({
     editor: {
         gap: spacerM,
     },
     presets: {
-        gap: spacerS + 3,
-    },
-    preset: {
-        ...surfaces.pill,
-        paddingHorizontal: 14,
-        paddingVertical: 8,
+        padding: cardSpacing.inset - 4,
     },
     card: {
         gap: cardSpacing.gap,
@@ -453,10 +413,6 @@ const styles = StyleSheet.create({
     },
     sheetButton: {
         flex: 1,
-    },
-    segmentLabel: {
-        textAlign: 'center',
-        fontSize: 13,
     },
 });
 

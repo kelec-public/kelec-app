@@ -1,7 +1,7 @@
-import { useContext, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, StyleSheet, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useTheme } from "@react-navigation/native";
+import { usePreventRemove, useTheme } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import commonStyles from "../../../../lib/graphics/commonStyle";
@@ -10,17 +10,19 @@ import ChargesMonthView from "../../../../lib/appPreferences/interface/chargesMo
 import { PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
 import PageHeader from "../../../kelec-model/view/PageHeader";
 import Button from "../../../kelec-model/view/Button";
+import GlassButton from "../../../kelec-model/view/GlassButton";
+import Segments from "../../../kelec-model/view/Segments";
 import ReorderableList, { ReorderableItem } from "../../../kelec-model/view/ReorderableList";
-import { spacerM, spacerXXL } from "../../../kelec-model/view/Spacers";
+import { spacerM, spacerS, spacerXXL } from "../../../kelec-model/view/Spacers";
 import { textBody } from "../../../kelec-model/view/Titles";
 import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
 import { useTariffSettings } from "../../../kelec-charge-cost";
 import {
     CHARGE_BLOCKS, CHARGE_V2G_BLOCKS, ChargeBlockId, ItemsLayout, MONTH_STATS, MonthStatId, SummaryItemId, defaultChargesHistoryLayout,
 } from "../../models/ChargesHistoryLayout";
-import { useChargesHistoryLayout } from "../../controllers/useChargesHistoryLayout";
+import { useChargesHistoryLayoutDraft } from "../../controllers/useChargesHistoryLayoutDraft";
+import { useLeaveLayoutEditor } from "../../controllers/useLeaveLayoutEditor";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
-import { useChargesMonthView } from "../../controllers/useChargesMonthView";
 import { useChargesYearSummary } from "../../controllers/useChargesYearSummary";
 import { useChargeCosts } from "../../controllers/useChargeCosts";
 import ChargeCostsContext from "../../controllers/ChargeCostsContext";
@@ -31,6 +33,7 @@ import { stepTextScale } from "../../services/chargesHistoryLayout";
 import { useHistoryColours } from "../historyColours";
 import ChargeCardEditor from "./ChargeCardEditor";
 import SummaryCardEditor from "./SummaryCardEditor";
+import SaveLayoutFooter from "./SaveLayoutFooter";
 import { summaryShownItems } from "../../services/summaryCard";
 import ChargeMonthSection from "../month/ChargeMonthSection";
 
@@ -43,16 +46,27 @@ type MonthViewChoice = ChargesMonthView | 'none';
 /**
  * Personnalisation de l'historique (route `CHARGES_HISTORY_LAYOUT_ROUTE`) : d'abord les cartes affichées (bilan,
  * regroupement par mois), puis, pour chaque carte, un aperçu en direct et ses éléments (afficher, réordonner).
- * Chaque changement est enregistré aussitôt et appliqué à l'historique (commun à toutes les voitures).
+ * Les changements sont un brouillon, visible dans les aperçus : « Enregistrer » l'applique à l'historique (commun à toutes les
+ * voitures), et quitter avec des changements demande quoi en faire (`useLeaveLayoutEditor`).
  */
 function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
     const colours = useHistoryColours();
     const theme = useTheme();
     const { languageHandler } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
-    const { layout, update } = useChargesHistoryLayout();
-    const { view, setView } = useChargesMonthView();
+    const { layout, view, update, setView, isDirty, save } = useChargesHistoryLayoutDraft();
     const [isDragging, setIsDragging] = useState(false);
+
+    // le retour part une fois l'écran « libéré » (rendu avec `isLeaving`) : tant qu'il y a des changements, il est retenu,
+    // aussi pour le geste d'iOS et la touche retour d'Android
+    const [isLeaving, setIsLeaving] = useState(false);
+    const { saveAndLeave, requestLeave } = useLeaveLayoutEditor({ isDirty, save, leave: () => setIsLeaving(true) });
+    usePreventRemove(isDirty && !isLeaving, requestLeave);
+    const goBack = useRef(onBack);
+    goBack.current = onBack;
+    useEffect(() => {
+        if (isLeaving) goBack.current();
+    }, [isLeaving]);
 
     // aperçus : les vraies cartes, avec les charges de la voiture (la plus récente, son mois, le bilan de son année)
     const { vin, history, costOverrides, profileAssignments, dcThresholdKw } = useChargesHistory();
@@ -145,18 +159,8 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
         >
             <PageHeader
                 title={t("customizeHistory")}
-                onBack={onBack}
+                onBack={requestLeave}
                 backTestID="chargesHistoryLayoutBackButton"
-                // taille des textes et des icônes des cartes, par-dessus celle du système
-                actions={([-1, 1] as const).map(step => {
-                    const next = stepTextScale(layout.textScale, step);
-                    return {
-                        icon: step < 0 ? 'text-decrease' : 'text-increase',
-                        testID: step < 0 ? 'layoutTextSmaller' : 'layoutTextBigger',
-                        disabled: next === null,
-                        onPress: () => update(current => ({ ...current, textScale: stepTextScale(current.textScale, step) ?? current.textScale })),
-                    };
-                })}
             />
             <ChargeCostsContext.Provider value={costs}>
               <ChargesLayoutContext.Provider value={layout}>
@@ -185,6 +189,12 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
                                 value={layout.groupByMonth}
                                 onValueChange={value => update(current => ({ ...current, groupByMonth: value }))}
                             />
+                            <Divider />
+                            <TextSizeRow
+                                label={t("cardTextSize")}
+                                scale={layout.textScale}
+                                onChange={textScale => update(current => ({ ...current, textScale }))}
+                            />
                         </View>
                     </Section>
 
@@ -207,10 +217,15 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
                         <Section title={t("monthCardSettings")} testID="layoutMonthSection">
                             <View style={[styles.card, styles.cardContent, { backgroundColor: colours.card }]}>
                                 <Text style={[textBody, { color: colours.text }]}>{t("monthView")}</Text>
-                                <MonthViewChoices
+                                <Segments<MonthViewChoice>
+                                    testID="layoutMonthView"
+                                    options={[
+                                        { value: 'calendar', label: t("calendarView") },
+                                        { value: 'list', label: t("listView") },
+                                        { value: 'none', label: t("noMonthView") },
+                                    ]}
                                     value={monthViewChoice}
                                     onChange={chooseMonthView}
-                                    labels={{ calendar: t("calendarView"), list: t("listView"), none: t("noMonthView") }}
                                 />
                             </View>
                             {layout.monthContent.showDays && (
@@ -229,7 +244,7 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
                             )}
                             {latestMonth && (
                                 <Preview bleed>
-                                    <ChargeMonthSection month={latestMonth} expanded onToggle={() => { }} withoutCharges />
+                                    <ChargeMonthSection month={latestMonth} expanded onToggle={() => { }} withoutCharges previewView={view} />
                                 </Preview>
                             )}
                             <View style={[styles.card, { backgroundColor: colours.card }]}>
@@ -277,6 +292,7 @@ function ChargesHistoryLayoutView({ onBack }: Props): React.JSX.Element {
                 </ScrollView>
               </ChargesLayoutContext.Provider>
             </ChargeCostsContext.Provider>
+            <SaveLayoutFooter onSave={saveAndLeave} />
         </SafeAreaView>
     );
 }
@@ -338,32 +354,32 @@ function SwitchRow({ testID, icon, label, value, onValueChange }: SwitchRowProps
     );
 }
 
-type MonthViewChoicesProps = {
-    readonly value: MonthViewChoice;
-    readonly onChange: (value: MonthViewChoice) => void;
-    readonly labels: Record<MonthViewChoice, string>;
+type TextSizeRowProps = {
+    readonly label: string;
+    readonly scale: number;
+    readonly onChange: (scale: number) => void;
 };
 
-const MONTH_VIEW_CHOICES: MonthViewChoice[] = ['calendar', 'list', 'none'];
-
-/** Vue d'un mois déplié : calendrier, liste (barres par jour) ou aucune. */
-function MonthViewChoices({ value, onChange, labels }: MonthViewChoicesProps): React.JSX.Element {
+/** Taille des textes et des icônes des cartes, par-dessus celle du système : un cran de moins ou de plus. */
+function TextSizeRow({ label, scale, onChange }: TextSizeRowProps): React.JSX.Element {
     const colours = useHistoryColours();
     return (
-        <View style={[surfaces.segments, { backgroundColor: colours.surface }]}>
-            {MONTH_VIEW_CHOICES.map(choice => {
-                const selected = choice === value;
+        <View style={styles.switchRow}>
+            <Icon name="format-size" size={20} color={colours.secondaryText} style={styles.rowIcon} />
+            <Text style={[textBody, styles.rowLabel, { color: colours.text }]}>{label}</Text>
+            {([-1, 1] as const).map(step => {
+                const next = stepTextScale(scale, step);
                 return (
-                    <Pressable
-                        key={choice}
-                        testID={'layoutMonthView' + choice}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        onPress={() => onChange(choice)}
-                        style={[surfaces.segment, selected && [surfaces.selected, { backgroundColor: colours.selected }]]}
-                    >
-                        <Text style={[styles.segmentLabel, { color: selected ? colours.text : colours.secondaryText }]}>{labels[choice]}</Text>
-                    </Pressable>
+                    <GlassButton
+                        key={step}
+                        testID={step < 0 ? 'layoutTextSmaller' : 'layoutTextBigger'}
+                        icon={step < 0 ? 'text-decrease' : 'text-increase'}
+                        iconSize={22}
+                        disabled={next === null}
+                        onPress={() => next !== null && onChange(next)}
+                        glassStyle={styles.sizeButton}
+                        fallbackStyle={[styles.sizeButton, { backgroundColor: colours.surface }]}
+                    />
                 );
             })}
         </View>
@@ -427,9 +443,9 @@ const styles = StyleSheet.create({
     divider: {
         marginLeft: 20 + spacerM,
     },
-    segmentLabel: {
-        textAlign: 'center',
-        fontSize: 13,
+    sizeButton: {
+        ...surfaces.pill,
+        padding: spacerS + 3,
     },
 });
 

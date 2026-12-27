@@ -56,7 +56,7 @@ const JIGGLE_MS = 120;
 const REMOVE_SIZE = 24;
 
 /**
- * Une carte de la grille du détail : placée et animée par Reanimated (translation vers sa place),
+ * Une carte de la grille du détail : placée et animée par Reanimated (translation vers sa place en mode disposition),
  * glissée après un appui long en mode disposition (elle suit le doigt, les autres se décalent), et masquée par « – ».
  */
 function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
@@ -182,11 +182,16 @@ function DetailGridCard<T extends string>(props: Props<T>): React.JSX.Element {
         },
     });
 
+    // Hors du mode disposition, la carte est posée par `left` / `top`, pas par une translation : le ScrollView d'Android ne compte pas
+    // les translations quand il amène à l'écran le champ touché (il défilait comme si la carte était tout en haut,
+    // et la saisie du prix restait sous le clavier).
     const animatedStyle = useAnimatedStyle(() => ({
         width: cardWidth.value,
+        left: isArranging ? 0 : x.value,
+        top: isArranging ? 0 : y.value,
         transform: [
-            { translateX: dragging.value ? draggedX() : x.value },
-            { translateY: dragging.value ? startY.value + translationY.value : y.value },
+            { translateX: isArranging ? (dragging.value ? draggedX() : x.value) : 0 },
+            { translateY: isArranging ? (dragging.value ? startY.value + translationY.value : y.value) : 0 },
             { rotate: `${dragging.value ? 0 : rotation.value}deg` },
             { scale: withSpring(dragging.value ? 1.04 : 1, SPRING) },
         ],

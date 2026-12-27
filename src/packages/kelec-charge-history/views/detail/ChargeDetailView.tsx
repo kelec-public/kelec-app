@@ -2,6 +2,7 @@ import { cardSpacing, surfaces } from "../../../kelec-model/view/surfaces";
 import { useContext, useMemo, useState } from "react";
 import { Platform, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 import { Edge, SafeAreaView } from "react-native-safe-area-context";
+import { usePreventRemove, useTheme } from "@react-navigation/native";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import CarsViewContext from "../../../../lib/Contexts/CarsViewContext";
 import commonStyles from "../../../../lib/graphics/commonStyle";
@@ -15,6 +16,7 @@ import { subTitle2 } from "../../../kelec-model/view/Titles";
 import { Currency } from "../../../kelec-charge-cost";
 import { ChargeDetailController, useChargeDetail } from "../../controllers/useChargeDetail";
 import { useChargeDetailLayout } from "../../controllers/useChargeDetailLayout";
+import { useLeaveLayoutEditor } from "../../controllers/useLeaveLayoutEditor";
 import { useChargesHistory } from "../../controllers/ChargesHistoryProvider";
 import Charge from "../../models/Charge";
 import { DEFAULT_DETAIL_ORDER, DETAIL_CARD_SIZES, DetailCardId } from "../../models/ChargeDetailLayout";
@@ -26,6 +28,7 @@ import ChargePriceCard from "./ChargePriceCard";
 import ChargeEditView from "./ChargeEditView";
 import DetailIcon from "./DetailIcon";
 import AddCardSheet from "./AddCardSheet";
+import SaveLayoutFooter from "../layout/SaveLayoutFooter";
 
 type Props = {
     readonly chargeStartDate: string;
@@ -44,7 +47,7 @@ const FOOTER_EDGES: Edge[] = Platform.OS === 'ios' ? ['bottom'] : [];
 
 /**
  * Détail d'une charge (route `CHARGE_DETAIL_ROUTE`) : une grille de cartes (niveaux, chiffres, prix) que l'on peut déplacer
- * et masquer comme les widgets iOS (bouton « disposition » de l'en-tête), et le crayon qui passe en mode édition (`ChargeEditView`).
+ * et masquer comme les widgets iOS (bouton « disposition » de l'en-tête, puis « Enregistrer » en bas), et le crayon qui passe en mode édition (`ChargeEditView`).
  */
 function ChargeDetailView({ chargeStartDate, onBack, onOpenTariffs, onAddProfile }: Props): React.JSX.Element | null {
     const detail = useChargeDetail(chargeStartDate);
@@ -71,6 +74,7 @@ type ScreenProps = Props & {
 
 function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack, onOpenTariffs, onAddProfile }: ScreenProps): React.JSX.Element {
     const colours = useHistoryColours();
+    const theme = useTheme();
     const { languageHandler } = useContext(MainContext);
     const t = (key: string) => languageHandler.getTranslation(key);
     const { dcThresholdKw, edits } = useChargesHistory();
@@ -113,20 +117,13 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
         return stat ? <StatTile stat={stat} /> : null;
     };
 
-    // en-tête : édition (croix), disposition (ajouter une carte, terminer), sinon disposition + crayon collés
-    let headerActions: PageHeaderAction[];
+    const { saveAndLeave, requestLeave } = useLeaveLayoutEditor({ isDirty: layout.isDirty, save: layout.save, leave: layout.stopArranging });
+
+    // en-tête : édition (croix), disposition (rien : « Enregistrer » est en bas), sinon disposition + crayon collés
+    let headerActions: PageHeaderAction[] = [];
     if (isEditing) {
         headerActions = [{ icon: "close", onPress: () => setIsEditing(false), testID: "cancelChargeEditButton" }];
-    } else if (layout.isArranging) {
-        // rien à remettre : « + » devient « disposition par défaut » si des cartes ont été déplacées, sinon il est grisé
-        const canReset = layout.hidden.length === 0 && !layout.isDefault;
-        headerActions = [
-            canReset
-                ? { icon: "restore", onPress: layout.reset, testID: "resetDetailLayoutHeaderButton" }
-                : { icon: "add", onPress: openAddSheet, testID: "addDetailCardButton", disabled: layout.hidden.length === 0 },
-            { icon: "check", onPress: layout.stopArranging, testID: "doneArrangingButton" },
-        ];
-    } else {
+    } else if (!layout.isArranging) {
         headerActions = [
             { icon: LAYOUT_ICON, iconFamily: "community", onPress: layout.startArranging, testID: "arrangeDetailButton" },
             { icon: "pencil-outline", iconFamily: "community", onPress: () => setIsEditing(true), testID: "editChargeButton" },
@@ -136,9 +133,15 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
     const back = () => {
         // en édition ou en disposition, le retour termine ce mode plutôt que de quitter le détail
         if (isEditing) setIsEditing(false);
-        else if (layout.isArranging) layout.stopArranging();
+        else if (layout.isArranging) requestLeave();
         else onBack();
     };
+    // de même pour le geste d'iOS et la touche retour d'Android
+    usePreventRemove(isEditing || layout.isArranging, back);
+
+    let title = "chargeDetail";
+    if (isEditing) title = "editCharge";
+    else if (layout.isArranging) title = "customizeHistory";
 
     return (
         <SafeAreaView
@@ -148,7 +151,7 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
             style={[commonStyles.flex, { backgroundColor: colours.background }]}
         >
             <PageHeader
-                title={t(isEditing ? "editCharge" : "chargeDetail")}
+                title={t(title)}
                 onBack={back}
                 backTestID="chargeDetailBackButton"
                 actions={headerActions}
@@ -169,7 +172,6 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
                             isArranging={layout.isArranging}
                             hideLabel={t("hideDetailCard")}
                             onMove={layout.move}
-                            onDrop={layout.drop}
                             onHide={layout.hide}
                             onDraggingChange={setIsDragging}
                         />
@@ -183,12 +185,34 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
                                 label={t("allDetailCardsHidden")}
                             />
                         )}
+                        {layout.isArranging && (
+                            <Button
+                                testID="addDetailCardButton"
+                                text={t("addDetailCard")}
+                                icon="add"
+                                iconPosition="start"
+                                disabled={layout.hidden.length === 0}
+                                onPress={openAddSheet}
+                                buttonStyle={theme.buttons.neutral}
+                            />
+                        )}
+                        {layout.isArranging && !layout.isDefault && (
+                            <Button
+                                testID="resetDetailLayoutButton"
+                                text={t("resetDetailLayout")}
+                                icon="restore"
+                                iconPosition="start"
+                                onPress={layout.reset}
+                                buttonStyle={theme.buttons.neutral}
+                            />
+                        )}
                     </ScrollView>
                     {detail.isDirty && !layout.isArranging && (
                         <SafeAreaView edges={FOOTER_EDGES} style={styles.footer}>
                             <Button testID="saveChargeCostButton" text={t("savePrice")} onPress={detail.save} />
                         </SafeAreaView>
                     )}
+                    {layout.isArranging && <SaveLayoutFooter onSave={saveAndLeave} />}
                 </>
             )}
             <AddCardSheet
@@ -201,13 +225,6 @@ function ChargeDetailScreen({ chargeStartDate, charge, currency, detail, onBack,
                 onShow={id => {
                     layout.show(id);
                     if (layout.hidden.length <= 1) closeAddSheet();
-                }}
-                reset={{
-                    label: t("resetDetailLayout"),
-                    onPress: () => {
-                        layout.reset();
-                        closeAddSheet();
-                    },
                 }}
                 onClose={closeAddSheet}
             />
