@@ -1,4 +1,4 @@
-import { isValidTimeOfDay, MAX_CHARGING_LOSS, minutesOfDay, OffPeakSlot, Tariff, TariffKind, toLocalDate, withDays } from "./Tariff";
+import { isValidTimeOfDay, MAX_CHARGING_LOSS, minutesOfDay, OffPeakSlot, PeakOffPeakTariff, Tariff, TariffKind, toLocalDate, withDays } from "./Tariff";
 
 /** Tarif en cours de saisie : les prix restent du texte tant qu'ils ne sont pas validés. */
 export type TariffDraft = {
@@ -9,12 +9,16 @@ export type TariffDraft = {
     peakPrice: string;
     offPeakPrice: string;
     offPeakSlots: OffPeakSlot[];
+    superOffPeakEnabled: boolean;
+    superOffPeakPrice: string;
+    superOffPeakSlots: OffPeakSlot[];
 };
 
 /** Résultat d'une validation : la valeur, ou la clé de traduction de l'erreur. */
 export type Validated<T> = { ok: true; value: T } | { ok: false; errorKey: string };
 
 export const DEFAULT_OFF_PEAK_SLOT: OffPeakSlot = { start: '22:00', end: '06:00' };
+export const DEFAULT_SUPER_OFF_PEAK_SLOT: OffPeakSlot = { start: '02:00', end: '06:00' };
 
 /** Nouveau tarif : « depuis le début » si c'est le premier, sinon à partir d'aujourd'hui. */
 export function newDraft(id: string, tariffs: Tariff[], today: Date): TariffDraft {
@@ -26,6 +30,9 @@ export function newDraft(id: string, tariffs: Tariff[], today: Date): TariffDraf
         peakPrice: '',
         offPeakPrice: '',
         offPeakSlots: [DEFAULT_OFF_PEAK_SLOT],
+        superOffPeakEnabled: false,
+        superOffPeakPrice: '',
+        superOffPeakSlots: [DEFAULT_SUPER_OFF_PEAK_SLOT],
     };
 }
 
@@ -39,6 +46,11 @@ export function draftFromTariff(tariff: Tariff): TariffDraft {
         draft.peakPrice = String(tariff.peakPrice);
         draft.offPeakPrice = String(tariff.offPeakPrice);
         draft.offPeakSlots = tariff.offPeakSlots;
+        if (tariff.superOffPeak) {
+            draft.superOffPeakEnabled = true;
+            draft.superOffPeakPrice = String(tariff.superOffPeak.price);
+            draft.superOffPeakSlots = tariff.superOffPeak.slots;
+        }
     }
     return draft;
 }
@@ -69,15 +81,29 @@ export function tariffFromDraft(draft: TariffDraft): Validated<Tariff> {
     const peakPrice = parsePrice(draft.peakPrice);
     const offPeakPrice = parsePrice(draft.offPeakPrice);
     if (peakPrice === null || offPeakPrice === null) return { ok: false, errorKey: 'invalidPrice' };
-    if (draft.offPeakSlots.length === 0) return { ok: false, errorKey: 'addAtLeastOneOffPeakSlot' };
+    const offPeak = validateSlots(draft.offPeakSlots, 'addAtLeastOneOffPeakSlot');
+    if (!offPeak.ok) return offPeak;
+    const tariff: PeakOffPeakTariff = { ...base, kind: 'peakOffPeak', peakPrice, offPeakPrice, offPeakSlots: offPeak.value };
+    if (draft.superOffPeakEnabled) {
+        const price = parsePrice(draft.superOffPeakPrice);
+        if (price === null) return { ok: false, errorKey: 'invalidPrice' };
+        const slots = validateSlots(draft.superOffPeakSlots, 'addAtLeastOneSuperOffPeakSlot');
+        if (!slots.ok) return slots;
+        tariff.superOffPeak = { price, slots: slots.value };
+    }
+    return { ok: true, value: tariff };
+}
+
+function validateSlots(slots: OffPeakSlot[], emptyError: string): Validated<OffPeakSlot[]> {
+    if (slots.length === 0) return { ok: false, errorKey: emptyError };
     const isSlotValid = (slot: OffPeakSlot) =>
         isValidTimeOfDay(slot.start) && isValidTimeOfDay(slot.end) && slot.start !== slot.end
         && (slot.days === undefined || slot.days.length > 0);
-    if (!draft.offPeakSlots.every(isSlotValid)) return { ok: false, errorKey: 'invalidOffPeakSlot' };
+    if (!slots.every(isSlotValid)) return { ok: false, errorKey: 'invalidOffPeakSlot' };
 
     // jours dans l'ordre de la semaine, et pas de champ `days` pour « tous les jours »
-    const offPeakSlots = draft.offPeakSlots.map(slot => slot.days ? withDays(slot, slot.days) : slot);
-    return { ok: true, value: { ...base, kind: 'peakOffPeak', peakPrice, offPeakPrice, offPeakSlots } };
+    const normalized = slots.map(slot => slot.days ? withDays(slot, slot.days) : slot);
+    return { ok: true, value: normalized };
 }
 
 const DAY_MINUTES = 24 * 60;

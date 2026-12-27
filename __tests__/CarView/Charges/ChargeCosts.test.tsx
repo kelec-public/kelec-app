@@ -427,3 +427,19 @@ test('deleting a profile without charges only warns about its tariffs; the defau
     const t = (key: string) => new LanguageHandler().getTranslation(key);
     await waitFor(() => expect(alert).toHaveBeenCalledWith(t('deleteChargeProfile'), t('deleteChargeProfileMessage'), expect.any(Array)));
 });
+
+test('charge detail and total use the super off-peak rate during overlapping hours', async () => {
+    await AsyncStorage.setItem('vin1/electricityTariffs', JSON.stringify([{
+        id: 'home', validFrom: null, kind: 'peakOffPeak', peakPrice: 0.3, offPeakPrice: 0.2,
+        offPeakSlots: [{ start: '14:00', end: '06:00' }],
+        superOffPeak: { price: 0.12, slots: [{ start: '15:00', end: '02:00', days: [6] }] },
+    }]));
+    const user = userEvent.setup();
+    await openHistory(user);
+    // Le samedi 23 décembre, les 32,25 kWh sont entièrement en HSC. Le vendredi reste en HC.
+    await waitFor(() => expect(screen.getAllByTestId('chargeCostText').map(text => text.props.children))
+        .toEqual([formatPrice(3.87, 'EUR'), formatPrice(10, 'EUR')]));
+    await user.press(screen.getAllByTestId('ChargeCard')[0]);
+    expect((await screen.findByTestId('tariffPartsuperOffPeak')).props.children).toBe(formatPrice(3.87, 'EUR'));
+    expect(screen.queryByTestId('tariffPartoffPeak')).toBeNull();
+});

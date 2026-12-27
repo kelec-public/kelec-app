@@ -2,8 +2,6 @@ import { minutesOfDay, OffPeakSlot, parseLocalDate, slotStartsOn, sortTariffs, T
 
 type Interval = { start: number; end: number }; // ms
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /**
  * Coût d'une charge avec les tarifs donnés, ou `null` s'il n'y a aucun tarif.
  *
@@ -19,17 +17,17 @@ export function computeCost(start: Date, end: Date, energyKwh: number, tariffs: 
 
 /** Part d'une charge payée à un même type de prix (tous tarifs confondus). */
 export type CostPart = {
-    kind: 'flat' | 'peak' | 'offPeak';
+    kind: 'flat' | 'peak' | 'offPeak' | 'superOffPeak';
     /** Énergie reçue par la batterie pendant cette part (sans les pertes). */
     kwh: number;
     /** Coût de cette part, pertes comprises. */
     cost: number;
 };
 
-const PART_ORDER: CostPart['kind'][] = ['flat', 'peak', 'offPeak'];
+const PART_ORDER: CostPart['kind'][] = ['flat', 'peak', 'offPeak', 'superOffPeak'];
 
 /**
- * Détail du coût d'une charge : tarif fixe, heures pleines et heures creuses (même répartition que `computeCost`),
+ * Détail du coût d'une charge : tarif fixe, heures pleines, creuses et super creuses (même répartition que `computeCost`),
  * ou `null` s'il n'y a aucun tarif. Les parts sans énergie ne sont pas renvoyées.
  */
 export function computeCostBreakdown(start: Date, end: Date, energyKwh: number, tariffs: Tariff[], chargingLoss = 0): CostPart[] | null {
@@ -52,31 +50,33 @@ function addPart(parts: PartTotals, kind: CostPart['kind'], kwh: number, cost: n
 }
 
 function energyParts(start: Date, end: Date, energyKwh: number, tariffs: Tariff[]): PartTotals {
-    const charge = { start: start.getTime(), end: end.getTime() };
-    const duration = charge.end - charge.start;
+    // Une charge sans durée utilise le prix du début, avec les mêmes priorités que toute autre charge.
+    const duration = Math.max(1, end.getTime() - start.getTime());
+    const charge = { start: start.getTime(), end: start.getTime() + duration };
+    const kwhPerMs = energyKwh / duration;
     const parts: PartTotals = new Map();
 
     for (const { tariff, period } of tariffPeriods(sortTariffs(tariffs))) {
-        if (duration <= 0) {
-            // charge sans durée : tout au prix du début
-            if (contains(period, charge.start)) {
-                const { kind, price } = priceAt(tariff, charge.start);
-                addPart(parts, kind, energyKwh, energyKwh * price);
-                return parts;
-            }
-            continue;
-        }
         const part = intersect(charge, period);
         if (!part) continue;
-        const kwhPerMs = energyKwh / duration;
         const length = part.end - part.start;
         if (tariff.kind === 'flat') {
             addPart(parts, 'flat', kwhPerMs * length, kwhPerMs * tariff.pricePerKwh * length);
             continue;
         }
-        const offPeak = offPeakDuration(tariff.offPeakSlots, part);
-        addPart(parts, 'offPeak', kwhPerMs * offPeak, kwhPerMs * tariff.offPeakPrice * offPeak);
-        addPart(parts, 'peak', kwhPerMs * (length - offPeak), kwhPerMs * tariff.peakPrice * (length - offPeak));
+        const offPeak = slotIntervals(tariff.offPeakSlots, part);
+        const superOffPeak = tariff.superOffPeak ? slotIntervals(tariff.superOffPeak.slots, part) : [];
+        // L'union couvre toutes les heures à prix réduit, même si les HSC débordent des HC.
+        const reduced = mergedLength([...offPeak, ...superOffPeak]);
+        const superDuration = mergedLength(superOffPeak);
+        const peakKwh = kwhPerMs * (length - reduced);
+        const offPeakKwh = kwhPerMs * (reduced - superDuration);
+        addPart(parts, 'peak', peakKwh, peakKwh * tariff.peakPrice);
+        addPart(parts, 'offPeak', offPeakKwh, offPeakKwh * tariff.offPeakPrice);
+        if (tariff.superOffPeak) {
+            const superKwh = kwhPerMs * superDuration;
+            addPart(parts, 'superOffPeak', superKwh, superKwh * tariff.superOffPeak.price);
+        }
     }
     return parts;
 }
@@ -95,17 +95,11 @@ function tariffPeriods(sorted: Tariff[]): { tariff: Tariff; period: Interval }[]
     });
 }
 
-function priceAt(tariff: Tariff, instant: number): { kind: CostPart['kind']; price: number } {
-    if (tariff.kind === 'flat') return { kind: 'flat', price: tariff.pricePerKwh };
-    const isOffPeak = offPeakDuration(tariff.offPeakSlots, { start: instant, end: instant + 1 }) > 0;
-    return isOffPeak ? { kind: 'offPeak', price: tariff.offPeakPrice } : { kind: 'peak', price: tariff.peakPrice };
-}
-
-/** Temps passé en heures creuses dans l'intervalle. Les plages qui se chevauchent ne sont comptées qu'une fois. */
-function offPeakDuration(slots: OffPeakSlot[], part: Interval): number {
+/** Plages du tarif limitées à la partie de la charge qui le concerne. */
+function slotIntervals(slots: OffPeakSlot[], part: Interval): Interval[] {
     const intervals: Interval[] = [];
     // on part de la veille, pour une plage qui passe minuit
-    const firstDay = startOfLocalDay(part.start - DAY_MS);
+    const firstDay = previousLocalDay(part.start);
     for (let day = firstDay; day < part.end; day = nextLocalDay(day)) {
         const weekday = new Date(day).getDay() as Weekday;
         for (const slot of slots) {
@@ -116,7 +110,7 @@ function offPeakDuration(slots: OffPeakSlot[], part: Interval): number {
             if (overlap) intervals.push(overlap);
         }
     }
-    return mergedLength(intervals);
+    return intervals;
 }
 
 function slotOnDay(slot: OffPeakSlot, day: number): Interval {
@@ -133,9 +127,9 @@ function atMinutes(day: number, minutes: number): number {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60).getTime();
 }
 
-function startOfLocalDay(instant: number): number {
+function previousLocalDay(instant: number): number {
     const date = new Date(instant);
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1).getTime();
 }
 
 function nextLocalDay(day: number): number {
@@ -147,10 +141,6 @@ function intersect(a: Interval, b: Interval): Interval | null {
     const start = Math.max(a.start, b.start);
     const end = Math.min(a.end, b.end);
     return start < end ? { start, end } : null;
-}
-
-function contains(interval: Interval, instant: number): boolean {
-    return interval.start <= instant && instant < interval.end;
 }
 
 function mergedLength(intervals: Interval[]): number {

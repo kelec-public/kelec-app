@@ -3,12 +3,12 @@ import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import MainContext from "../../../lib/Contexts/MainContext";
 import Text from "../../../screen/Common/CustomText";
-import { ORANGE_ONE, PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
+import { BLUE_ONE, ORANGE_ONE, PRIMARY_COLOUR, SECONDARY_COLOUR } from "../../kelec-model/lib/colours";
 import { spacerM, spacerS, spacerXL } from "../../kelec-model/view/Spacers";
 import { cardSpacing, surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 import { subTitle2, textBody, title2 } from "../../kelec-model/view/Titles";
 import { Currency, OffPeakSlot, Tariff } from "../models/Tariff";
-import { daySchedules, formatDays, formatDuration, offPeakMinutesPerDay, offPeakSaving, peakSlots } from "../services/offPeakSummary";
+import { dayCoverages, DayCoverage, formatDays, formatDuration, offPeakSaving, rangesMinutes, rangesToSlots } from "../services/offPeakSummary";
 import { currencySymbol, formatKwhPrice } from "../services/priceFormat";
 import { TariffPeriod, TariffStatus } from "../services/tariffList";
 import Badge from "./Badge";
@@ -32,28 +32,16 @@ const STATUS_LABELS: Record<TariffStatus, string> = {
 
 const slotsText = (slots: OffPeakSlot[]) => slots.map(slot => `${slot.start} → ${slot.end}`).join(', ');
 
-/**
- * Plages d'heures pleines et creuses en texte : une ligne par groupe de jours (« lun. – ven. : 22:00 → 06:00 (8 h) »)
- * quand elles changent selon le jour. Les jours sans heures creuses sont « toute la journée » en heures pleines.
- */
-function slotCaptions(offPeakSlots: OffPeakSlot[], allDay: string): { peak: string; offPeak: string } {
-    const schedules = daySchedules(offPeakSlots);
-    const offPeakText = (slots: OffPeakSlot[]) => `${slotsText(slots)} (${formatDuration(offPeakMinutesPerDay(slots))})`;
-    if (schedules.length === 1) {
-        return { peak: slotsText(peakSlots(offPeakSlots)), offPeak: offPeakText(offPeakSlots) };
-    }
-    const lines = (text: (slots: OffPeakSlot[]) => string | null) => schedules.flatMap(schedule => {
-        const line = text(schedule.slots);
-        return line === null ? [] : [`${formatDays(schedule.days)} : ${line}`];
+/** Les horaires affichés correspondent à la durée facturée, y compris le lendemain d'une plage de nuit. */
+function slotCaption(schedules: DayCoverage[], allDay: string, showDuration = true): string {
+    const daily = schedules.length === 1;
+    return schedules.flatMap(({ days, ranges }) => {
+        const minutes = rangesMinutes(ranges);
+        if (!minutes) return [];
+        const hours = minutes === 24 * 60 ? allDay : slotsText(rangesToSlots(ranges, daily));
+        const duration = showDuration ? ` (${formatDuration(minutes)})` : '';
+        return [`${daily ? '' : formatDays(days) + ' : '}${hours}${duration}`];
     }).join('\n');
-    return {
-        peak: lines(slots => {
-            if (slots.length === 0) return allDay;
-            const peak = peakSlots(slots);
-            return peak.length === 0 ? null : slotsText(peak);
-        }),
-        offPeak: lines(slots => slots.length === 0 ? null : offPeakText(slots)),
-    };
 }
 
 /** Un tarif de la liste : état, type, période, puis une ligne par prix. Toute la carte ouvre la saisie du tarif. */
@@ -74,7 +62,7 @@ function TariffCard({ tariff, tariffs, currency, status, onPress, testID }: Prop
             <IconBox icon={line.icon} colour={line.iconColour} />
             <View style={styles.priceText}>
                 <View style={styles.labelRow}>
-                    <Text style={[textBody, { color: colours.text }]}>{line.label}</Text>
+                    <Text style={[textBody, styles.label, { color: colours.text }]}>{line.label}</Text>
                     {line.badge}
                 </View>
                 {!!line.caption && <Text style={[subTitle2, { color: colours.secondaryText }]}>{line.caption}</Text>}
@@ -87,7 +75,10 @@ function TariffCard({ tariff, tariffs, currency, status, onPress, testID }: Prop
     );
 
     const saving = tariff.kind === 'peakOffPeak' ? offPeakSaving(tariff.peakPrice, tariff.offPeakPrice) : null;
-    const captions = tariff.kind === 'peakOffPeak' ? slotCaptions(tariff.offPeakSlots, t("allDay")) : null;
+    const superOffPeak = tariff.kind === 'peakOffPeak' ? tariff.superOffPeak : undefined;
+    const superSaving = tariff.kind === 'peakOffPeak' && superOffPeak ? offPeakSaving(tariff.peakPrice, superOffPeak.price) : null;
+    const superSlots = superOffPeak?.slots ?? [];
+    const allDay = t("allDay");
 
     return (
         <TouchableOpacity
@@ -106,6 +97,7 @@ function TariffCard({ tariff, tariffs, currency, status, onPress, testID }: Prop
                         withDot={status === 'current'}
                     />
                     <Badge text={t(tariff.kind === 'flat' ? "flatRate" : "peakOffPeak")} variant="neutral" />
+                    {superOffPeak && <Badge text={t("superOffPeakPrice")} variant="neutral" />}
                 </View>
                 <Icon name="keyboard-arrow-right" size={spacerXL} color={colours.secondaryText} />
             </View>
@@ -116,13 +108,20 @@ function TariffCard({ tariff, tariffs, currency, status, onPress, testID }: Prop
                 <>
                     {priceLine({
                         icon: "wb-sunny", iconColour: ORANGE_ONE, label: t("peakPrice"),
-                        caption: captions?.peak, price: tariff.peakPrice,
+                        caption: slotCaption(dayCoverages('allDay', [...tariff.offPeakSlots, ...superSlots]), allDay, false),
+                        price: tariff.peakPrice,
                     })}
                     {priceLine({
                         icon: "nightlight-round", iconColour: PRIMARY_COLOUR, label: t("offPeakPrice"),
-                        caption: captions?.offPeak,
+                        caption: slotCaption(dayCoverages(tariff.offPeakSlots, superSlots), allDay),
                         badge: saving !== null ? <Badge text={`-${saving} %`} /> : undefined,
                         price: tariff.offPeakPrice, highlighted: true,
+                    })}
+                    {superOffPeak && priceLine({
+                        icon: "nights-stay", iconColour: BLUE_ONE, label: t("superOffPeakPrice"),
+                        caption: slotCaption(dayCoverages(superSlots), allDay),
+                        badge: superSaving !== null ? <Badge text={`-${superSaving} %`} /> : undefined,
+                        price: superOffPeak.price,
                     })}
                 </>
             )}
@@ -162,6 +161,9 @@ const styles = StyleSheet.create({
     priceText: {
         flex: 1,
         gap: 2,
+    },
+    label: {
+        flexShrink: 1,
     },
     labelRow: {
         flexDirection: 'row',

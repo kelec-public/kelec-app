@@ -8,10 +8,11 @@ import { surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
 const DAY_MINUTES = 24 * 60;
 const HOURS = ['00h', '06h', '12h', '18h', '24h'];
 
-/** Journée de 00h à 24h, heures creuses en vert. */
-function OffPeakTimeline({ ranges, testID = "offPeakTimeline", showHours = true }: {
+/** Journée de 00h à 24h, plages du tarif en couleur. */
+function OffPeakTimeline({ ranges, colour = PRIMARY_COLOUR, testID = "offPeakTimeline", showHours = true }: {
     /** Heures creuses du jour, en minutes dans la journée (`dayCoverages`). */
     readonly ranges: [number, number][];
+    readonly colour?: string;
     readonly testID?: string;
     /** Heures sous la frise (00h … 24h) : seulement sous la dernière quand il y a une frise par groupe de jours. */
     readonly showHours?: boolean;
@@ -23,7 +24,7 @@ function OffPeakTimeline({ ranges, testID = "offPeakTimeline", showHours = true 
                 {ranges.map(([start, end]) => (
                     <View
                         key={`${start}-${end}`}
-                        style={[styles.range, { left: `${start / DAY_MINUTES * 100}%`, width: `${(end - start) / DAY_MINUTES * 100}%` }]}
+                        style={[styles.range, { backgroundColor: colour, left: `${start / DAY_MINUTES * 100}%`, width: `${(end - start) / DAY_MINUTES * 100}%` }]}
                     />
                 ))}
             </View>
@@ -51,7 +52,6 @@ const styles = StyleSheet.create({
         position: 'absolute',
         top: 0,
         bottom: 0,
-        backgroundColor: PRIMARY_COLOUR,
     },
     hours: {
         flexDirection: 'row',
