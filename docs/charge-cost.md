@@ -10,7 +10,7 @@ Pattern général : voir [packages-pattern.md](./packages-pattern.md).
 ```
 kelec-charge-cost/
 ├── models/
-│   ├── Tariff.ts              Tariff (prix fixe | heures pleines / creuses), TariffSettings (devise + profils), dates et heures locales
+│   ├── Tariff.ts              Tariff (prix fixe | heures pleines / creuses avec option super creuses), TariffSettings (devise + profils), dates et heures locales
 │   ├── ChargeProfile.ts       Profil de recharge (nom, icône, prix variable, tarifs), profils de départ, profil par défaut, nom affiché
 │   └── tariffDraft.ts         Tarif en cours de saisie (prix en texte) → Tariff, ou clé de l'erreur
 ├── services/
@@ -33,7 +33,8 @@ kelec-charge-cost/
 │   ├── ChargeProfileChips.tsx    Une pastille par profil (+ « Nouveau profil ») : page des tarifs et détail d'une charge
 │   ├── TariffPageLayout.tsx      En-tête PageHeader + contenu défilant + bouton fixé en bas (optionnel)
 │   ├── TariffListView.tsx        Devise, pertes, profils (pastilles + profil affiché), puis une carte par tarif du profil (TariffCard), le plus récent en haut
-│   ├── TariffEditorView.tsx      Période, type, carte des prix, carte des plages d'heures creuses
+│   ├── TariffEditorView.tsx      Période, type, carte des prix, option heures super creuses
+│   ├── OffPeakSlotsEditor.tsx    Plages, jours, frises et totaux pour les HC ou les HSC
 │   ├── TariffCard.tsx            État, type, période, une ligne par prix
 │   ├── PriceRow.tsx, OffPeakTimeline.tsx, PickerButton.tsx (date ou heure), Badge.tsx, IconBox.tsx
 │   ├── DayPicker.tsx             Jours d'une plage d'heures creuses (une pastille par jour, du lundi au dimanche)
@@ -87,10 +88,10 @@ Les paramètres de route sont sérialisables (`vin`, et `tariffId` pour la saisi
   « Par défaut ») ouvre sa page (`editChargeProfileButton`). Le « + » de l'en-tête et la liste concernent ses tarifs ; prix variable : une explication à la place, « + » grisé.
   Au-dessus : devise (sans carte), « Pertes à la recharge » (champ en %, `chargingLossInput`, avec une explication ou l'erreur en dessous, `chargingLossHint`), puis « Historique d'application » (nombre de périodes) et une carte par tarif, la plus récente en haut
   (`tariffRow<index>` garde l'index chronologique). Chaque carte : état (« Actif en ce moment » en vert, « Archivé », « À venir »), type,
-  période, puis les prix : heures pleines avec leurs plages (le reste de la journée), heures creuses avec leurs plages, leur durée et l'économie en %.
+  période, puis les prix : heures pleines avec leurs plages (le reste de la journée), heures creuses et super creuses avec leurs plages effectives, leur durée et l'économie par rapport aux heures pleines.
 - **Page de saisie** : « Période d'application » (« Depuis le début », ou la date de début à droite, puis la fin si un tarif suit),
   type de tarif, carte « Prix par kWh » (badge « -28 % » quand les heures creuses coûtent moins cher),
-  et pour les heures pleines / creuses une carte des plages : total par jour, frise de 00h à 24h, une ligne par plage (heures, puis ses jours), ajout en pointillés.
+  et une carte par type de plage (heures creuses et, si activées, super creuses) avec total par jour, frise de 00h à 24h, une ligne par plage (heures, puis ses jours), ajout en pointillés.
   Quand les plages changent selon le jour : total par semaine, et une frise par groupe de jours aux mêmes plages (« lun. – ven. », « sam., dim. »).
   Sur la carte de la liste, les plages sont alors données par groupe de jours (un jour sans heures creuses : « toute la journée » en heures pleines).
 - **Grande police** : les titres de carte passent à la ligne ; les lignes de choix (devise, type de tarif) défilent horizontalement.
@@ -109,15 +110,18 @@ Les paramètres de route sont sérialisables (`vin`, et `tariffId` pour la saisi
   qui peuvent changer quand on insère ou modifie un tarif.
 - **Une seule devise** pour toute l'app, toutes voitures comprises (un total ne mélange donc jamais deux devises ; la changer depuis une voiture la change pour toutes) : l'euro et les autres devises de l'UE,
   de l'EEE, du Royaume-Uni et de la Suisse (EUR, GBP, CHF, NOK, SEK, DKK, ISK, PLN, CZK, HUF, RON ; `CURRENCIES`).
-- **Heures creuses** : une ou plusieurs plages « HH:MM → HH:MM », éventuellement à cheval sur minuit. Début et fin égaux : refusé.
-  **Les plages ne peuvent pas se chevaucher** (refusé à l'enregistrement, ex. 22:00 → 06:00 puis 03:00 → 07:00) ; elles peuvent se toucher (06:00).
-  Le calcul ne compte de toute façon qu'une fois un temps couvert par deux plages.
-- **Jours des heures creuses** : chaque plage a ses jours (`days`, numérotés comme `Date.getDay()`, 0 = dimanche). Ce sont les jours où elle **commence** :
+- **Heures creuses (HC) et super creuses (HSC)**. Chaque type activé a son prix au kWh et au moins une plage « HH:MM → HH:MM ».
+  Une plage peut passer minuit. Le début et la fin doivent être différents. Les plages d’un même type peuvent se chevaucher et sont comptées une seule fois.
+- **Option HSC**. L’interrupteur « Heures super creuses » apparaît en mode HP/HC. La plage proposée de 02:00 à 06:00 est modifiable.
+  Les HSC sont prioritaires, y compris si elles ne sont que partiellement incluses dans les HC. Le reste de la journée est en HP.
+  Par exemple, avec HC de 22:00 à 06:00 et HSC de 02:00 à 06:00, les frises et le calcul indiquent 4 h de HC et 4 h de HSC par jour.
+  Désactiver l’option puis enregistrer restaure les plages HC complètes. Le champ facultatif `superOffPeak: { price, slots }` est alors omis du tarif `peakOffPeak`.
+  Les anciens tarifs conservent leur format et leurs prix.
+- **Jours des HC et des HSC** : chaque plage a ses jours (`days`, numérotés comme `Date.getDay()`, 0 = dimanche). Ce sont les jours où elle **commence** :
   22:00 → 06:00 du lundi au vendredi couvre aussi le samedi matin, mais pas le lundi matin. Pas de champ `days` : tous les jours
   (les tarifs enregistrés avant les jours n'en ont pas, et il n'est pas écrit pour « tous les jours »). Au moins un jour (le dernier ne se décoche pas).
-  Le chevauchement est vérifié sur la semaine (22:00 → 06:00 le vendredi chevauche 03:00 → 07:00 le samedi).
   Une journée entière se saisit en deux plages (00:00 → 12:00 et 12:00 → 00:00), car début et fin égaux restent refusés.
-- **Calcul** : l'énergie est répartie au prorata du temps (puissance supposée constante), entre tarifs et entre heures pleines / creuses.
+- **Calcul** : l'énergie est répartie au prorata du temps (puissance supposée constante), entre tarifs et entre HP, HC et HSC.
   Les jours sont construits en heure locale : la nuit d'un changement d'heure dure bien 7 h ou 9 h. Charge sans durée : tout au prix du début.
 - **Pertes à la recharge** (par voiture, `chargingLoss` de `TariffSettings`, en %) : l'énergie payée au réseau est celle reçue par la batterie, plus les pertes.
   Avec 10 %, le coût au tarif est multiplié par 1,10 (toutes les charges, quelle que soit la période du tarif). Saisie de 0 à 100 % (virgule ou point) ; vide = 0.
@@ -147,7 +151,7 @@ Les lectures et écritures attendent une migration en cours. En cas d'échec, ri
 
 ## Tests
 
-- `__tests__/packages/kelec-charge-cost/chargeCost.test.ts` : prix fixe, pertes à la recharge, plage sur minuit, prorata HP / HC, plusieurs plages,
+- `__tests__/packages/kelec-charge-cost/chargeCost.test.ts` : prix fixe, pertes à la recharge, plage sur minuit, prorata HP / HC / HSC, plusieurs plages,
   plages qui se chevauchent, charge sur plusieurs jours, changement d'heure, changement de tarif (avant, après, à cheval), charge sans durée,
   heures creuses selon le jour (plage qui déborde sur le lendemain, week-end entier).
 - `__tests__/packages/kelec-charge-cost/tariffs.test.ts` : profils (par défaut, prix variable, noms traduits, tarifs rangés par profil, suppression), saisie (prix, plages), ajout / modification par id, dates en double,
@@ -158,3 +162,4 @@ Les lectures et écritures attendent une migration en cours. En cas d'échec, ri
 - `__tests__/SettingsView/SettingsView.test.tsx` (« should set the electricity tariff ») : une voiture (ouverture directe), devise, premier tarif, passage en HP / HC, prix manquant refusé ;
   (« with several cars… ») choix de la voiture, tarif enregistré pour elle seule ;
   (« off-peak hours can depend on the day of the week ») jours d'une plage, frise par groupe de jours, dernier jour gardé.
+- Les tests des HSC couvrent aussi l’activation, la modification et le retrait dans les réglages, les chevauchements, les deux changements d’heure et le détail du coût dans l’historique.

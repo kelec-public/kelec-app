@@ -1,5 +1,5 @@
 import * as sharedPlatformsData from '../../src/lib/storage/sharedPlatformsData';
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Account, { CarMaker } from '../../src/lib/clients/accounts/account';
 import App from '../../App';
@@ -7,7 +7,6 @@ import { Alert, Appearance, Linking } from "react-native";
 import RenaultCar from '../../src/lib/clients/cars/renaultCar';
 import UserAccount from '../../src/lib/clients/accounts/userAccount';
 import { hasTab, isTabBarHidden, selectTab } from '../../testUtils/tabs';
-import RenaultAccount from '../../src/lib/clients/accounts/renaultAccount';
 
 const mockSaveNativeAccount = jest.fn();
 jest.spyOn(sharedPlatformsData, 'saveNativeAccount').mockImplementation(mockSaveNativeAccount);
@@ -700,6 +699,43 @@ test('off-peak hours can depend on the day of the week', async () => {
         }]);
     });
     await waitFor(() => expect(screen.getByTestId('tariffRow0')).toBeDefined());
+});
+
+test('super off-peak hours can be enabled, edited and removed from an existing tariff', async () => {
+    const original = {
+        id: 'home', validFrom: null, kind: 'peakOffPeak', peakPrice: 0.3, offPeakPrice: 0.2,
+        offPeakSlots: [{ start: '22:00', end: '06:00' }],
+    };
+    const storageKey = 'vin1/electricityTariffs';
+    await AsyncStorage.setItem(storageKey, JSON.stringify([original]));
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(hasTab('account')).toBe(true));
+    await selectTab('settings');
+    await user.press(await screen.findByTestId('testSettingRowelectrical-services'));
+    await user.press(await screen.findByTestId('tariffRow0'));
+    expect(screen.queryByTestId('priceInputsuperOffPeakPrice')).toBeNull();
+    fireEvent(await screen.findByTestId('superOffPeakSwitch'), 'valueChange', true);
+    await user.type(screen.getByTestId('priceInputsuperOffPeakPrice'), '0,1');
+    await user.press(screen.getByTestId('addSuperOffPeakSlotButton'));
+    await user.press(screen.getByTestId('removeSuperSlot1'));
+    await user.press(screen.getByTestId('superSlotDay0-0'));
+    expect(screen.getByTestId('superOffPeakSchedule1')).toBeDefined();
+    expect(screen.getByTestId('offPeakSchedule1')).toBeDefined();
+    await user.press(screen.getByTestId('saveTariffButton'));
+    await screen.findByTestId('tariffRow0');
+    expect(JSON.parse(await AsyncStorage.getItem(storageKey) ?? 'null')).toEqual([{
+        ...original, superOffPeak: { price: 0.1, slots: [{ start: '02:00', end: '06:00', days: [1, 2, 3, 4, 5, 6] }] },
+    }]);
+    expect(screen.getByText(/02:00 → 06:00 \(4 h\)/)).toBeDefined();
+    await user.press(screen.getByTestId('tariffRow0'));
+    expect((await screen.findByTestId('priceInputsuperOffPeakPrice')).props.value).toBe('0.1');
+    expect(screen.getByTestId('superSlotDay0-0').props.accessibilityState.checked).toBe(false);
+    fireEvent(screen.getByTestId('superOffPeakSwitch'), 'valueChange', false);
+    expect(screen.queryByTestId('superSlotStart0')).toBeNull();
+    await user.press(screen.getByTestId('saveTariffButton'));
+    await screen.findByTestId('tariffRow0');
+    expect(JSON.parse(await AsyncStorage.getItem(storageKey) ?? 'null')).toEqual([original]);
 });
 
 test('with several cars, the electricity tariff is set for the chosen car', async () => {

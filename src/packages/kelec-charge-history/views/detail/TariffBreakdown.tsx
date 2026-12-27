@@ -4,7 +4,7 @@ import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Icon from "react-native-vector-icons/MaterialIcons";
 import MainContext from "../../../../lib/Contexts/MainContext";
 import Text from "../../../../screen/Common/CustomText";
-import { ORANGE_ONE, PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
+import { BLUE_ONE, ORANGE_ONE, PRIMARY_COLOUR } from "../../../kelec-model/lib/colours";
 import { spacerM, spacerS } from "../../../kelec-model/view/Spacers";
 import { subTitle2, subTitle3 } from "../../../kelec-model/view/Titles";
 import { CostPart, Currency, formatPrice } from "../../../kelec-charge-cost";
@@ -24,6 +24,7 @@ const PART_STYLE: Record<CostPart['kind'], { icon: string; colour: string; label
     flat: { icon: 'bolt', colour: PRIMARY_COLOUR, labelKey: 'flatRate' },
     peak: { icon: 'wb-sunny', colour: ORANGE_ONE, labelKey: 'peakPrice' },
     offPeak: { icon: 'nightlight-round', colour: PRIMARY_COLOUR, labelKey: 'offPeakPrice' },
+    superOffPeak: { icon: 'nights-stay', colour: BLUE_ONE, labelKey: 'superOffPeakPrice' },
 };
 
 /** Détail du coût au tarif de la maison : une ligne par type de prix (énergie et coût), pertes, ou invitation à définir un tarif. */

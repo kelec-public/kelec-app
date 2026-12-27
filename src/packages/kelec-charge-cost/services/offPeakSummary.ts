@@ -38,11 +38,15 @@ export function peakSlots(offPeak: OffPeakSlot[]): OffPeakSlot[] {
         if (last?.[1] === minute) last[1] = minute + 1;
         else ranges.push([minute, minute + 1]);
     });
-    // une plage qui finit à minuit continue avec celle qui commence à minuit
+    return rangesToSlots(ranges);
+}
+
+/** Convertit la frise en horaires. Pour un horaire quotidien, réunir les plages contiguës à minuit. */
+export function rangesToSlots(ranges: [number, number][], joinMidnight = true): OffPeakSlot[] {
     const [morning, ...rest] = ranges;
     const evening = rest.at(-1);
-    if (morning?.[0] === 0 && evening?.[1] === DAY_MINUTES) {
-        evening[1] = morning[1];
+    if (joinMidnight && morning?.[0] === 0 && evening?.[1] === DAY_MINUTES) {
+        rest[rest.length - 1] = [evening[0], morning[1]];
         return rest.map(([start, end]) => ({ start: timeOfDay(start), end: timeOfDay(end) }));
     }
     return ranges.map(([start, end]) => ({ start: timeOfDay(start), end: timeOfDay(end) }));
@@ -99,15 +103,17 @@ export type DayCoverage = {
  * Heures creuses du jour donné : les plages qui commencent ce jour-là, et le matin des plages de la veille qui passent minuit
  * (22:00 → 06:00 le vendredi couvre le samedi de 00h à 06h, pas le vendredi matin).
  */
-function rangesOnDay(slots: OffPeakSlot[], day: Weekday): [number, number][] {
+function rangesOnDay(slots: OffPeakSlot[] | 'allDay', day: Weekday, excluded: OffPeakSlot[]): [number, number][] {
     const previousDay = ((day + 6) % 7) as Weekday;
-    const covered = new Array<boolean>(DAY_MINUTES).fill(false);
-    slots.forEach(slot => {
+    const covered = new Array<boolean>(DAY_MINUTES).fill(slots === 'allDay');
+    const mark = (slot: OffPeakSlot, value: boolean) => {
         const [first, morning] = slotMinutes(slot);
         // une plage qui passe minuit : `first` est le soir, `morning` le lendemain matin
-        if (slotStartsOn(slot, day)) covered.fill(true, first[0], first[1]);
-        if (morning && slotStartsOn(slot, previousDay)) covered.fill(true, morning[0], morning[1]);
-    });
+        if (slotStartsOn(slot, day)) covered.fill(value, first[0], first[1]);
+        if (morning && slotStartsOn(slot, previousDay)) covered.fill(value, morning[0], morning[1]);
+    };
+    if (slots !== 'allDay') slots.forEach(slot => mark(slot, true));
+    excluded.forEach(slot => mark(slot, false));
     const ranges: [number, number][] = [];
     covered.forEach((isOffPeak, minute) => {
         if (!isOffPeak) return;
@@ -124,13 +130,13 @@ export function rangesMinutes(ranges: [number, number][]): number {
 }
 
 /**
- * Heures creuses de chaque jour du calendrier (pour les frises), les jours identiques regroupés,
+ * Plages effectives de chaque jour du calendrier après retrait des plages prioritaires, jours identiques regroupés,
  * dans l'ordre de la semaine (à partir du lundi). Une seule entrée quand tous les jours sont pareils.
  */
-export function dayCoverages(slots: OffPeakSlot[]): DayCoverage[] {
+export function dayCoverages(slots: OffPeakSlot[] | 'allDay', excluded: OffPeakSlot[] = []): DayCoverage[] {
     const coverages = new Map<string, DayCoverage>();
     for (const day of WEEKDAYS) {
-        const ranges = rangesOnDay(slots, day);
+        const ranges = rangesOnDay(slots, day, excluded);
         const key = JSON.stringify(ranges);
         const coverage = coverages.get(key);
         if (coverage) coverage.days.push(day);
@@ -141,7 +147,11 @@ export function dayCoverages(slots: OffPeakSlot[]): DayCoverage[] {
 
 /** Minutes d'heures creuses par semaine ; un temps couvert par deux plages ne compte qu'une fois. */
 export function offPeakMinutesPerWeek(slots: OffPeakSlot[]): number {
-    return dayCoverages(slots).reduce((total, coverage) => total + rangesMinutes(coverage.ranges) * coverage.days.length, 0);
+    return weeklyMinutes(dayCoverages(slots));
+}
+
+export function weeklyMinutes(coverages: DayCoverage[]): number {
+    return coverages.reduce((total, coverage) => total + rangesMinutes(coverage.ranges) * coverage.days.length, 0);
 }
 
 /** Nom du jour au format du téléphone (« lun. », « Mon »). Le 7 janvier 2024 est un dimanche. */

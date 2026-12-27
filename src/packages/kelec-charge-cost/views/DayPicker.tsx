@@ -12,10 +12,12 @@ type Props = {
     readonly onChange: (days: Weekday[]) => void;
     /** Préfixe des `testID` : un bouton par jour, `<testID><jour>` (0 = dimanche). */
     readonly testID: string;
+    /** Couleur des jours choisis. */
+    readonly colour?: string;
 };
 
 /** Jours d'une plage d'heures creuses : une pastille par jour, du lundi au dimanche. Le dernier jour choisi ne se retire pas. */
-function DayPicker({ selected, onChange, testID }: Props): React.JSX.Element {
+function DayPicker({ selected, onChange, testID, colour = PRIMARY_COLOUR }: Props): React.JSX.Element {
     const colours = useSurfaceColours();
 
     const toggle = (day: Weekday) => {
@@ -35,7 +37,7 @@ function DayPicker({ selected, onChange, testID }: Props): React.JSX.Element {
                         accessibilityLabel={weekdayName(day, 'long')}
                         accessibilityState={{ checked: isSelected }}
                         onPress={() => toggle(day)}
-                        style={[styles.day, { backgroundColor: isSelected ? PRIMARY_COLOUR : colours.card }]}
+                        style={[styles.day, { backgroundColor: isSelected ? colour : colours.card }]}
                     >
                         <Text style={[subTitle2, { color: isSelected ? 'white' : colours.text }]}>
                             {weekdayName(day, 'narrow')}

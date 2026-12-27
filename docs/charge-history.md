@@ -67,7 +67,7 @@ kelec-charge-history/
 │   ├── useLeaveLayoutEditor.ts        Enregistrer et quitter, ou demander quoi faire des changements (historique et détail)
 │   ├── useChargeDetailLayout.ts       Disposition du détail et mode « disposition » (brouillon) : déplacer, masquer, remettre, enregistrer
 │   ├── useChargeEditor.ts             Mode édition du détail : brouillon, enregistrement, retour aux données de la voiture
-│   ├── useChargeDetail.ts              Détail d'une charge : profil et source du prix en brouillon, coût au tarif du profil (et détail HP / HC), enregistrement
+│   ├── useChargeDetail.ts              Détail d'une charge : profil et source du prix en brouillon, coût au tarif du profil (et détail HP / HC / HSC), enregistrement
 │   ├── useChargesYearSummary.ts        Bilan : période (année, la plus récente par défaut, ou « depuis le début ») et donnée tracée
 │   ├── useScrollToMonth.ts             Défilement vers le mois d'une barre touchée (attend la pagination, mois pas encore rendus)
 │   ├── useChargesFiltersDraft.ts       Brouillon de la feuille des filtres : appliqué par « Appliquer », vidé par « Réinitialiser »
@@ -96,7 +96,7 @@ kelec-charge-history/
 │   │   ├── ChargeStatTiles.tsx      Tuiles (une carte chacune) : durée, énergie, puissance, kilométrage (V2G : chargée, rendue, bilan)
 │   │   ├── ChargePriceCard.tsx      Prix (de la source choisie, brouillon compris), profil de recharge (pastilles), puis les sources de prix
 │   │   ├── PriceSourceOption.tsx    Une source (bouton radio) et son détail une fois choisie
-│   │   ├── TariffBreakdown.tsx      Coût au tarif par type de prix (fixe / HP / HC), pertes, ou lien vers les tarifs
+│   │   ├── TariffBreakdown.tsx      Coût au tarif par type de prix (fixe / HP / HC / HSC), pertes, ou lien vers les tarifs
 │   │   ├── ChargeEditView.tsx       Mode édition (crayon de l'en-tête) : fin, niveaux, énergie, kilométrage, V2G, AC / DC
 │   │   ├── EditRow.tsx, DateTimeField.tsx   Ligne du mode édition (pastille, retour à la valeur de la voiture), date et heure
 │   │   ├── ManualPriceEditor.tsx    Saisie du prix payé (total ou au kWh), conversion, écart avec le tarif
@@ -177,7 +177,7 @@ Les tarifs sont ceux de la voiture, dans [`kelec-charge-cost`](./charge-cost.md)
 - Rien n'est affiché sans tarif ; une bannière (`setTariffBanner`) ouvre alors les tarifs. La feuille « … » a aussi un bouton « Tarif d'électricité ».
 - `ChargesHistoryView` reçoit `onOpenTariffs` de `CarsPageView`, qui enregistre les pages des tarifs (`TARIFF_LIST_ROUTE`, `TARIFF_EDITOR_ROUTE`) et les ouvre pour cette voiture.
 - Les pertes à la recharge de la voiture (en %, page des tarifs) s'ajoutent au coût au tarif, pas aux prix saisis à la main.
-- Session V2G : pas de coût. Charge fusionnée : somme du coût des sous-charges, chacune à ses horaires (HP / HC).
+- Session V2G : pas de coût. Charge fusionnée : somme du coût des sous-charges, chacune à ses horaires (HP / HC / HSC).
 - Le coût est calculé à l'affichage, jamais stocké : changer un tarif met à jour tout l'historique.
 
 ### Détail d'une charge et prix saisis à la main
@@ -186,7 +186,7 @@ Toucher la carte d'une charge simple (n'importe où, hors de ses boutons) ouvre 
 Toucher une charge fusionnée affiche ses sous-charges, qui ont chacune leur détail (la feuille se ferme avant l'ouverture).
 - **Détail** : niveaux, jour et heures, prise (AC / DC selon le seuil de la voiture), V2G, durée, énergie, puissance moyenne, kilométrage au départ.
 - **Prix** : le montant de la source choisie et son prix au kWh, puis la **liste des sources de prix** (`ChargePriceSource`) :
-  - « Au tarif » : coût au tarif du profil de la charge, détaillé par type de prix (fixe, heures pleines, heures creuses : `computeCostBreakdown`
+  - « Au tarif » : coût au tarif du profil de la charge, détaillé par type de prix (fixe, heures pleines, heures creuses, heures super creuses : `computeCostBreakdown`
     de `kelec-charge-cost`), pertes comprises. Sans tarif : lien vers les tarifs de ce profil. Session V2G : pas de coût au tarif.
   - « Prix payé » : montant **total** ou **prix au kWh** (× l'énergie de la charge), avec la conversion dans l'autre unité et l'écart avec le tarif.
     Changer d'unité convertit la saisie. C'est toujours le total qui est enregistré.

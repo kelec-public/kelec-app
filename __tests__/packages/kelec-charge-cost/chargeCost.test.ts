@@ -168,3 +168,48 @@ describe("computeCostBreakdown", () => {
         expect(parts.map(part => part.kind)).toEqual(['offPeak']);
     });
 });
+
+describe("super off-peak hours", () => {
+    const tariff: PeakOffPeakTariff = {
+        ...peakOffPeak([['22:00', '06:00']]),
+        superOffPeak: { price: 0.1, slots: [{ start: '02:00', end: '06:00' }] },
+    };
+
+    test("nested slots split energy once, with losses on each cost", () => {
+        const start = local("2026-03-01T20:00");
+        const end = local("2026-03-02T06:00");
+        const parts = computeCostBreakdown(start, end, 20, [tariff], 10)!;
+        expect(parts.map(part => part.kind)).toEqual(['peak', 'offPeak', 'superOffPeak']);
+        expect(parts[0].kwh).toBeCloseTo(4);
+        expect(parts[1].kwh).toBeCloseTo(8);
+        expect(parts[2].kwh).toBeCloseTo(8);
+        expect(parts[0].cost).toBeCloseTo(4 * 0.3 * 1.1);
+        expect(parts[1].cost).toBeCloseTo(8 * 0.2 * 1.1);
+        expect(parts[2].cost).toBeCloseTo(8 * 0.1 * 1.1);
+        expect(computeCost(start, end, 20, [tariff], 10)).toBeCloseTo(3.96);
+    });
+
+    test("overlapping Friday slots can extend beyond off-peak and into Saturday", () => {
+        const friday: PeakOffPeakTariff = {
+            ...tariff,
+            superOffPeak: { price: 0, slots: [
+                { start: '21:00', end: '01:00', days: [5] },
+                { start: '23:30', end: '02:00', days: [5] },
+            ] },
+        };
+        expect(cost("2026-03-06T20:00", "2026-03-07T04:00", 8, [friday])).toBeCloseTo(0.3 + 2 * 0.2);
+        expect(cost("2026-03-07T20:00", "2026-03-08T04:00", 8, [friday])).toBeCloseTo(2 * 0.3 + 6 * 0.2);
+        expect(cost("2026-03-07T01:00", "2026-03-07T01:00", 5, [friday])).toBe(0);
+        expect(cost("2026-03-07T02:00", "2026-03-07T02:00", 5, [friday])).toBeCloseTo(1);
+    });
+
+    test("a tariff change at midnight only applies to the remaining energy", () => {
+        const next = { ...tariff, validFrom: '2026-03-02' };
+        expect(cost("2026-03-01T23:00", "2026-03-02T04:00", 5, [flat(0.5), next])).toBeCloseTo(0.5 + 2 * 0.2 + 2 * 0.1);
+    });
+
+    test("both daylight saving transitions use elapsed time", () => {
+        expect(cost("2026-03-28T22:00", "2026-03-29T06:00", 7, [tariff])).toBeCloseTo(4 * 0.2 + 3 * 0.1);
+        expect(cost("2026-10-24T22:00", "2026-10-25T06:00", 9, [tariff])).toBeCloseTo(4 * 0.2 + 5 * 0.1);
+    });
+});

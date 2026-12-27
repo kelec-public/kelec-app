@@ -391,3 +391,45 @@ describe("peak hours", () => {
         expect(peakSlots([{ start: '00:00', end: '12:00' }, { start: '12:00', end: '00:00' }])).toEqual([]);
     });
 });
+
+describe("super off-peak settings", () => {
+    const draft = {
+        ...newDraft('a', [], new Date()), kind: 'peakOffPeak' as const, peakPrice: '0.27', offPeakPrice: '0.21',
+        superOffPeakEnabled: true, superOffPeakPrice: '0,12',
+    };
+
+    test("the third price and at least one valid slot are required only when enabled", () => {
+        expect(tariffFromDraft({ ...draft, superOffPeakPrice: '' })).toEqual({ ok: false, errorKey: 'invalidPrice' });
+        expect(tariffFromDraft({ ...draft, superOffPeakSlots: [] })).toEqual({ ok: false, errorKey: 'addAtLeastOneSuperOffPeakSlot' });
+        expect(tariffFromDraft({ ...draft, superOffPeakSlots: [{ start: '02:00', end: '02:00' }] }))
+            .toEqual({ ok: false, errorKey: 'invalidOffPeakSlot' });
+        expect(tariffFromDraft({ ...draft, superOffPeakEnabled: false, superOffPeakSlots: [], superOffPeakPrice: '' }))
+            .toEqual({ ok: true, value: {
+                id: 'a', validFrom: null, kind: 'peakOffPeak', peakPrice: 0.27, offPeakPrice: 0.21,
+                offPeakSlots: [{ start: '22:00', end: '06:00' }],
+            } });
+    });
+
+    test("super off-peak slots keep their own weekdays when edited", () => {
+        const result = tariffFromDraft({ ...draft, superOffPeakSlots: [
+            { start: '23:00', end: '03:00', days: [0, 5] },
+            { start: '13:00', end: '14:00', days: [1, 2, 3, 4, 5, 6, 0] },
+        ] });
+        expect(result).toMatchObject({ ok: true, value: { superOffPeak: { price: 0.12, slots: [
+            { start: '23:00', end: '03:00', days: [5, 0] }, { start: '13:00', end: '14:00' },
+        ] } } });
+        if (result.ok) expect(tariffFromDraft(draftFromTariff(result.value))).toEqual(result);
+    });
+
+    test("timelines exclude super off-peak minutes on both sides of midnight", () => {
+        const priority: OffPeakSlot[] = [{ start: '23:00', end: '02:00', days: [0] }];
+        expect(dayCoverages(draft.offPeakSlots, priority)).toEqual([
+            { days: [1], ranges: [[120, 360], [1320, 1440]] },
+            { days: [2, 3, 4, 5, 6], ranges: [[0, 360], [1320, 1440]] },
+            { days: [0], ranges: [[0, 360], [1320, 1380]] },
+        ]);
+        expect(dayCoverages('allDay', [...draft.offPeakSlots, ...priority])).toEqual([
+            { days: [1, 2, 3, 4, 5, 6, 0], ranges: [[360, 1320]] },
+        ]);
+    });
+});

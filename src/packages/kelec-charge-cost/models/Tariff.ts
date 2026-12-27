@@ -63,6 +63,8 @@ export type PeakOffPeakTariff = TariffBase & {
     peakPrice: number;
     offPeakPrice: number;
     offPeakSlots: OffPeakSlot[];
+    /** Option heures super creuses. Ses plages ont priorité sur les heures creuses. */
+    superOffPeak?: { price: number; slots: OffPeakSlot[] };
 };
 
 export type Tariff = FlatTariff | PeakOffPeakTariff;
