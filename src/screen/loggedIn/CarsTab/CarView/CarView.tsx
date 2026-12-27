@@ -130,7 +130,7 @@ function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: Car
                         <View style={{ display: 'flex', gap: 15, paddingBottom: 50 }}>
                             <SummaryCard navigation={navigation} onRefresh={refreshAndSyncWatch} isRefreshing={isRefreshing} />
                             <BatteryCard />
-                            <HvacCard />
+                            <HvacCard refresh={refresh} />
                             {chargesHistory.shouldDisplayChargesCard() && (
                                 <ChargesSummaryCard navigation={navigation} />
                             )}

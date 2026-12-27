@@ -1,10 +1,11 @@
-import { StyleSheet, TouchableOpacity, View, useColorScheme, Animated, Easing } from "react-native";
+import { StyleSheet, TouchableOpacity, View, Animated, Easing, Platform } from "react-native";
 import { memo, useContext, useEffect, useState } from "react";
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from "react-native-linear-gradient";
 import Text from "../../../screen/Common/CustomText";
-import { getAccentOrange, getBlackColour, getGrayBackgroundColour } from "../../../lib/graphics/utils";
-import { WHITE_COLOUR } from "../../kelec-model/lib/colours";
+import { getAccentOrange } from "../../../lib/graphics/utils";
+import { cardSpacing, surfaces, useSurfaceColours } from "../../kelec-model/view/surfaces";
+import { ORANGE_ONE } from "../../kelec-model/lib/colours";
 import MainContext from "../../../lib/Contexts/MainContext";
 import CarViewContext from "../../../lib/Contexts/CarViewContext";
 import { getTemperatureLabel } from "../models/Temperature";
@@ -13,13 +14,14 @@ import { getTemperatureColour, showsDegreeUnit } from "./temperatureStyle";
 import HvacSheet from "./HvacSheet";
 
 /** Carte préchauffage de la page voiture ; animée quand la climatisation tourne. */
-function HvacCard(): React.JSX.Element {
-    const isDarkMode = useColorScheme() === 'dark';
+function HvacCard({ refresh }: { readonly refresh: () => Promise<void> }): React.JSX.Element {
+    const colours = useSurfaceColours();
+    const { isDarkMode } = colours;
     const { languageHandler } = useContext(MainContext);
     const { carModel, apiHandler } = useContext(CarViewContext);
 
-    const controller = useHvacCardController(carModel.getVin());
-    const { status, temperature } = controller;
+    const controller = useHvacCardController(carModel.getVin(), refresh);
+    const { status, temperature, remainingMinutes } = controller;
 
     // Animations "climatisation en cours" : icône qui tourne, dégradé qui balaie la carte
     const [iconRotation] = useState(() => new Animated.Value(0));
@@ -53,7 +55,9 @@ function HvacCard(): React.JSX.Element {
     }, [status.isRunning, iconRotation, progress]);
 
     const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] });
-    const smallTemperatureColour = getTemperatureColour(temperature, isDarkMode, true);
+    const smallTemperatureColour = getTemperatureColour(temperature, isDarkMode, colours.secondaryText);
+    const activeColour = isDarkMode ? ORANGE_ONE : getAccentOrange();
+    const showActiveLabel = status.isRunning && remainingMinutes === null;
 
     return (
         <View>
@@ -75,15 +79,17 @@ function HvacCard(): React.JSX.Element {
             />
             <TouchableOpacity
                 testID="HVACCardButton"
+                accessibilityRole="button"
+                accessibilityHint={remainingMinutes !== null ? languageHandler.getTranslation("activePreHeat") : undefined}
                 onPress={controller.openSheet}
             >
-                <View style={[styles.HVACCard, { backgroundColor: getGrayBackgroundColour(isDarkMode) }]} testID="HVACCard">
+                <View style={[styles.HVACCard, { backgroundColor: colours.card }]} testID="HVACCard">
                     {status.isRunning && (
                         <View testID="hvacRunningOverlay" style={StyleSheet.absoluteFill}>
                             <Animated.View style={[styles.gradient, { transform: [{ scaleX: progress }], opacity }]}>
                                 <LinearGradient
-                                    colors={[WHITE_COLOUR(isDarkMode), getAccentOrange()]}
-                                    style={{ flex: 1 }}
+                                    colors={[colours.card, getAccentOrange(0.55), colours.card]}
+                                    style={StyleSheet.absoluteFill}
                                     start={{ x: 0, y: 0 }}
                                     end={{ x: 1, y: 0 }}
                                 />
@@ -92,35 +98,42 @@ function HvacCard(): React.JSX.Element {
                     )}
 
                     <View style={styles.row}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                            {status.isRunning ? (
-                                <Animated.View
-                                    testID="animatedHvacIcon"
-                                    style={{
-                                        transform: [{
-                                            rotate: iconRotation.interpolate({
-                                                inputRange: [0, 360],
-                                                outputRange: ['0deg', '360deg']
-                                            })
-                                        }]
-                                    }}>
-                                    <Icon name="ac-unit" size={20} color={getBlackColour(isDarkMode)} />
-                                </Animated.View>
-                            ) : (
-                                <Icon testID="hvacIcon" name="ac-unit" size={20} color={getBlackColour(isDarkMode)} />
-                            )}
-
-                            <View style={{ marginLeft: 10 }}>
-                                <Text style={{ fontSize: 18 }}>
-                                    {languageHandler.getTranslation(status.isRunning ? "activePreHeat" : "preHeat")}
-                                </Text>
-                                <Text style={{ fontSize: 18, color: smallTemperatureColour }}>
+                        {status.isRunning ? (
+                            <Animated.View
+                                testID="animatedHvacIcon"
+                                style={{
+                                    transform: [{
+                                        rotate: iconRotation.interpolate({
+                                            inputRange: [0, 360],
+                                            outputRange: ['0deg', '360deg']
+                                        })
+                                    }]
+                                }}>
+                                <Icon name="ac-unit" size={20} color={activeColour} />
+                            </Animated.View>
+                        ) : (
+                            <Icon testID="hvacIcon" name="ac-unit" size={20} color={colours.text} />
+                        )}
+                        <View style={styles.details}>
+                            <Text style={[styles.title, { color: colours.text }]}>
+                                {languageHandler.getTranslation(showActiveLabel ? "activePreHeat" : "preHeat")}
+                            </Text>
+                            <View style={styles.readings}>
+                                <Text style={[styles.reading, styles.temperature, { color: smallTemperatureColour }]}>
                                     {getTemperatureLabel(temperature)}
-                                    {showsDegreeUnit(temperature) && <Text style={{ fontSize: 18, color: smallTemperatureColour }}>°C</Text>}
+                                    {showsDegreeUnit(temperature) && <Text style={[styles.temperature, { color: smallTemperatureColour }]}>°C</Text>}
                                 </Text>
+                                {remainingMinutes !== null && (
+                                    <View style={[styles.countdown, { backgroundColor: colours.surface }]}>
+                                        <Icon name="timer" size={16} color={activeColour} style={styles.timerIcon} />
+                                        <Text testID="hvacRemainingTime" style={[styles.reading, styles.time, { color: colours.text }]}>
+                                            {`≈ ${remainingMinutes} min`}
+                                        </Text>
+                                    </View>
+                                )}
                             </View>
                         </View>
-                        <Icon name="arrow-forward-ios" size={20} color={getBlackColour(isDarkMode)} />
+                        <Icon name="arrow-forward-ios" size={20} color={colours.text} />
                     </View>
                 </View>
             </TouchableOpacity>
@@ -130,15 +143,48 @@ function HvacCard(): React.JSX.Element {
 
 const styles = StyleSheet.create({
     HVACCard: {
-        padding: 15,
-        marginHorizontal: 15,
         borderRadius: 7,
-        position: 'relative',
+        padding: cardSpacing.inset,
+        marginHorizontal: cardSpacing.inset,
+        overflow: 'hidden',
     },
     row: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
+        gap: 10,
+    },
+    details: {
+        flex: 1,
+        gap: 4,
+    },
+    title: { fontSize: 18 },
+    readings: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 10,
+    },
+    // Sur iOS, les chiffres de NouvelR sont centrés 1 pt sous le milieu de la ligne.
+    reading: {
+        includeFontPadding: false,
+        transform: [{ translateY: Platform.OS === 'ios' ? -1 : 0 }],
+    },
+    temperature: { fontSize: 18 },
+    timerIcon: {
+        includeFontPadding: false,
+        top: Platform.OS === 'ios' ? 0.5 : 0,
+    },
+    countdown: {
+        ...surfaces.pill,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        gap: 5,
+    },
+    time: {
+        fontSize: 15,
+        fontVariant: ['tabular-nums'],
     },
     gradient: {
         height: '100%',

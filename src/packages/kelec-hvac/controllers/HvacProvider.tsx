@@ -1,11 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import Account from "../../../lib/clients/accounts/account";
+import Account, { CarMaker } from "../../../lib/clients/accounts/account";
 import CarModel from "../../../lib/clients/cars/carModel";
 import HvacStatus from "../models/HvacStatus";
 import { createHvacSource } from "../services/createHvacSource";
+import { LastHvacLaunch } from "../services/lastHvacLaunch";
 
 type HvacController = {
     status: HvacStatus;
+    launchedAt: number | null;
+    isDemo: boolean;
     /** Synchronise le statut avec l'API. À appeler seulement après un fetch batterie réussi. */
     sync: () => Promise<void>;
     launch: (temperature: number) => Promise<boolean>;
@@ -16,6 +19,8 @@ type HvacController = {
 
 const HvacContext = createContext<HvacController>({
     status: HvacStatus.unknown(),
+    launchedAt: null,
+    isDemo: false,
     sync: async () => { },
     launch: async () => false,
     canStop: false,
@@ -35,8 +40,11 @@ type Props = {
  */
 export function HvacProvider({ carModel, account, children }: Props): React.JSX.Element {
     const source = useMemo(() => createHvacSource(carModel, account), [carModel, account]);
+    const vin = carModel.getVin();
+    const isDemo = carModel.getCarmaker() === CarMaker.DEMO;
 
     const [status, setStatus] = useState<HvacStatus>(HvacStatus.unknown);
+    const [launchedAt, setLaunchedAt] = useState<number | null>(null);
 
     const isMounted = useRef(true);
     // Le cache ne doit pas écraser un statut réseau arrivé avant lui.
@@ -60,18 +68,39 @@ export function HvacProvider({ carModel, account, children }: Props): React.JSX.
         });
     }, [source, commit]);
 
+    useEffect(() => {
+        LastHvacLaunch.get(vin).then(cached => {
+            if (isMounted.current) setLaunchedAt(current => current ?? cached);
+        }).catch(() => { /* Le statut reste utilisable sans estimation. */ });
+    }, [vin]);
+
     const sync = useCallback(async () => {
         const fetched = await source.syncStatus();
         if (fetched !== null) hasNetworkData.current = true;
         commit(fetched);
     }, [source, commit]);
 
-    const launch = useCallback((temperature: number) => source.launch(temperature), [source]);
-    const stop = useCallback(() => source.stop(), [source]);
+    const launch = useCallback(async (temperature: number) => {
+        const sentAt = Date.now();
+        if (!await source.launch(temperature)) return false;
+
+        if (isMounted.current) setLaunchedAt(sentAt);
+        // Une erreur de stockage ne doit pas faire croire que la commande a échoué.
+        await LastHvacLaunch.save(vin, sentAt).catch(() => {});
+        return true;
+    }, [source, vin]);
+    const stop = useCallback(async () => {
+        const stopped = await source.stop();
+        if (stopped && isDemo) {
+            if (isMounted.current) setLaunchedAt(null);
+            await LastHvacLaunch.clear(vin).catch(() => {});
+        }
+        return stopped;
+    }, [source, isDemo, vin]);
 
     const value = useMemo(
-        () => ({ status, sync, launch, canStop: source.canStop, stop }),
-        [status, sync, launch, source, stop],
+        () => ({ status, launchedAt, isDemo, sync, launch, canStop: source.canStop, stop }),
+        [status, launchedAt, isDemo, sync, launch, source, stop],
     );
 
     return (

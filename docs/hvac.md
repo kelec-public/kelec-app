@@ -10,18 +10,21 @@ Pattern général : voir [packages-pattern.md](./packages-pattern.md).
 ```
 kelec-hvac/
 ├── models/
+│   ├── HvacCycle.ts         Durée du cycle et calcul des minutes restantes
 │   ├── HvacStatus.ts        isRunning, minimumSoc (null si inconnu), isBelowMinimumSoc(level)
 │   └── Temperature.ts       Plage 17–27 °C, défaut 21, libellés LOW / HIGH, stepTemperature
 ├── services/
+│   ├── lastHvacLaunch.ts          Heure du dernier lancement accepté, par voiture
 │   ├── temperaturePreferences.ts   Dernière température choisie, par voiture
 │   ├── createHvacSource.ts         Choix de la source selon le constructeur
 │   └── sources/
 │       ├── commandOnlyHvacSource.ts   Lancement seul, pas de statut ni d'arrêt (classe de base)
-│       ├── demoHvacSource.ts          Démo : SOC minimum fixe de 10 %
+│       ├── demoHvacSource.ts          Démo : SOC minimum fixe de 10 %, arrêt simulé
 │       ├── renaultHvacSource.ts       Renault / Dacia / Alpine : statut via l'API HVAC + cache, arrêt
 │       └── hyundaiHvacSource.ts       Hyundai : statut lu dans la réponse de statut de la voiture
 ├── controllers/
-│   ├── HvacProvider.tsx           Statut partagé d'une voiture : useHvac() → { status, sync, launch, canStop, stop }
+│   ├── HvacProvider.tsx           Statut partagé d'une voiture : useHvac() → { status, launchedAt, sync, launch, canStop, stop }
+│   ├── useHvacCountdown.ts        Décompte et rafraîchissement au retour au premier plan
 │   └── useHvacCardController.ts   Température, feuille de lancement, envoi, arrêt, alertes
 ├── views/
 │   ├── HvacCard.tsx          Carte de la page voiture (+ animations « en cours »)
@@ -45,13 +48,30 @@ kelec-hvac/
    et un bouton d'arrêt (`stopButton`). `stop()` → `account.stopHVAC(vin, action)`, avec « stop » puis « cancel ».
    Mêmes alertes et même absence de mise à jour optimiste que pour le lancement : la carte s'éteint au prochain fetch.
 
+## Temps restant
+
+L'app relève l'heure d'envoi de la commande et la conserve pour ce VIN uniquement si l'API accepte le lancement.
+Un refus laisse intacte l'heure du précédent succès. Le statut peut rester éteint quelques minutes avant la confirmation du véhicule.
+
+La carte affiche une estimation si la climatisation est active et que le dernier lancement remonte à moins de dix minutes.
+Pour une commande envoyée à 8 h 12, la carte indique « ≈ 7 min » à 8 h 15 et « ≈ 1 min » pendant la dernière minute.
+À 8 h 22, l'estimation disparaît. Seul le statut du véhicule détermine si la carte reste active.
+
+Au retour d'arrière-plan pendant ces dix minutes, la carte demande le rafraîchissement habituel de la voiture,
+qui synchronise la climatisation après la batterie. Entre deux rafraîchissements, le décompte se recale sur l'heure
+de lancement à chaque changement de minute, sans requête réseau.
+
+En démo, le décompte détermine directement l'état de la carte. Le lancement et l'arrêt sont immédiats,
+sans rafraîchissement de la voiture. L'arrêt efface l'heure de lancement simulée pour ce VIN.
+La carte s'éteint aussi à la fin des dix minutes, même si l'app reste ouverte.
+
 ## Statut par constructeur
 
 | Constructeur | Source | « En cours » | SOC minimum | Arrêt |
 |---|---|---|---|---|
 | Renault / Dacia / Alpine | `RenaultHvacSource` | `hvacStatus === 'on'` (API HVAC) | `socThreshold` | oui |
 | Hyundai | `HyundaiHvacSource` | `vehicleStatus.airCtrlOn === true` | non fourni (`null`) | non |
-| Démo | `DemoHvacSource` | jamais | 10 % (fixe) | non |
+| Démo | `DemoHvacSource` | pendant le cycle local de dix minutes | 10 % (fixe) | oui, simulé |
 
 Quand le SOC minimum est inconnu, l'avertissement « SOC minimum inconnu » est toujours affiché (comportement d'origine).
 
@@ -92,6 +112,7 @@ La feuille signale que l'arrêt est une fonction expérimentale (`hvacStopExperi
 | Clé | Contenu | Propriétaire |
 |---|---|---|
 | `<vin>/hvacStatus` | Réponse brute de l'API HVAC Renault | `RenaultHvacSource` |
+| `<vin>/lastHvacLaunchAt` | Heure d'envoi du dernier lancement accepté, en millisecondes Unix | `LastHvacLaunch` |
 | `<vin>/savedTemperature` | Dernière température choisie | `TemperaturePreferences` |
 | `<vin>/batteryStatus` | Réponse de statut Hyundai (lue seulement) | `kelec-car-page` (`CarStatusCache`) |
 

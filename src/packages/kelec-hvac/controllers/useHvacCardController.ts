@@ -2,15 +2,19 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
 import MainContext from "../../../lib/Contexts/MainContext";
 import CarsViewContext from "../../../lib/Contexts/CarsViewContext";
+import HvacStatus from "../models/HvacStatus";
 import { DEFAULT_TEMPERATURE, isMaxTemperature, isMinTemperature, stepTemperature } from "../models/Temperature";
 import { TemperaturePreferences } from "../services/temperaturePreferences";
 import { useHvac } from "./HvacProvider";
+import { useHvacCountdown } from "./useHvacCountdown";
 
 /** Carte climatisation : température de consigne, feuille de lancement, envoi des commandes de lancement et d'arrêt. */
-export function useHvacCardController(vin: string) {
+export function useHvacCardController(vin: string, refresh: () => Promise<void>) {
     const { languageHandler } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
-    const { status, launch, canStop, stop } = useHvac();
+    const { status: reportedStatus, launchedAt, isDemo, launch, canStop, stop } = useHvac();
+    const remainingMinutes = useHvacCountdown(launchedAt, isDemo || reportedStatus.isRunning, isDemo ? undefined : refresh);
+    const status = isDemo ? new HvacStatus(remainingMinutes !== null, reportedStatus.minimumSoc) : reportedStatus;
 
     const [temperature, setTemperature] = useState(DEFAULT_TEMPERATURE);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -51,7 +55,7 @@ export function useHvacCardController(vin: string) {
         setIsLaunching(false);
     }, [launch, temperature, languageHandler, closeSheet]);
 
-    // comme pour le lancement, le statut n'est pas mis à jour de façon optimiste : la carte s'éteint au prochain fetch
+    // Hors démo, la carte attend la confirmation du véhicule pour s'éteindre.
     const stopHvac = useCallback(async () => {
         setIsStopping(true);
         const hasStopped = await stop();
@@ -66,6 +70,7 @@ export function useHvacCardController(vin: string) {
 
     return {
         status,
+        remainingMinutes,
         temperature,
         canDecrease: !isMinTemperature(temperature),
         canIncrease: !isMaxTemperature(temperature),
