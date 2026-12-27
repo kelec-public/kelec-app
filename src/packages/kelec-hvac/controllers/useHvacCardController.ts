@@ -5,12 +5,14 @@ import CarsViewContext from "../../../lib/Contexts/CarsViewContext";
 import { DEFAULT_TEMPERATURE, isMaxTemperature, isMinTemperature, stepTemperature } from "../models/Temperature";
 import { TemperaturePreferences } from "../services/temperaturePreferences";
 import { useHvac } from "./HvacProvider";
+import { useHvacCountdown } from "./useHvacCountdown";
 
 /** Carte climatisation : température de consigne, feuille de lancement, envoi des commandes de lancement et d'arrêt. */
-export function useHvacCardController(vin: string) {
+export function useHvacCardController(vin: string, refresh: () => Promise<void>) {
     const { languageHandler } = useContext(MainContext);
     const { handleModalAnim } = useContext(CarsViewContext);
-    const { status, launch, canStop, stop } = useHvac();
+    const { status, launchedAt, launch, canStop, stop } = useHvac();
+    const remainingMinutes = useHvacCountdown(launchedAt, status.isRunning, refresh);
 
     const [temperature, setTemperature] = useState(DEFAULT_TEMPERATURE);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -66,6 +68,7 @@ export function useHvacCardController(vin: string) {
 
     return {
         status,
+        remainingMinutes,
         temperature,
         canDecrease: !isMinTemperature(temperature),
         canIncrease: !isMaxTemperature(temperature),

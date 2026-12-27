@@ -1,10 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import RenaultCar from "../../../src/lib/clients/cars/renaultCar";
 import Account, { CarMaker } from "../../../src/lib/clients/accounts/account";
-import { render, waitFor, fireEventAsync, within } from "@testing-library/react-native";
+import { act, render, waitFor, fireEventAsync, within } from "@testing-library/react-native";
 import App from "../../../App";
 import React from "react";
-import { Alert } from "react-native";
+import { Alert, AppState, AppStateStatus } from "react-native";
 import UserAccount from "../../../src/lib/clients/accounts/userAccount";
 jest.useFakeTimers();
 beforeEach(async () => {
@@ -206,6 +206,8 @@ test('should launch hvac', async () => {
 });
 
 test('should not load hvac', async () => {
+    const previousLaunch = String(Date.now() - 120_000);
+    await AsyncStorage.setItem('vin1/lastHvacLaunchAt', previousLaunch);
     const { getByTestId } = render(<App />);
     mockGetBatteryStatus.mockResolvedValueOnce({
         hasError: false,
@@ -237,6 +239,7 @@ test('should not load hvac', async () => {
         expect(Alert.alert).toHaveBeenCalledTimes(2);
         expect(Alert.alert).toHaveBeenLastCalledWith("Erreur", "Erreur lors de l'envoi de la commande au serveur. Veuillez réessayer plus tard.");
     });
+    expect(await AsyncStorage.getItem('vin1/lastHvacLaunchAt')).toBe(previousLaunch);
 
     // the modal should still be here
     await waitFor(() => {
@@ -278,8 +281,7 @@ test('should hvac be on', async () => {
         hasError: false,
         apiData: mockJSONCockpit
     });
-    const mockHVACData = mockJSONHVACStatus;
-    mockHVACData.hvacStatus = "on";
+    const mockHVACData = { ...mockJSONHVACStatus, hvacStatus: "on" };
     mockGetHVACStatus.mockResolvedValueOnce({
         hasError: false,
         apiData: mockHVACData
@@ -291,10 +293,10 @@ test('should hvac be on', async () => {
         expect(amountOfIcons).toHaveLength(0);
         expect(getByTestId('hvacRunningOverlay')).toBeDefined();
         expect(getByTestId('animatedHvacIcon')).toBeDefined();
+        expect(queryAllByTestId('hvacRemainingTime')).toHaveLength(0);
     });
 });
-const renderWithHvacStatus = (hvacStatus: 'on' | 'off') => {
-    const rendered = render(<App />);
+const mockHvacRefresh = (hvacStatus: 'on' | 'off') => {
     mockGetBatteryStatus.mockResolvedValueOnce({
         hasError: false,
         apiData: mockJSONBatteryStatus
@@ -307,8 +309,43 @@ const renderWithHvacStatus = (hvacStatus: 'on' | 'off') => {
         hasError: false,
         apiData: { ...mockJSONHVACStatus, hvacStatus }
     });
-    return rendered;
 };
+
+const renderWithHvacStatus = (hvacStatus: 'on' | 'off') => {
+    mockHvacRefresh(hvacStatus);
+    return render(<App />);
+};
+
+test('estime la durée à partir de la commande acceptée quand la voiture confirme au retour', async () => {
+    const { findByTestId, getByTestId, queryByTestId, unmount } = renderWithHvacStatus('off');
+    await fireEventAsync.press(await findByTestId('HVACCardButton'));
+    const sentAt = new Date('2026-12-27T08:12:00+01:00').getTime();
+    jest.setSystemTime(sentAt);
+    mockLaunchHVAC.mockResolvedValueOnce(true);
+    await fireEventAsync.press(getByTestId('confirmButton'));
+    expect(await AsyncStorage.getItem('vin1/lastHvacLaunchAt')).toBe(String(sentAt));
+    expect(queryByTestId('hvacRemainingTime')).toBeNull();
+
+    mockHvacRefresh('on');
+    const onAppStateChange = jest.mocked(AppState.addEventListener).mock.lastCall![1] as (state: AppStateStatus) => void;
+    await act(async () => {
+        onAppStateChange('background');
+        jest.setSystemTime(sentAt + 3 * 60_000);
+        onAppStateChange('active');
+    });
+    expect(await findByTestId('hvacRemainingTime')).toHaveTextContent('≈ 7 min');
+    unmount();
+
+    // Réouverture à 08:15:45. La prochaine minute change à 08:16:00.
+    jest.setSystemTime(sentAt + 225_000);
+    const reopened = renderWithHvacStatus('on');
+    expect(await reopened.findByTestId('hvacRemainingTime')).toHaveTextContent('≈ 7 min');
+    act(() => { jest.advanceTimersByTime(15_000); });
+    expect(reopened.getByTestId('hvacRemainingTime')).toHaveTextContent('≈ 6 min');
+    act(() => { jest.advanceTimersByTime(6 * 60_000); });
+    expect(reopened.queryByTestId('hvacRemainingTime')).toBeNull();
+    expect(reopened.getByTestId('hvacRunningOverlay')).toBeDefined();
+});
 
 test('should not offer to stop hvac when it is off', async () => {
     const { getByTestId, queryByTestId } = renderWithHvacStatus('off');

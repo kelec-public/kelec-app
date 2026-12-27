@@ -1,5 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import HvacStatus from "../../../src/packages/kelec-hvac/models/HvacStatus";
+import { getHvacCountdown } from "../../../src/packages/kelec-hvac/models/HvacCycle";
+import { LastHvacLaunch } from "../../../src/packages/kelec-hvac/services/lastHvacLaunch";
 import { getTemperatureLabel, stepTemperature } from "../../../src/packages/kelec-hvac/models/Temperature";
 import { TemperaturePreferences } from "../../../src/packages/kelec-hvac/services/temperaturePreferences";
 import { RenaultHvacSource } from "../../../src/packages/kelec-hvac/services/sources/renaultHvacSource";
@@ -10,6 +12,25 @@ import { HvacStopAction } from "../../../src/lib/clients/carMakers/renaultEnums"
 
 beforeEach(async () => {
     await AsyncStorage.clear();
+});
+
+describe('Dernier lancement de la climatisation', () => {
+    const sentAt = Date.parse('2026-12-27T08:12:00+01:00');
+
+    test('conserve une heure par voiture et ignore les données invalides', async () => {
+        await LastHvacLaunch.save('VIN1', sentAt);
+        expect(await LastHvacLaunch.get('VIN2')).toBeNull();
+        await AsyncStorage.setItem('VIN2/lastHvacLaunchAt', 'invalide');
+        expect(await LastHvacLaunch.get('VIN2')).toBeNull();
+        expect(await LastHvacLaunch.get('VIN1')).toBe(sentAt);
+    });
+
+    test('affiche la dernière minute entière puis masque le temps à expiration', () => {
+        expect(getHvacCountdown(sentAt, sentAt - 1)).toBeNull();
+        expect(getHvacCountdown(sentAt, sentAt)).toEqual({ minutes: 10, nextUpdateMs: 60_000 });
+        expect(getHvacCountdown(sentAt, sentAt + 599_999)).toEqual({ minutes: 1, nextUpdateMs: 1 });
+        expect(getHvacCountdown(sentAt, sentAt + 600_000)).toBeNull();
+    });
 });
 
 describe('Temperature', () => {
