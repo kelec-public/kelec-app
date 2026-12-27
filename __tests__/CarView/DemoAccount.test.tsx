@@ -1,6 +1,6 @@
 jest.unmock('../../src/lib/clients/kelec-api/kelecApiHandler');
 import React from "react";
-import { fireEventAsync, render, waitFor } from "@testing-library/react-native";
+import { act, fireEventAsync, render, waitFor } from "@testing-library/react-native";
 import App from "../../App";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as sharedPlatformsData from '../../src/lib/storage/sharedPlatformsData';
@@ -182,6 +182,8 @@ test('Should use the demo account', async () => {
         expect(Alert.alert).toHaveBeenCalledTimes(1);
         expect(Alert.alert).toHaveBeenLastCalledWith("Informations envoyées", "Le confort thermique a été lancé");
     });
+    expect(getByTestId('hvacRemainingTime')).toHaveTextContent('≈ 10 min');
+    expect(getByTestId('animatedHvacIcon')).toBeTruthy();
 
     // pause / reprise de la charge (simulée) : la voiture classique est en charge, on propose la pause
     expect(getByTestId('chargeText').props.children).toBe('EN CHARGE');
@@ -190,7 +192,7 @@ test('Should use the demo account', async () => {
     expect(getByTestId('chargeControlDescription').props.children).toBe("La recharge de votre voiture s’arrêtera, mais elle restera branchée. Vous pourrez reprendre la recharge à tout moment.");
     await fireEventAsync.press(getByTestId('chargeControlConfirmButton'));
 
-    // comme pour la climatisation : alerte, pas de rafraîchissement, la carte ne change pas tout de suite
+    // Pour la pause de charge, la carte ne change qu'au prochain rafraîchissement.
     await waitFor(() => {
         expect(Alert.alert).toHaveBeenCalledTimes(2);
         expect(Alert.alert).toHaveBeenLastCalledWith("Informations envoyées", "La demande de mise en pause a été envoyée à votre voiture. L’état de la recharge sera mis à jour dans quelques minutes si la voiture a reçu la commande.");
@@ -223,4 +225,33 @@ test('Should use the demo account', async () => {
         expect(getByText('Suspendre la charge')).toBeTruthy();
         expect(getByTestId('chargeText').props.children).toBe('EN CHARGE');
     });
+
+    // Le rafraîchissement ne réinitialise pas le cycle. L'arrêt est immédiat.
+    await fireEventAsync.press(getByTestId('HVACCardButton'));
+    await fireEventAsync.press(getByTestId('stopButton'));
+    expect(queryAllByTestId('hvacRemainingTime')).toHaveLength(0);
+    expect(queryAllByTestId('hvacRunningOverlay')).toHaveLength(0);
+    expect(await AsyncStorage.getItem('VF1AA/lastHvacLaunchAt')).toBeNull();
+});
+
+test('la démo reprend le cycle de climatisation et termine une relance après dix minutes', async () => {
+    const car = { vin: 'VF1AA', carMaker: 'demo', model: 'Demo car', registrationNumber: 'AA001AA' };
+    const account = { email: 'demo', carMaker: 'demo', car };
+    await AsyncStorage.setItem('account', JSON.stringify({ cars: [account] }));
+    await AsyncStorage.setItem('kelecNextGen', 'true');
+    await AsyncStorage.setItem('VF1AA/lastHvacLaunchAt', String(Date.now() - 3 * 60_000));
+    const { findByTestId, getByTestId, queryByTestId } = render(<App />);
+    expect(await findByTestId('hvacRemainingTime')).toHaveTextContent('≈ 7 min');
+    expect(getByTestId('hvacRunningOverlay')).toBeTruthy();
+    await fireEventAsync.press(getByTestId('HVACCardButton'));
+    await fireEventAsync.press(getByTestId('confirmButton'));
+    expect(getByTestId('hvacRemainingTime')).toHaveTextContent('≈ 10 min');
+    act(() => { jest.advanceTimersByTime(9 * 60_000); });
+    expect(getByTestId('hvacRemainingTime')).toHaveTextContent('≈ 1 min');
+    act(() => { jest.advanceTimersByTime(60_000); });
+    expect(queryByTestId('hvacRemainingTime')).toBeNull();
+    expect(queryByTestId('animatedHvacIcon')).toBeNull();
+    expect(getByTestId('hvacIcon')).toBeTruthy();
+    await fireEventAsync.press(getByTestId('HVACCardButton'));
+    expect(queryByTestId('stopButton')).toBeNull();
 });

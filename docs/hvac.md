@@ -19,7 +19,7 @@ kelec-hvac/
 │   ├── createHvacSource.ts         Choix de la source selon le constructeur
 │   └── sources/
 │       ├── commandOnlyHvacSource.ts   Lancement seul, pas de statut ni d'arrêt (classe de base)
-│       ├── demoHvacSource.ts          Démo : SOC minimum fixe de 10 %
+│       ├── demoHvacSource.ts          Démo : SOC minimum fixe de 10 %, arrêt simulé
 │       ├── renaultHvacSource.ts       Renault / Dacia / Alpine : statut via l'API HVAC + cache, arrêt
 │       └── hyundaiHvacSource.ts       Hyundai : statut lu dans la réponse de statut de la voiture
 ├── controllers/
@@ -61,13 +61,17 @@ Au retour d'arrière-plan pendant ces dix minutes, la carte demande le rafraîch
 qui synchronise la climatisation après la batterie. Entre deux rafraîchissements, le décompte se recale sur l'heure
 de lancement à chaque changement de minute, sans requête réseau.
 
+En démo, le décompte détermine directement l'état de la carte. Le lancement et l'arrêt sont immédiats,
+sans rafraîchissement de la voiture. L'arrêt efface l'heure de lancement simulée pour ce VIN.
+La carte s'éteint aussi à la fin des dix minutes, même si l'app reste ouverte.
+
 ## Statut par constructeur
 
 | Constructeur | Source | « En cours » | SOC minimum | Arrêt |
 |---|---|---|---|---|
 | Renault / Dacia / Alpine | `RenaultHvacSource` | `hvacStatus === 'on'` (API HVAC) | `socThreshold` | oui |
 | Hyundai | `HyundaiHvacSource` | `vehicleStatus.airCtrlOn === true` | non fourni (`null`) | non |
-| Démo | `DemoHvacSource` | jamais | 10 % (fixe) | non |
+| Démo | `DemoHvacSource` | pendant le cycle local de dix minutes | 10 % (fixe) | oui, simulé |
 
 Quand le SOC minimum est inconnu, l'avertissement « SOC minimum inconnu » est toujours affiché (comportement d'origine).
 

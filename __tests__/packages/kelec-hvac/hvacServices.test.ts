@@ -153,13 +153,13 @@ describe('HyundaiHvacSource', () => {
 describe('DemoHvacSource', () => {
     const source = new DemoHvacSource(new Account('email', 'password', CarMaker.DEMO));
 
-    test('SOC minimum de 10 %, jamais en cours', async () => {
+    test('SOC minimum de 10 %, sans statut distant actif', async () => {
         expect(await source.loadCachedStatus()).toEqual(new HvacStatus(false, 10));
         expect(await source.syncStatus()).toEqual(new HvacStatus(false, 10));
     });
 
-    test('pas d\'arrêt à distance', async () => {
-        expect(source.canStop).toBe(false);
-        expect(await source.stop()).toBe(false);
+    test('accepte la commande d’arrêt simulée', async () => {
+        expect(source.canStop).toBe(true);
+        expect(await source.stop()).toBe(true);
     });
 });

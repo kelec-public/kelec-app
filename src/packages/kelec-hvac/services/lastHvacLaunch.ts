@@ -11,4 +11,8 @@ export const LastHvacLaunch = {
     async save(vin: string, timestamp: number): Promise<void> {
         await VinStorage.setString(vin, KEY, String(timestamp));
     },
+
+    clear(vin: string): Promise<void> {
+        return VinStorage.remove(vin, KEY);
+    },
 };

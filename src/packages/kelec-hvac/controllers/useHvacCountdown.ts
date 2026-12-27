@@ -2,11 +2,14 @@ import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { getHvacCountdown } from "../models/HvacCycle";
 
-export function useHvacCountdown(launchedAt: number | null, isRunning: boolean, refresh: () => Promise<void>) {
+export function useHvacCountdown(launchedAt: number | null, isRunning: boolean, refresh?: () => Promise<void>) {
     const [minutes, setMinutes] = useState<number | null>(null);
 
     useEffect(() => {
-        if (launchedAt === null) return;
+        if (launchedAt === null) {
+            setMinutes(null);
+            return;
+        }
 
         let timer: ReturnType<typeof setTimeout>;
         const update = () => {
@@ -25,7 +28,7 @@ export function useHvacCountdown(launchedAt: number | null, isRunning: boolean, 
             if (state === 'background') backgrounded = true;
             if (state === 'active' && backgrounded) {
                 backgrounded = false;
-                if (update()) refresh().catch(() => { /* On conserve le dernier statut connu. */ });
+                if (update()) refresh?.().catch(() => { /* On conserve le dernier statut connu. */ });
             }
         });
         return () => {
@@ -34,5 +37,5 @@ export function useHvacCountdown(launchedAt: number | null, isRunning: boolean, 
         };
     }, [launchedAt, isRunning, refresh]);
 
-    return isRunning ? minutes : null;
+    return isRunning && launchedAt !== null ? minutes : null;
 }

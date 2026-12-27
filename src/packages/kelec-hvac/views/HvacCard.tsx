@@ -143,7 +143,7 @@ function HvacCard({ refresh }: { readonly refresh: () => Promise<void> }): React
 
 const styles = StyleSheet.create({
     HVACCard: {
-        ...surfaces.card,
+        borderRadius: 7,
         padding: cardSpacing.inset,
         marginHorizontal: cardSpacing.inset,
         overflow: 'hidden',
