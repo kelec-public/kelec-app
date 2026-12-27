@@ -1,11 +1,11 @@
-import PagerView from "react-native-pager-view";
+import PagerView, { PagerViewOnPageSelectedEvent } from "react-native-pager-view";
 import { StyleSheet, View } from "react-native";
-import { memo, useContext, useEffect, useRef } from "react";
+import { memo, useContext, useEffect, useRef, useState } from "react";
 import MainContext from "../../../lib/Contexts/MainContext";
 import TabBarContext from "../../../lib/Contexts/TabBarContext";
 import CarView from "./CarView/CarView";
 import createNativeStackNavigator from '../../../lib/graphics/navigation';
-import { NavigationContainer, NavigationIndependentTree, NavigationProp, ParamListBase, useNavigation, useRoute, useTheme } from "@react-navigation/native";
+import { NavigationContainer, NavigationIndependentTree, NavigationProp, ParamListBase, useIsFocused, useNavigation, useRoute, useTheme } from "@react-navigation/native";
 import ChargesHistoryView from "../../../packages/kelec-charge-history/views/ChargesHistoryView";
 import { ChargesHistoryProvider } from "../../../packages/kelec-charge-history/controllers/ChargesHistoryProvider";
 import { CHARGE_DETAIL_ROUTE, ChargeDetailRouteParams, CHARGES_HISTORY_LAYOUT_ROUTE, CHARGES_HISTORY_ROUTE } from "../../../packages/kelec-charge-history/routes";
@@ -58,6 +58,9 @@ function CarsPageView(): React.JSX.Element {
             .map(car => car!.getVin()));
     }, [currentUser]);
 
+    // Chaque voiture possède sa propre navigation indépendante de l’onglet.
+    const tabFocused = useIsFocused();
+    const [activePage, setActivePage] = useState(0);
     const ref = useRef<PagerView>(null);
     const tfaInProgress = useRef(false);
 
@@ -75,8 +78,9 @@ function CarsPageView(): React.JSX.Element {
 
     return (
         <View style={styles.flex} testID="carsPageView">
-            <PagerView ref={ref} style={styles.pagerView} initialPage={0} testID="pagerView" >
-                {currentUser.getCars().map(account => {
+            <PagerView ref={ref} style={styles.pagerView} initialPage={0} testID="pagerView"
+                onPageSelected={(event: PagerViewOnPageSelectedEvent) => setActivePage(event.nativeEvent.position)}>
+                {currentUser.getCars().map((account, index) => {
                     const carModel = account.getCar()!;
                     return (
                       <NavigationIndependentTree key={carModel.getVin()}>
@@ -101,6 +105,7 @@ function CarsPageView(): React.JSX.Element {
                                         carModel={carModel}
                                         account={account}
                                         pagerRef={ref}
+                                        isActivePage={tabFocused && index === activePage}
                                         tfaInProgress={tfaInProgress}
                                       />
                                     )}

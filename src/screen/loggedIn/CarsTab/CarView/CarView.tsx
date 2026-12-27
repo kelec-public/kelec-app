@@ -11,6 +11,7 @@ import ChargesSummaryCard from "../../../../packages/kelec-charge-history/views/
 import { useChargesHistory } from "../../../../packages/kelec-charge-history/controllers/ChargesHistoryProvider";
 import { useHvac } from "../../../../packages/kelec-hvac/controllers/HvacProvider";
 import { MapCard, useCarLocation } from "../../../../packages/kelec-map";
+import { WeatherAnimation } from "../../../../packages/kelec-weather";
 import HvacCard from "../../../../packages/kelec-hvac/views/HvacCard";
 import BatteryCard from "./Elements/BatteryCard";
 import PagerView from "react-native-pager-view";
@@ -18,7 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { CarsViewParamList } from "../CarsPageView";
 import { TFA_ROUTE } from "../../../../packages/kelec-tfa";
-import { useFocusEffect, useTheme } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused, useTheme } from '@react-navigation/native';
 import { useCarProfile } from "../../../../packages/kelec-car-page/services/useCarProfile";
 import { useCarData } from "../../../../packages/kelec-car-page/services/useCarData";
 import CarViewHeader from "../../../../packages/kelec-car-page/views/CarViewHeader";
@@ -31,11 +32,12 @@ import { syncWithAppleWatch } from "../../../../packages/kelec-settings/services
 type CarViewProps = NativeStackScreenProps<CarsViewParamList, "CarView"> & {
     carModel: CarModel;
     account: Account;
+    isActivePage: boolean;
     pagerRef: React.RefObject<PagerView | null>;
     tfaInProgress: React.RefObject<boolean>;
 }
 
-function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: CarViewProps): React.JSX.Element {
+function CarView({ carModel, navigation, account, pagerRef, isActivePage, tfaInProgress }: CarViewProps): React.JSX.Element {
     const { languageHandler, currentUser } = useContext(MainContext);
     const { preferences } = usePreferences();
 
@@ -55,7 +57,8 @@ function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: Car
     // Historique de charge, climatisation et position ne sont synchronisés qu'une fois la batterie récupérée.
     const { history: chargesHistory, sync: syncCharges } = useChargesHistory();
     const { sync: syncHvac } = useHvac();
-    const { sync: syncLocation, isMapVisible } = useCarLocation();
+    const focused = useIsFocused();
+    const { sync: syncLocation, isMapVisible, weather } = useCarLocation();
     const onNetworkLoaded = useCallback(async () => {
         // en tâche de fond, sans bloquer le rafraîchissement (ne rejettent jamais) :
         // pays d'immatriculation des voitures ajoutées avant qu'on l'enregistre, et connectedStatus + code modèle (tous les 3 jours)
@@ -94,6 +97,9 @@ function CarView({ carModel, navigation, account, pagerRef, tfaInProgress }: Car
             }]}
                 // gauche / droite : en paysage, l'encoche ou la caméra sont sur un côté
                 edges={['top', 'left', 'right']}>
+                {isActivePage && focused && status === 'loaded' && isMapVisible && weather.status === 'loaded' && (
+                    <WeatherAnimation weather={weather.weather} />
+                )}
                 <ScrollView
                     style={[styles.mainScrollView]}
                     // iOS : le contenu défile sous la barre d'onglets flottante, sans que le bas soit caché

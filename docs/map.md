@@ -4,8 +4,7 @@ La carte de la page voiture (mini-carte) et la carte plein écran affichent la d
 avec la météo à cet endroit, le choix plan / satellite et un bouton d'itinéraire.
 
 - **`kelec-map`** (feature) : position de la voiture (par constructeur), mini-carte, carte plein écran.
-- **`kelec-weather`** (domaine partagé) : météo actuelle à une position. Aujourd'hui, il n'est utilisé que par la carte,
-  mais il n'a rien de propre à la carte et pourra servir ailleurs.
+- **`kelec-weather`** (domaine partagé) : météo actuelle à une position, pastille des cartes et animations de la page voiture.
 
 Pattern général : voir [packages-pattern.md](./packages-pattern.md).
 
@@ -13,12 +12,15 @@ Pattern général : voir [packages-pattern.md](./packages-pattern.md).
 
 ```
 kelec-weather/                        (domaine partagé, importé via index.ts)
-├── models/Weather.ts                 Weather (température, URL de l'icône), WeatherState (loading | error | loaded)
+├── models/Weather.ts                 Weather (température, icône, code, jour/nuit), WeatherState (loading | error | loaded)
+├── models/weatherScene.ts            Correspondance entre codes WeatherAPI et effets visuels
 ├── types/weatherApi.ts               Format de la réponse de weatherapi.com (utilisé par le modèle et le service)
 ├── services/weatherClient.ts         Appel weatherapi.com (clé WEATHER_API_KEY)
 ├── services/weatherCache.ts          WeatherCache : météo récente par position (30 min, position arrondie à ~1 km)
 ├── controllers/useWeather.ts         Météo à une position (cache puis API) ; aucun appel si la position est null
 ├── views/WeatherBadge.tsx            Pastille : chargement, erreur, ou icône + température
+├── views/WeatherAnimation.tsx        Précipitations et prise en compte des réglages d’accessibilité
+├── views/WeatherSky.tsx              Ciel animé derrière l’en-tête
 └── index.ts
 
 kelec-map/                            (feature)
@@ -56,6 +58,20 @@ kelec-map/                            (feature)
 6. **Carte plein écran** : elle lit la position, la voiture et la météo dans le provider. Elle ne reçoit plus rien par les paramètres de route,
    donc elle se met à jour si les données sont rafraîchies pendant qu'elle est ouverte.
 7. **Type de carte** : il est enregistré dans les préférences (`usePreferences().update({ mapType })`).
+
+## Animation de la page voiture
+
+`CarView` utilise la même météo que les cartes, sans requête supplémentaire. Seule la page sélectionnée
+dans le carrousel est animée, quand l’onglet et l’écran sont visibles, l’application au premier plan et la carte activée.
+Le réglage système de réduction des animations désactive le décor, y compris les éclairs.
+
+`weatherScene` traduit les [codes WeatherAPI](https://www.weatherapi.com/docs/weather_conditions.json)
+et `is_day` à la position de la voiture. Les anciennes entrées du cache restent utilisables pour la pastille.
+En l’absence de code connu, la page conserve son fond habituel jusqu’au prochain chargement de la météo.
+
+Le ciel reste derrière le contenu. Les précipitations tombent depuis le haut de l’écran et s’estompent
+progressivement devant les cartes. Les deux couches ignorent les gestes. Reanimated anime les vues
+sur le fil d’interface, sans minuterie JavaScript.
 
 ## Pastilles flottantes (`FloatingPill`, kelec-model)
 
@@ -136,11 +152,12 @@ L'appel à l'API garde la position exacte : seul le cache utilise la position ar
 
 ## Tests
 
+- `__tests__/packages/kelec-weather/weatherAnimation.test.tsx` couvre les conditions météo, les changements de décor, l’arrière-plan et la réduction des animations.
 - `__tests__/packages/kelec-weather/weather.test.tsx` : construction du modèle, et un seul état affiché par la pastille (pas de « ° » pendant le chargement ou en cas d'erreur).
 - `__tests__/packages/kelec-weather/useWeather.test.ts` (avec `fetch` simulé) : aucun appel sans position, chargement, erreur de l'API, erreur réseau, rechargement quand la position change ; cache : réutilisation à la même position et à quelques mètres, nouvel appel après 30 min, erreurs non mises en cache, cache illisible.
 - `__tests__/packages/kelec-map/CarMarker.test.tsx` : placement de la pointe, icône sans photo, `tracksViewChanges` jusqu'au chargement (+ 300 ms, et filet de sécurité), aucune rotation, photo en enfant direct du `Marker` et affichée aussi sur Android.
 - `__tests__/packages/kelec-map/location.test.ts` : `parseHyundaiTime`, `locationFromRenault`, source Renault (cache, erreur), source Hyundai.
-- Tests d'intégration existants, inchangés : `__tests__/CarView/MapCard.renault.test.tsx` et `MapCard.hyundai.test.tsx`.
+- Tests d'intégration des cartes et de la météo : `__tests__/CarView/MapCard.renault.test.tsx` et `MapCard.hyundai.test.tsx`.
 
 ## Région de la carte (iOS)
 

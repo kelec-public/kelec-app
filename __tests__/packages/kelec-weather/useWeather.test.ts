@@ -6,7 +6,7 @@ const okResponse = (tempC: number) => ({
     ok: true,
     json: async () => ({
         location: {},
-        current: { temp_c: tempC, condition: { icon: '//cdn.weatherapi.com/sun.png', code: 1000 } },
+        current: { temp_c: tempC, is_day: 1, condition: { icon: '//cdn.weatherapi.com/sun.png', code: 1000 } },
     }),
 });
 
@@ -35,7 +35,7 @@ test('charge la météo à la position donnée', async () => {
 
     await waitFor(() => expect(result.current).toEqual({
         status: 'loaded',
-        weather: { temperatureC: 18, iconUrl: 'https://cdn.weatherapi.com/sun.png' },
+        weather: { conditionCode: 1000, isDay: true, temperatureC: 18, iconUrl: 'https://cdn.weatherapi.com/sun.png' },
     }));
     expect(fetchMock.mock.calls[0][0]).toContain('q=44.1,4.09');
 });
@@ -85,7 +85,7 @@ describe('cache', () => {
         const second = await loadAt({ latitude: 44.1, longitude: 4.09 });
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(second).toMatchObject({ weather: { temperatureC: 18 } });
+        expect(second).toMatchObject({ weather: { conditionCode: 1000, isDay: true, temperatureC: 18 } });
     });
 
     test('une position à quelques mètres utilise le même cache', async () => {

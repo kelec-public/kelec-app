@@ -14,7 +14,7 @@ test('weatherFromResponse : température et URL complète de l\'icône', () => {
     expect(weatherFromResponse(response({
         last_updated_epoch: 0, last_updated: '', temp_c: 18.5, temp_f: 65, is_day: 1,
         condition: { icon: '//cdn.weatherapi.com/sun.png', code: 1000 },
-    }))).toEqual({ temperatureC: 18.5, iconUrl: 'https://cdn.weatherapi.com/sun.png' });
+    }))).toEqual({ conditionCode: 1000, isDay: true, temperatureC: 18.5, iconUrl: 'https://cdn.weatherapi.com/sun.png' });
 
     expect(weatherFromResponse(response())).toEqual({ temperatureC: null, iconUrl: null });
 });
