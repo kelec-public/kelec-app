@@ -16,7 +16,7 @@ const skyColours = {
 
 const loop = { animationIterationCount: 'infinite', animationDirection: 'alternate' } as const;
 
-function Sun({ dark }: { dark: boolean }) {
+function Sun({ dark }: Readonly<{ dark: boolean }>) {
     return (
         <Animated.View style={[styles.sun, animations.sun]}>
             <Svg viewBox="-24 0 448 240" preserveAspectRatio="none">
@@ -38,7 +38,7 @@ function Sun({ dark }: { dark: boolean }) {
     );
 }
 
-function Stars({ dark }: { dark: boolean }) {
+function Stars({ dark }: Readonly<{ dark: boolean }>) {
     return (
         <Animated.View style={[StyleSheet.absoluteFill, animations.stars]}>
             <Svg viewBox="0 0 400 240" preserveAspectRatio="none" fill={dark ? '#FFF' : '#F6FBFF'}>
@@ -51,7 +51,7 @@ function Stars({ dark }: { dark: boolean }) {
     );
 }
 
-function Clouds({ mist, dark }: { mist: boolean; dark: boolean }) {
+function Clouds({ mist, dark }: Readonly<{ mist: boolean; dark: boolean }>) {
     return (
         <Animated.View style={[styles.clouds, animations.clouds, mist && animations.mist]}>
             <Svg viewBox="0 0 560 240" preserveAspectRatio="none">
@@ -93,7 +93,7 @@ function Lightning() {
     );
 }
 
-export default function WeatherSky({ sky, partlyCloudy }: WeatherScene) {
+export default function WeatherSky({ sky, partlyCloudy }: Readonly<WeatherScene>) {
     const { isDarkMode } = useSurfaceColours();
     const colour = skyColours[sky][isDarkMode ? 1 : 0];
     const mist = sky === 'fog' || sky === 'dust';

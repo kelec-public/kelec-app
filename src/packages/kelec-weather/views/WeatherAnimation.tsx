@@ -10,30 +10,38 @@ const falling = { animationIterationCount: 'infinite', animationTimingFunction: 
 
 // Positions stables d'un rendu à l'autre, sans aligner les gouttes ni synchroniser leur chute.
 const particles = Array.from({ length: 60 }, (_, i) => ({
+    id: `particle-${i}`,
     x: (i * 0.618034) % 1,
     phase: ((i + 1) * 0.414214) % 1,
     depth: (i * 0.732051) % 1,
 }));
 
-function Precipitation({ precipitation, intensity }: WeatherScene) {
+const particleCount = { light: 20, medium: 36, heavy: 60 };
+
+function particleColour(rain: boolean, isDarkMode: boolean): string {
+    if (isDarkMode) return '#E1F4FF';
+    return rain ? '#3A709E' : '#B3CDE3';
+}
+
+function Precipitation({ precipitation, intensity }: Readonly<WeatherScene>) {
     const { isDarkMode } = useSurfaceColours();
     const { height } = useWindowDimensions();
     const distance = Math.min(height * 0.65, 510);
-    const count = intensity === 'heavy' ? 60 : intensity === 'light' ? 20 : 36;
+    const count = particleCount[intensity ?? 'medium'];
     const wind = intensity === 'heavy' ? 60 : 26;
 
     const angle = `${Math.atan(wind / distance) * 180 / Math.PI}deg`;
 
     return (
         <View pointerEvents="none" style={styles.precipitation} testID="weatherPrecipitation">
-            {particles.slice(0, count).map(({ x, phase, depth }, i) => {
+            {particles.slice(0, count).map(({ id, x, phase, depth }, i) => {
                 const snow = precipitation === 'snow' || (precipitation === 'sleet' && i % 2 === 0);
                 const rain = !snow && precipitation !== 'ice';
                 const width = rain ? 0.7 + depth * 0.8 : 2 + depth * 3;
                 const length = rain ? 10 + depth * 15 : width;
                 const duration = (snow ? 5800 : 930) * (1 - depth * 0.46);
                 const opacity = (rain ? 0.18 : 0.4) + depth * 0.3;
-                const backgroundColor = isDarkMode ? '#E1F4FF' : rain ? '#3A709E' : '#B3CDE3';
+                const backgroundColor = particleColour(rain, isDarkMode);
                 const rotation = rain ? angle : '0deg';
                 const position = (progress: number, drift = 0) => ({
                     transform: [
@@ -43,7 +51,7 @@ function Precipitation({ precipitation, intensity }: WeatherScene) {
                     ],
                 });
                 return (
-                    <Animated.View key={i} style={[styles.drop, falling, {
+                    <Animated.View key={id} style={[styles.drop, falling, {
                         left: `${100 * x}%`,
                         width, height: length,
                         backgroundColor,
@@ -64,7 +72,7 @@ function Precipitation({ precipitation, intensity }: WeatherScene) {
 }
 
 // Le ciel reste derrière le contenu. Seules les précipitations passent devant le défilement.
-function WeatherAnimation({ weather }: { weather: Weather }) {
+function WeatherAnimation({ weather }: Readonly<{ weather: Weather }>) {
     const appState = useAppState();
     const [reduced, setReduced] = useState(true);
     useEffect(() => {
