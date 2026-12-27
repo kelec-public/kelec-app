@@ -35,6 +35,7 @@ kelec-charge-history/
 │   ├── chargeDetailLayoutRepository.ts   Disposition du détail (chargeDetailLayout, commune à toutes les voitures)
 │   ├── chargesSummaryMetricRepository.ts Donnée tracée par le graphique du bilan (chargesSummaryMetric, commune à toutes les voitures)
 │   ├── itemsLayout.ts         Liste d'éléments personnalisable : lecture du stockage, éléments affichés, déplacer, masquer (pur)
+│   ├── sameLayout.ts          Deux personnalisations sont-elles identiques ? (rien à enregistrer) (pur)
 │   ├── chargesHistoryLayout.ts  Personnalisation lue du stockage (valeurs par défaut, tailles permises) (pur)
 │   ├── blockGrid.ts           Carte en blocs (carte d'une charge, bilan) : lignes, positions, place de dépôt d'un bloc glissé (pur)
 │   ├── cardTextScale.ts       Styles aux textes mis à l'échelle (taille des textes des cartes) (pur)
@@ -60,9 +61,11 @@ kelec-charge-history/
 │   ├── ChargesFiltersContext.ts        Filtres actifs, pour les vues de filtres
 │   ├── ChargeCostsContext.ts, useChargeCosts.ts   Coût des charges pour les vues (null sans tarif ni prix saisi)
 │   ├── OpenChargeContext.ts            Ouverture du détail d'une charge depuis sa carte
-│   ├── useChargesHistoryLayout.ts      Personnalisation de l'historique : lue à l'ouverture, enregistrée et partagée entre écrans à chaque changement
+│   ├── useChargesHistoryLayout.ts      Personnalisation de l'historique : lue à l'ouverture, partagée entre écrans à chaque enregistrement
 │   ├── ChargesLayoutContext.ts         Personnalisation appliquée aux cartes (mois, charges) ; par défaut, l'affichage d'origine
-│   ├── useChargeDetailLayout.ts       Disposition du détail et mode « disposition » : déplacer, déposer, masquer, remettre
+│   ├── useChargesHistoryLayoutDraft.ts Brouillon de la personnalisation de l'historique (vue des mois comprise)
+│   ├── useLeaveLayoutEditor.ts        Enregistrer et quitter, ou demander quoi faire des changements (historique et détail)
+│   ├── useChargeDetailLayout.ts       Disposition du détail et mode « disposition » (brouillon) : déplacer, masquer, remettre, enregistrer
 │   ├── useChargeEditor.ts             Mode édition du détail : brouillon, enregistrement, retour aux données de la voiture
 │   ├── useChargeDetail.ts              Détail d'une charge : profil et source du prix en brouillon, coût au tarif du profil (et détail HP / HC), enregistrement
 │   ├── useChargesYearSummary.ts        Bilan : période (année, la plus récente par défaut, ou « depuis le début ») et donnée tracée
@@ -78,6 +81,7 @@ kelec-charge-history/
 │   ├── layout/BlockGridEditor.tsx   Éditeur d'une carte en blocs : modèles, blocs à glisser, bouton et menu des tailles, réglages, blocs masqués
 │   ├── layout/ChargeCardEditor.tsx  Carte d'une charge dans BlockGridEditor (anneau à gauche, style de la jauge)
 │   ├── layout/SummaryCardEditor.tsx Bilan dans BlockGridEditor (sous son en-tête, inerte)
+│   ├── layout/SaveLayoutFooter.tsx  « Enregistrer », fixé en bas (historique et détail)
 │   ├── cardScale.ts                 Taille des textes et des icônes des cartes (useCardScale, useScaledStyles)
 │   ├── card/ChargeCardBlocks.tsx    Blocs de la carte d'une charge (petits, moyens, grands, jauge en barre), communs à la carte et à l'éditeur
 │   ├── SetTariffBanner.tsx      Invitation à définir un tarif (tant qu'il n'y en a pas)
@@ -226,23 +230,34 @@ une grande (niveaux, prix) toute la largeur (`DETAIL_CARD_SIZES`).
   (`dropIndex` : la place dont le centre est le plus proche de la carte). La page ne défile pas pendant le glissement
   (`scrollEnabled`) : sa liste a donc `contentInsetAdjustmentBehavior="always"`, car avec « automatic » iOS retire la marge de la barre
   d'onglets d'une liste qui ne défile plus, et tout le contenu sautait vers le bas. La place et la largeur des cartes changent en douceur
-  (ressort) ; une fois affichée, la grille ne redevient pas invisible pendant ces changements. La disposition est enregistrée au dépôt.
-- **Masquer** : « – » en haut à gauche de chaque carte, en mode disposition. **Remettre** : « + » de l'en-tête, feuille
-  « Ajouter une carte » (les cartes masquées que la charge peut afficher ; une carte remise retrouve sa place dans l'ordre),
-  avec « Disposition par défaut ». Le cadre « toutes les cartes sont masquées » ouvre directement cette feuille. Sans carte masquée, « + » n'a rien à proposer : il devient « Disposition par défaut »
-  (icône `restore`) si les cartes de cette charge ne sont plus dans l'ordre par défaut (`isDefaultLayout`), sinon il est grisé. Comme la galerie des widgets iOS, chaque carte y est montrée telle quelle, à sa taille de grille,
-  sans touche ni lecteur d'écran dedans (la touche entière porte son nom : en test, `includeHiddenElements` pour lire l'aperçu). Toutes les cartes masquées : un cadre invite à en remettre.
+  (ressort) ; une fois affichée, la grille ne redevient pas invisible pendant ces changements.
+- **Masquer** : « – » en haut à gauche de chaque carte, en mode disposition. **Remettre** : « Ajouter une carte » sous la grille
+  (grisé sans carte masquée) ouvre une feuille des cartes masquées que la charge peut afficher ; une carte remise retrouve sa place dans l'ordre.
+  « Disposition par défaut », juste en dessous, n'est affiché que si elle a changé (`isDefaultLayout`). Comme la galerie des widgets iOS, chaque carte
+  de la feuille est montrée telle quelle, à sa taille de grille, sans touche ni lecteur d'écran dedans (la touche entière porte son nom : en test,
+  `includeHiddenElements` pour lire l'aperçu). Toutes les cartes masquées : un cadre invite à en remettre et ouvre directement la feuille.
+- **Enregistrer / quitter** : voir [plus bas](#enregistrer-ou-quitter-une-personnalisation).
+- **Position des cartes** : en mode disposition, par translation (animée) ; sinon par `left` / `top`. Le `ScrollView` d'Android ne compte pas les
+  translations quand il amène à l'écran le champ touché : la saisie du prix restait sous le clavier.
 - **Une seule disposition** pour toutes les charges et toutes les voitures (`chargeDetailLayout`, `AppStorage`) : `order` contient
   toutes les cartes, masquées comprises. Une carte qu'une charge n'a pas (V2G, kilométrage inconnu) est sautée, sa place est gardée.
   À la lecture, les identifiants inconnus sont retirés et les cartes ajoutées depuis à l'app mises à la fin (`normalizeLayout`).
-- Le retour (‹) termine le mode disposition ou édition avant de quitter le détail.
+- Le retour (‹, geste d'iOS, touche d'Android) termine le mode disposition ou édition avant de quitter le détail (`usePreventRemove`).
+
+### Enregistrer ou quitter une personnalisation
+
+La même règle pour l'historique et le détail (`useLeaveLayoutEditor`, `SaveLayoutFooter`) :
+
+- Les changements sont un **brouillon** (`useChargesHistoryLayoutDraft`, `useChargeDetailLayout`), visible à l'écran mais ni enregistré ni appliqué.
+- **« Enregistrer »**, fixé en bas (`saveLayoutButton`), enregistre et quitte. L'en-tête n'a que le retour.
+- **Retour** : sans changement (`isSameLayout`), on quitte ; sinon une alerte propose Annuler, Quitter sans enregistrer ou Enregistrer.
 
 ### Personnalisation de l'historique
 
 Bouton de l'en-tête, collé à « … » (`customizeHistoryHeaderButton`), ou feuille « … » → « Personnaliser l'affichage » (`CHARGES_HISTORY_LAYOUT_ROUTE`).
 Même icône que la disposition du détail (`LAYOUT_ICON`, `view-dashboard-edit-outline` : un tableau de bord et un crayon ; pas `tune`, des curseurs qui évoquent les réglages ou les filtres). Par défaut, l'historique est celui d'avant la personnalisation.
 
-- **Taille des textes** : boutons − / + de l'en-tête (`layoutTextSmaller`, `layoutTextBigger`, en groupe comme sur l'historique).
+- **Taille des textes** : boutons − / + de la carte « Affichage » (`layoutTextSmaller`, `layoutTextBigger`).
   Un facteur (`textScale`, un de `CARD_TEXT_SCALES` : 0,85 à 1,6) appliqué aux textes et aux icônes des cartes (bilan, mois, charges),
   par-dessus la taille du système : les textes suivent déjà la police du système, le facteur s'y ajoute. Le reste de l'app ne change pas.
   Les pastilles, cases du calendrier, anneau et séparateurs grandissent avec ; pour ne pas déborder, les valeurs des tuiles du bilan
@@ -275,7 +290,6 @@ Même icône que la disposition du détail (`LAYOUT_ICON`, `view-dashboard-edit-
     La jauge y va de l'anneau à la barre. Les autres blocs s'ajustent en douceur (deux moyens côte à côte : l'un passé en grand prend
     sa ligne, l'autre, seul, toute la largeur). Le doigt posé sur le bouton, l'appui long du bloc est ignoré (`isHandleTouched`).
     Un glissement de la poignée a été essayé et abandonné : peu pratique, il saisissait aussi le bloc.
-    Ordre et taille sont enregistrés au dépôt.
   - **Jauge** : anneau à gauche de la carte (hors de la grille), ou barre pleine largeur placée parmi les blocs.
   - **Modèles** : Détaillé (par défaut), Compact, Minimal, Barre. Le modèle est sélectionné tant que la carte lui est identique (`isSameCard`).
   - Les blocs V2G ne sont proposés que si l'historique a une session V2G, le coût que s'il y a des tarifs ou des prix saisis ;
@@ -284,7 +298,7 @@ Même icône que la disposition du détail (`LAYOUT_ICON`, `view-dashboard-edit-
 - Lecture : la personnalisation est lue dès l'affichage de la carte « Charges » de la page voiture (`preloadChargesHistoryLayout`)
   et gardée en mémoire ; l'historique s'ouvre donc directement avec elle. Si elle n'est pas encore lue, la liste attend
   (jamais l'historique par défaut, puis un saut vers la personnalisation).
-- Chaque changement est enregistré aussitôt et appliqué aux écrans montés (`useChargesHistoryLayout`). « Disposition par défaut » par carte,
+- Une fois enregistrée, la personnalisation est appliquée aux écrans montés (`useChargesHistoryLayout`). « Disposition par défaut » par carte,
   seulement si elle a été changée. À la lecture, les valeurs invalides reprennent leur valeur par défaut et les éléments ajoutés depuis à l'app
   reviennent après leur voisin par défaut (`normalizeItems`).
 

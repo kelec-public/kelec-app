@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import App from "../../../App";
 import RenaultCar from "../../../src/lib/clients/cars/renaultCar";
 import Account, { CarMaker } from "../../../src/lib/clients/accounts/account";
-import { render, waitFor, screen, userEvent, fireEvent, within } from "@testing-library/react-native";
+import { act, render, waitFor, screen, userEvent, fireEvent, within } from "@testing-library/react-native";
 import UserAccount from "../../../src/lib/clients/accounts/userAccount";
 import { Alert, StyleSheet } from "react-native";
 import { formatPrice } from "../../../src/packages/kelec-charge-cost";
@@ -64,14 +64,19 @@ const openLayoutPage = async (user: ReturnType<typeof userEvent.setup>) => {
     await screen.findByTestId('chargesHistoryLayoutView');
 };
 
+/** « Enregistrer » : enregistre et revient à l'historique. */
 const closeLayoutPage = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.press(screen.getByTestId('chargesHistoryLayoutBackButton'));
+    await user.press(screen.getByTestId('saveLayoutButton'));
     await waitFor(() => expect(screen.queryByTestId('chargesHistoryLayoutView')).toBeNull());
 };
 
 const visibleOf = (items: { order: string[]; hidden: string[] }) => items.order.filter(id => !items.hidden.includes(id));
 
 const storedLayout = async () => JSON.parse(await AsyncStorage.getItem('chargesHistoryLayout') ?? 'null');
+
+/** Blocs affichés dans un éditeur, dans l'ordre. */
+const editorBlocks = (block: 'summaryBlock' | 'chargeBlock') =>
+    screen.getAllByTestId(new RegExp(`^${block}Card`)).map(card => card.props.testID.replace(`${block}Card`, ''));
 
 /** testID des stats de la première carte de charge, dans l'ordre affiché. */
 const firstCardStats = () => within(screen.getAllByTestId('chargeStats')[0])
@@ -114,9 +119,11 @@ test('history layout: hiding the summary and the month grouping', async () => {
     // les réglages des cartes masquées disparaissent
     await waitFor(() => expect(screen.queryByTestId('layoutSummarySection')).toBeNull());
     expect(screen.queryByTestId('layoutMonthSection')).toBeNull();
-    await waitFor(async () => expect(await storedLayout()).toMatchObject({ showSummary: false, groupByMonth: false }));
+    // rien n'est enregistré avant « Enregistrer »
+    expect(await storedLayout()).toBeNull();
 
     await closeLayoutPage(user);
+    expect(await storedLayout()).toMatchObject({ showSummary: false, groupByMonth: false });
     expect(screen.queryByTestId('yearSummary')).toBeNull();
     // toutes les charges à la suite, sans en-tête de mois (novembre compris, qui était replié)
     expect(screen.queryByTestId('chargeIndexTitle')).toBeNull();
@@ -134,7 +141,7 @@ test('history layout: summary editor, blocks hidden, moved, added, resized, and 
     // réglages d'un bloc : l'énergie une place plus haut (avant le nombre de charges)
     await user.press(screen.getByTestId('pressSummaryBlockCardenergy'));
     await user.press(await screen.findByTestId('summaryBlockMoveUp'));
-    await waitFor(async () => expect(visibleOf((await storedLayout())?.summary)).toEqual(['energy', 'count']));
+    await waitFor(() => expect(editorBlocks('summaryBlock')).toEqual(['energy', 'count']));
     await user.press(screen.getByTestId('summaryBlockSheetCloseButton'));
 
     // « Ajouter un bloc » : la répartition AC / DC ; pas de coût sans tarif ni prix saisi
@@ -147,10 +154,10 @@ test('history layout: summary editor, blocks hidden, moved, added, resized, and 
     // bouton de taille : le nombre de charges en petite tuile ; le graphique n'a pas de petite taille
     await user.press(screen.getByTestId('sizeSummaryBlockCardcount'));
     await user.press(screen.getByTestId('summaryBlockSizeMenusmall'));
-    await waitFor(async () => expect((await storedLayout())?.summary.sizes.count).toBe('small'));
     expect(screen.getByTestId('summaryCardPresetdetailed').props.accessibilityState.selected).toBe(false);
 
     await closeLayoutPage(user);
+    expect((await storedLayout()).summary.sizes.count).toBe('small');
     // sans graphique : titre du bilan, sans choix de la donnée tracée
     expect(screen.getByTestId('summaryTitle')).toBeDefined();
     expect(screen.queryByTestId('summaryMetricButton')).toBeNull();
@@ -192,10 +199,9 @@ test('history layout: summary editor, blocks placed once measured, moved down an
     await user.press(screen.getByTestId('summaryBlockSheetCloseButton'));
     await user.press(screen.getByTestId('pressSummaryBlockCardcount'));
     await user.press(await screen.findByTestId('summaryBlockMoveDown'));
-    await waitFor(async () => expect(visibleOf((await storedLayout())?.summary)).toEqual(['chart', 'time', 'count', 'energy']));
+    await waitFor(() => expect(editorBlocks('summaryBlock')).toEqual(['chart', 'time', 'count', 'energy']));
     await user.press(screen.getByTestId('summaryBlockHide'));
-    await waitFor(async () => expect(visibleOf((await storedLayout())?.summary)).toEqual(['chart', 'time', 'energy']));
-    await waitFor(() => expect(screen.queryByTestId('summaryBlockCardcount')).toBeNull());
+    await waitFor(() => expect(editorBlocks('summaryBlock')).toEqual(['chart', 'time', 'energy']));
 });
 
 test('history layout: with a tariff, the total cost and the average price of the kWh can be added', async () => {
@@ -208,9 +214,9 @@ test('history layout: with a tariff, the total cost and the average price of the
     await user.press(screen.getByTestId('addSummaryBlockButton'));
     await user.press(await screen.findByTestId('showSummaryBlockcost'));
     await user.press(await screen.findByTestId('showSummaryBlockkwhPrice'));
-    await waitFor(async () => expect(visibleOf((await storedLayout())?.summary)).toEqual(['chart', 'count', 'time', 'energy', 'cost', 'kwhPrice']));
     await user.press(screen.getByTestId('addSummaryBlockSheetCloseButton'));
     await closeLayoutPage(user);
+    expect(visibleOf((await storedLayout()).summary)).toEqual(['chart', 'count', 'time', 'energy', 'cost', 'kwhPrice']);
 
     const summary = screen.getByTestId('yearSummary');
     // au tarif unique, chaque kWh coûte 0,20 €
@@ -226,12 +232,11 @@ test('history layout: month header and month view', async () => {
     fireEvent(screen.getByTestId('layoutMonthCount'), 'valueChange', false);
     fireEvent(screen.getByTestId('layoutMonthSwitchenergy'), 'valueChange', false);
     fireEvent(screen.getByTestId('layoutMonthToggle'), 'valueChange', false);
-    await waitFor(async () => expect(await storedLayout()).toMatchObject({
+    await closeLayoutPage(user);
+    expect(await storedLayout()).toMatchObject({
         monthHeader: { hidden: ['energy'], showCount: false },
         monthContent: { showDays: true, showToggle: false },
-    }));
-
-    await closeLayoutPage(user);
+    });
     expect(screen.queryByTestId('chargeIndexCount')).toBeNull();
     expect(screen.queryByTestId('chargeIndexEnergyRecovered')).toBeNull();
     expect(screen.getAllByTestId('chargeIndexTimeCharged').length).toBeGreaterThan(0);
@@ -251,12 +256,16 @@ test('history layout: month header and month view', async () => {
     // vue liste ; la durée remonte avant l'énergie (action du lecteur d'écran), puis l'en-tête revient à sa disposition par défaut
     await openLayoutPage(user);
     await user.press(screen.getByTestId('layoutMonthViewlist'));
-    await waitFor(async () => expect((await storedLayout())?.monthContent.showDays).toBe(true));
+    // l'aperçu montre déjà la vue choisie, l'historique (dessous) pas encore
+    await waitFor(() => expect(screen.getAllByTestId('monthBars', { includeHiddenElements: true })).toHaveLength(1));
     fireEvent(screen.getByTestId('layoutMonthHandletime'), 'accessibilityAction', { nativeEvent: { actionName: 'moveUp' } });
-    await waitFor(async () => expect((await storedLayout())?.monthHeader.order.slice(0, 2)).toEqual(['time', 'energy']));
-    await user.press(screen.getByTestId('layoutMonthReset'));
-    await waitFor(async () => expect((await storedLayout())?.monthHeader).toEqual({ order: ['energy', 'time', 'cost'], hidden: [], showCount: true }));
     await closeLayoutPage(user);
+    expect((await storedLayout()).monthHeader.order.slice(0, 2)).toEqual(['time', 'energy']);
+    expect((await storedLayout()).monthContent.showDays).toBe(true);
+    await openLayoutPage(user);
+    await user.press(screen.getByTestId('layoutMonthReset'));
+    await closeLayoutPage(user);
+    expect((await storedLayout()).monthHeader).toEqual({ order: ['energy', 'time', 'cost'], hidden: [], showCount: true });
     expect(screen.getAllByTestId('monthBars').length).toBeGreaterThan(0);
 });
 
@@ -272,7 +281,6 @@ test('history layout: charge card editor, block settings, hidden blocks and pres
     await user.press(screen.getByTestId('pressChargeBlockCardpower'));
     await user.press(await screen.findByTestId('chargeBlockSizelarge'));
     await user.press(screen.getByTestId('chargeBlockMoveUp'));
-    await waitFor(async () => expect((await storedLayout())?.charge.sizes.power).toBe('large'));
     await user.press(screen.getByTestId('chargeBlockSheetCloseButton'));
 
     // la jauge passe en barre : elle devient un bloc de la grille
@@ -283,6 +291,7 @@ test('history layout: charge card editor, block settings, hidden blocks and pres
     expect(screen.getByTestId('chargeCardPresetdetailed').props.accessibilityState.selected).toBe(false);
 
     await closeLayoutPage(user);
+    expect((await storedLayout()).charge.sizes.power).toBe('large');
     expect(screen.queryAllByTestId('kwhChargedText')).toHaveLength(0);
     expect(screen.queryAllByTestId('chargeLevelRing')).toHaveLength(0);
     expect(screen.getAllByTestId('chargeLevelBar').length).toBeGreaterThan(0);
@@ -326,7 +335,6 @@ test('history layout: size button and its menu (tap or long press)', async () =>
     expect(screen.getByTestId('chargeBlockSizeMenusmall').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('chargeBlockSizeMenularge')).toBeDefined();
     await user.press(screen.getByTestId('chargeBlockSizeMenumedium'));
-    await waitFor(async () => expect((await storedLayout())?.charge.sizes.energy).toBe('medium'));
     // la période n'a qu'une taille : pas de bouton
     expect(screen.queryByTestId('sizeChargeBlockCardperiod')).toBeNull();
 
@@ -334,18 +342,20 @@ test('history layout: size button and its menu (tap or long press)', async () =>
     await user.longPress(screen.getByTestId('sizeChargeBlockCardenergy'));
     expect(screen.getByTestId('chargeBlockSizeMenumedium').props.accessibilityState.selected).toBe(true);
     await user.press(screen.getByTestId('chargeBlockSizeMenuBackdrop'));
-    expect((await storedLayout())?.charge.sizes.energy).toBe('medium');
 
     // l'anneau agrandi devient la barre, et la barre réduite redevient l'anneau
     await user.press(screen.getByTestId('sizeChargeCardEditorRing'));
     await user.press(screen.getByTestId('chargeBlockSizeMenularge'));
     await waitFor(() => expect(screen.getByTestId('chargeBlockCardgauge')).toBeDefined());
     expect(screen.queryByTestId('chargeCardEditorRing')).toBeNull();
-    expect((await storedLayout())?.charge.gauge).toBe('bar');
+    await closeLayoutPage(user);
+    expect((await storedLayout()).charge).toMatchObject({ gauge: 'bar', sizes: { energy: 'medium' } });
+    await openLayoutPage(user);
     await user.press(screen.getByTestId('sizeChargeBlockCardgauge'));
     await user.press(screen.getByTestId('chargeBlockSizeMenuring'));
     await waitFor(() => expect(screen.getByTestId('chargeCardEditorRing')).toBeDefined());
-    expect((await storedLayout())?.charge.gauge).toBe('ring');
+    await closeLayoutPage(user);
+    expect((await storedLayout()).charge.gauge).toBe('ring');
 });
 
 test('history layout: the text size buttons scale the texts and icons of the cards', async () => {
@@ -356,14 +366,12 @@ test('history layout: the text size buttons scale the texts and icons of the car
 
     // un cran plus petit : c'est la plus petite taille, le bouton se désactive
     await user.press(screen.getByTestId('layoutTextSmaller'));
-    await waitFor(async () => expect((await storedLayout())?.textScale).toBe(0.85));
     expect(screen.getByTestId('layoutTextSmaller').props.accessibilityState?.disabled).toBe(true);
 
     await user.press(screen.getByTestId('layoutTextBigger'));
     await user.press(screen.getByTestId('layoutTextBigger'));
-    await waitFor(async () => expect((await storedLayout())?.textScale).toBe(1.15));
-
     await closeLayoutPage(user);
+    expect((await storedLayout()).textScale).toBe(1.15);
     expect(periodSize()).toBeCloseTo(baseSize * 1.15);
 });
 
@@ -380,4 +388,40 @@ test('history layout: the saved layout is applied at the next opening', async ()
     await waitFor(() => expect(screen.queryByTestId('yearSummary')).toBeNull());
     expect(screen.queryAllByTestId('endPercentage')).toHaveLength(0);
     expect(screen.getAllByTestId('chargePeriod').length).toBeGreaterThan(0);
+});
+
+test('history layout: leaving with unsaved changes asks what to do with them', async () => {
+    const user = await openHistory();
+    await openLayoutPage(user);
+    const back = () => user.press(screen.getByTestId('chargesHistoryLayoutBackButton'));
+    const isClosed = () => waitFor(() => expect(screen.queryByTestId('chargesHistoryLayoutView')).toBeNull());
+    const pressAlertButton = (index: number) => act(async () => jest.mocked(Alert.alert).mock.lastCall?.[2]?.[index].onPress?.());
+    const alertCount = jest.mocked(Alert.alert).mock.calls.length;
+
+    // un changement annulé à la main n'en est plus un : le retour quitte sans rien demander
+    fireEvent(screen.getByTestId('layoutShowSummary'), 'valueChange', false);
+    fireEvent(screen.getByTestId('layoutShowSummary'), 'valueChange', true);
+    await back();
+    await isClosed();
+    expect(Alert.alert).toHaveBeenCalledTimes(alertCount);
+
+    // « Quitter sans enregistrer » : l'historique ne change pas
+    await openLayoutPage(user);
+    fireEvent(screen.getByTestId('layoutShowSummary'), 'valueChange', false);
+    await back();
+    expect(Alert.alert).toHaveBeenCalledTimes(alertCount + 1);
+    expect(screen.getByTestId('chargesHistoryLayoutView')).toBeDefined();
+    await pressAlertButton(1);
+    await isClosed();
+    expect(await storedLayout()).toBeNull();
+    expect(screen.getByTestId('yearSummary')).toBeDefined();
+
+    // « Enregistrer »
+    await openLayoutPage(user);
+    fireEvent(screen.getByTestId('layoutShowSummary'), 'valueChange', false);
+    await back();
+    await pressAlertButton(2);
+    await isClosed();
+    expect((await storedLayout()).showSummary).toBe(false);
+    expect(screen.queryByTestId('yearSummary')).toBeNull();
 });

@@ -17,7 +17,6 @@ type Props = {
     readonly hideLabel: string;
     /** La carte glissée prend la place `toIndex` parmi les cartes affichées. */
     readonly onMove: (id: DetailCardId, toIndex: number) => void;
-    readonly onDrop: () => void;
     readonly onHide: (id: DetailCardId) => void;
     /** Début / fin d'un glissement (la page ne doit pas défiler pendant ce temps). */
     readonly onDraggingChange: (dragging: boolean) => void;
@@ -30,7 +29,7 @@ const GAP = cardSpacing.gap;
  * grandes sur toute la largeur, placées dans l'ordre dans la première place libre (`packGrid`).
  * Les cartes sont mesurées, puis posées en absolu ; tant que la largeur n'est pas connue, elles sont l'une sous l'autre.
  */
-function ChargeDetailGrid({ items, isArranging, hideLabel, onMove, onDrop, onHide, onDraggingChange }: Props): React.JSX.Element {
+function ChargeDetailGrid({ items, isArranging, hideLabel, onMove, onHide, onDraggingChange }: Props): React.JSX.Element {
     const [width, setWidth] = useState(0);
     // hauteur de chaque carte, avec la largeur à laquelle elle a été mesurée (une petite carte s'allonge si elle rétrécit)
     const [measures, setMeasures] = useState<Partial<Record<DetailCardId, { height: number; width: number }>>>({});
@@ -70,10 +69,7 @@ function ChargeDetailGrid({ items, isArranging, hideLabel, onMove, onDrop, onHid
     }, [ids, heights, width, onMove]);
 
     const onDragStart = useCallback(() => onDraggingChange(true), [onDraggingChange]);
-    const onDragEnd = useCallback(() => {
-        onDraggingChange(false);
-        onDrop();
-    }, [onDraggingChange, onDrop]);
+    const onDragEnd = useCallback(() => onDraggingChange(false), [onDraggingChange]);
 
     return (
         <View

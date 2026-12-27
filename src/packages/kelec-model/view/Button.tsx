@@ -113,7 +113,7 @@ const Button = (props: ButtonProps): React.JSX.Element => {
                         testID={'buttonIcon'}
                         name={icon}
                         size={spacerL}
-                        color={finalStyle.colors.iconTint}
+                        color={disabled ? finalStyle.colors.textDisabled : finalStyle.colors.iconTint}
                         style={text && iconPosition === 'end'
                             ? { position: 'absolute', right: 10 }
                             : { position: 'relative', marginRight: text ? spacerS : 0 }}

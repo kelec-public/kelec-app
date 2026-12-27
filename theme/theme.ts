@@ -99,8 +99,9 @@ const neutralButton: ButtonStyle = {
     colors: {
         ...whiteButton.colors,
         background: Palette.white,
-        backgroundDisabled: Palette.gray_300,
+        backgroundDisabled: Palette.gray_950,
         backgroundPressed: Palette.gray_950,
+        textDisabled: Palette.gray_600,
     },
     border: {
         color: Palette.gray_800,
@@ -161,6 +162,11 @@ const KDarkTheme = {
         primary: primaryButton,
         neutral: {
             ...neutralButton,
+            colors: {
+                ...neutralButton.colors,
+                backgroundDisabled: Palette.gray_300,
+                textDisabled: Palette.gray_700,
+            },
             border: undefined,
         },
         delete: redButton,

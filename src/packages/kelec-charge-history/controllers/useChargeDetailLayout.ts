@@ -1,28 +1,30 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChargeDetailLayout, DEFAULT_DETAIL_LAYOUT, DetailCardId } from "../models/ChargeDetailLayout";
 import { ChargeDetailLayoutRepository } from "../services/chargeDetailLayoutRepository";
 import { hideCard, hiddenCards, isDefaultLayout, moveCard, showCard, visibleCards } from "../services/detailGrid";
+import { isSameLayout } from "../services/sameLayout";
 
 /**
  * Disposition des cartes du détail d'une charge (commune à toutes les charges) et mode « disposition » :
- * déplacer (`move` pendant le glissement, enregistré au dépôt par `drop`), masquer, remettre, réinitialiser.
- * `available` : cartes que cette charge peut afficher.
+ * déplacer, masquer, remettre, réinitialiser. En mode disposition, les changements sont un brouillon, enregistré par `save`
+ * et abandonné par `stopArranging`. `available` : cartes que cette charge peut afficher.
  */
 export function useChargeDetailLayout(available: readonly DetailCardId[]) {
-    const [layout, setLayout] = useState<ChargeDetailLayout>(DEFAULT_DETAIL_LAYOUT);
-    const [isArranging, setIsArranging] = useState(false);
-    const isMounted = useRef(true);
-    // dernière disposition, pour l'enregistrer au dépôt sans dépendre d'un rendu
-    const latest = useRef(layout);
-    latest.current = layout;
+    const [saved, setSaved] = useState<ChargeDetailLayout>(DEFAULT_DETAIL_LAYOUT);
+    // brouillon du mode disposition ; `null` hors de ce mode
+    const [draft, setDraft] = useState<ChargeDetailLayout | null>(null);
+    const layout = draft ?? saved;
 
     useEffect(() => {
-        isMounted.current = true;
+        let isMounted = true;
         ChargeDetailLayoutRepository.get().then(loaded => {
-            if (isMounted.current) setLayout(loaded);
+            if (!isMounted) return;
+            setSaved(loaded);
+            // mode ouvert avant la fin de la lecture, sans rien changer : il part de la disposition lue
+            setDraft(current => current === DEFAULT_DETAIL_LAYOUT ? loaded : current);
         });
         return () => {
-            isMounted.current = false;
+            isMounted = false;
         };
     }, []);
 
@@ -30,39 +32,35 @@ export function useChargeDetailLayout(available: readonly DetailCardId[]) {
     const hidden = useMemo(() => hiddenCards(layout, available), [layout, available]);
     const isDefault = useMemo(() => isDefaultLayout(layout, available), [layout, available]);
 
-    const persist = useCallback((next: ChargeDetailLayout) => {
-        latest.current = next;
-        setLayout(next);
-        ChargeDetailLayoutRepository.save(next);
+    /** Change le brouillon (sans effet hors du mode disposition). */
+    const edit = useCallback((change: (current: ChargeDetailLayout) => ChargeDetailLayout) => {
+        setDraft(current => current && change(current));
     }, []);
-
-    /** Pendant le glissement : la carte prend la place `toIndex` parmi les cartes affichées (pas encore enregistré). */
-    const move = useCallback((id: DetailCardId, toIndex: number) => {
-        setLayout(current => {
-            const shown = visibleCards(current, available);
-            if (shown.indexOf(id) === toIndex) return current;
-            const next = { ...current, order: moveCard(current.order, shown, id, toIndex) };
-            latest.current = next;
-            return next;
-        });
-    }, [available]);
-
-    /** Carte déposée : la disposition est enregistrée. */
-    const drop = useCallback(() => persist(latest.current), [persist]);
 
     return {
         visible,
         hidden,
         /** Cette charge s'affiche comme avec la disposition par défaut (rien à réinitialiser). */
         isDefault,
-        isArranging,
-        startArranging: useCallback(() => setIsArranging(true), []),
-        stopArranging: useCallback(() => setIsArranging(false), []),
-        move,
-        drop,
-        hide: useCallback((id: DetailCardId) => persist(hideCard(latest.current, id)), [persist]),
-        show: useCallback((id: DetailCardId) => persist(showCard(latest.current, id)), [persist]),
-        reset: useCallback(() => persist({ order: [...DEFAULT_DETAIL_LAYOUT.order], hidden: [] }), [persist]),
+        isArranging: draft !== null,
+        /** Le brouillon diffère de la disposition enregistrée. */
+        isDirty: draft !== null && !isSameLayout(draft, saved),
+        startArranging: () => setDraft(saved),
+        /** Quitte le mode disposition ; un brouillon non enregistré est perdu. */
+        stopArranging: () => setDraft(null),
+        save: () => {
+            setSaved(layout);
+            ChargeDetailLayoutRepository.save(layout);
+        },
+        /** La carte prend la place `toIndex` parmi les cartes affichées. */
+        move: useCallback((id: DetailCardId, toIndex: number) => edit(current => {
+            const shown = visibleCards(current, available);
+            if (shown.indexOf(id) === toIndex) return current;
+            return { ...current, order: moveCard(current.order, shown, id, toIndex) };
+        }), [available, edit]),
+        hide: useCallback((id: DetailCardId) => edit(current => hideCard(current, id)), [edit]),
+        show: useCallback((id: DetailCardId) => edit(current => showCard(current, id)), [edit]),
+        reset: useCallback(() => edit(() => ({ order: [...DEFAULT_DETAIL_LAYOUT.order], hidden: [] })), [edit]),
     };
 }
 

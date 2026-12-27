@@ -13,7 +13,8 @@ import ChargeLevelRing from "../ChargeLevelRing";
 import { useCardScale } from "../cardScale";
 import { ChargeBlockPreview } from "../card/ChargeCardBlocks";
 import SizeHandle from "../detail/SizeHandle";
-import BlockGridEditor, { SIZE_KEYS, Segments, SheetGroup } from "./BlockGridEditor";
+import Segments from "../../../kelec-model/view/Segments";
+import BlockGridEditor, { SIZE_KEYS, SheetGroup } from "./BlockGridEditor";
 
 type Props = {
     /** Charge de l'aperçu (la plus récente). */

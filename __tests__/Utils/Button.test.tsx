@@ -1,3 +1,4 @@
+import Color from "color";
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
@@ -93,6 +94,13 @@ describe('Button - Light theme', () => {
         const expected = themes.getLight().buttons.primary;
         const textStyle = StyleSheet.flatten(getByTestId('buttonText').props.style);
         expect(textStyle).toMatchObject({ color: expected.colors.textDisabled });
+        const iconProps = getByTestId('buttonIcon').props;
+        expect(iconProps.color ?? StyleSheet.flatten(iconProps.style)?.color).toBe(expected.colors.textDisabled);
+    });
+
+    test.each(['getLight', 'getDark'] as const)('a disabled neutral button stays readable (%s)', getTheme => {
+        const { backgroundDisabled, textDisabled } = themes[getTheme]().buttons.neutral.colors;
+        expect(Color(textDisabled).contrast(Color(backgroundDisabled as string))).toBeGreaterThan(3);
     });
 });
 
