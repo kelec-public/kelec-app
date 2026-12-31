@@ -10,6 +10,8 @@ export function createHvacSource(carModel: CarModel, account: Account): HvacSour
         case CarMaker.ALPINE:
         case CarMaker.DACIA:
         case CarMaker.RENAULT:
+        // Nissan uses the same Kamereon response formats, through the generic `Account` methods.
+        case CarMaker.NISSAN:
             return new RenaultHvacSource(account, carModel.getVin());
         case CarMaker.HYUNDAI:
             return new HyundaiHvacSource(account, carModel.getVin());

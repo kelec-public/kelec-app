@@ -12,6 +12,8 @@ export function createChargesSource(carModel: CarModel, account: Account): Charg
         case CarMaker.ALPINE:
         case CarMaker.DACIA:
         case CarMaker.RENAULT:
+        // Nissan uses the same Kamereon response formats, through the generic `Account` methods.
+        case CarMaker.NISSAN:
             return new RenaultChargesSource(account, carModel.getVin());
         default:
             return null;

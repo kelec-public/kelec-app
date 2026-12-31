@@ -28,6 +28,7 @@ les clients d'API Renault, l'app Wear OS. Hyundai reste hors périmètre (le wid
 | Sujet | Décision |
 |---|---|
 | Hyundai | **Hors périmètre** : le widget Android ne gère toujours que Renault group et la démo. |
+| Nissan | **Hors périmètre**, comme Hyundai (`CarMaker.UNKNOWN`) : voir [nissan.md](./nissan.md). |
 | Rendu du widget | **Jetpack Glance** (Compose) depuis l'ajout des tailles 2x2 / 4x2 et des widgets Tempo (8 octobre 2026). Le receiver `KelecMainWIdget` est gardé (il hérite de `GlanceAppWidgetReceiver`) : les widgets déjà posés restent. |
 | Stockage chiffré | **Inchangé** : `EncryptedSharedPreferences` (`security-crypto`), fichier `DATA`, partagé avec les données en clair. |
 | Vérification | Pas de build Gradle pendant le refactor : jest et `tsc`. La compilation et les tests sur appareil sont faits à la fin. |
@@ -239,6 +240,7 @@ Tous les modules natifs de l'app sont des Turbo Modules (nouvelle architecture) 
 Même nom et mêmes méthodes que sur iOS, toutes en promesses :
 `setData`, `getData` (`null` si absente), `setCryptedData`, `getCryptedData` (`null` si absente ou illisible),
 `clearCryptedData`, `refreshWidgets`. Une série de `setData` ne recharge le widget qu'une fois (après 0,5 s).
+`sha256Base64Url` est synchrone (`MessageDigest`) : elle calcule le challenge PKCE de la connexion Nissan.
 `NativeLanguage.getLanguage()` (synchrone) reste à part.
 
 ## App Wear OS (`:wear`)

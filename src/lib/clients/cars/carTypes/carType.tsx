@@ -75,8 +75,13 @@ class CarType {
         this.battery.size = batterySize;
     }
 
+    /** true when the user enters the charging limit by hand. A Nissan doesn't report its limit, and the power estimate needs one. */
+    private hasCustomChargingLimit(): boolean {
+        return AUTHORISED_MODELS.includes(this.model.name as CarAvailableModels) || this.brand.name === CarMaker.NISSAN;
+    }
+
     shouldDisplayChargingLimit(): boolean {
-        return (AUTHORISED_MODELS.includes(this.model.name as CarAvailableModels) || this.brand.name === CarMaker.HYUNDAI);
+        return this.hasCustomChargingLimit() || this.brand.name === CarMaker.HYUNDAI;
     }
 
     getBatterySize(): number {
@@ -85,7 +90,7 @@ class CarType {
 
     getChargingLimit(): number {
         // if custom charging limit is allowed
-        if (AUTHORISED_MODELS.includes(this.model.name as CarAvailableModels)) {
+        if (this.hasCustomChargingLimit()) {
             return this.chargingLimit ?? 100;
         }
 

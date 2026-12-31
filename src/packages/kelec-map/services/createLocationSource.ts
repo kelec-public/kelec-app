@@ -12,6 +12,8 @@ export function createLocationSource(carModel: CarModel, account: Account): Loca
         case CarMaker.ALPINE:
         case CarMaker.DACIA:
         case CarMaker.RENAULT:
+        // Nissan uses the same Kamereon response formats, through the generic `Account` methods.
+        case CarMaker.NISSAN:
             return new RenaultLocationSource(account, carModel.getVin());
         case CarMaker.HYUNDAI:
             return new HyundaiLocationSource(carModel.getVin());

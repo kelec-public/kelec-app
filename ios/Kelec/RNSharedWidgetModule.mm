@@ -82,4 +82,9 @@
   resolve(nil);
 }
 
+- (NSString *)sha256Base64Url:(NSString *)value
+{
+  return [RNSharedWidget sha256Base64Url:value];
+}
+
 @end

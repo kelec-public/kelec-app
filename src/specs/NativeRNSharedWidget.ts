@@ -2,7 +2,7 @@ import type { TurboModule } from "react-native";
 import { TurboModuleRegistry } from "react-native";
 
 /**
- * Stockage partagé avec les widgets, l'intent Siri et la montre (Turbo Module, spec du codegen : `codegenConfig` de package.json).
+ * Stockage partagé avec les widgets, l'intent Siri et la montre, et hachage SHA-256 (PKCE de la connexion Nissan) (Turbo Module, spec du codegen : `codegenConfig` de package.json).
  * iOS : ios/Kelec/RNSharedWidgetModule.mm (logique dans RNSharedWidget.swift). Android : android/.../bridge/RNSharedWidget.kt.
  * Ne pas renommer le module ni les méthodes : les deux plateformes doivent garder les mêmes noms.
  */
@@ -15,6 +15,8 @@ export interface Spec extends TurboModule {
     getCryptedData(key: string): Promise<string | null>;
     clearCryptedData(key: string): Promise<void>;
     refreshWidgets(): Promise<void>;
+    /** SHA-256 of `value` (UTF-8), in base64url without padding. Synchronous. */
+    sha256Base64Url(value: string): string;
 }
 
 /** null dans les tests (module absent). */

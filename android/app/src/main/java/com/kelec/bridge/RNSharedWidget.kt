@@ -2,6 +2,7 @@ package com.kelec.bridge
 
 import android.os.Handler
 import android.os.Looper
+import android.util.Base64
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.kelec.KelecMainWIdget
@@ -10,6 +11,7 @@ import com.kelec.shared.SharedStore
 import com.kelec.shared.StorageKey
 import com.kelec.shortcuts.CarShortcuts
 import com.kelec.specs.NativeRNSharedWidgetSpec
+import java.security.MessageDigest
 
 /**
  * Turbo Module du stockage partagé avec le widget (spec : src/specs/NativeRNSharedWidget.ts). Même nom et mêmes méthodes
@@ -67,6 +69,12 @@ class RNSharedWidget(reactContext: ReactApplicationContext) : NativeRNSharedWidg
         KelecMainWIdget.requestUpdate(reactApplicationContext)
         promise.resolve(null)
     }
+
+    override fun sha256Base64Url(value: String): String =
+        Base64.encodeToString(
+            MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)),
+            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP,
+        )
 
     private companion object {
         const val RELOAD_DELAY_MS = 500L

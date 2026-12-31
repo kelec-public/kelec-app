@@ -21,6 +21,12 @@ test("pas de limite lue : libre si le modèle la gère, cachée sinon", () => {
     expect(chargingLimitMode(form('megane_e_tech', false), null)).toBe('hidden');
 });
 
+test('Nissan : free for every model, because the car does not report its limit', () => {
+    const nissan = { ...form('micra_ev'), brand: { label: 'Nissan', value: 'nissan' } as any };
+    expect(chargingLimitMode(nissan, null)).toBe('editable');
+    expect(chargingLimitMode({ ...nissan, battery: null }, null)).toBe('hidden');
+});
+
 test('date de mise à jour de la limite : undefined si absente ou illisible', () => {
     expect(chargingLimitUpdatedAt('2025-04-18T06:51:09Z')).toEqual(new Date('2025-04-18T06:51:09Z'));
     expect(chargingLimitUpdatedAt(undefined)).toBeUndefined();

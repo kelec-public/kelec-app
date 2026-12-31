@@ -1,5 +1,6 @@
 import UserAccount from "../../../lib/clients/accounts/userAccount";
 import Account from "../../../lib/clients/accounts/account";
+import { NissanSession } from "../../../lib/clients/carMakers/nissan/nissanSession";
 import { RenaultCredentials } from "../../../lib/clients/carMakers/renaultCredentials";
 import { AccountRepository } from "./accountRepository";
 
@@ -68,6 +69,7 @@ export class GarageService {
         if (!account) return;
 
         await RenaultCredentials.clearCredentials(account.getEmail());
+        await NissanSession.clear(account.getEmail());
         this.user.deleteACar(vin);
         await this.save();
     }

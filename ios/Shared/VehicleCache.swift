@@ -56,6 +56,8 @@ enum VehicleCache {
     case .HYUNDAI:
       guard let saved = load([HyundaiSaved].self, key: StorageKey.hyundaiCarsCache)?.first(where: { $0.vin == vin }) else { return nil }
       return HyundaiApiHandler(apiData: saved.hyundaiStatus)
+    case .NISSAN:
+      return nil
     case .DEMO:
       return DemoApiHandler(vin: vin)
     }

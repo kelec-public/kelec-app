@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CarFetchStatus, CarMaker } from "../clients/accounts/account";
 import ApiHandler from "../clients/apiHandlers/apiHandler";
 import HyundaiApiHandler from "../clients/apiHandlers/hyundaiApiHandler";
+import NissanApiHandler from "../clients/apiHandlers/nissanApiHandler";
 import RenaultApiHandler from "../clients/apiHandlers/renaultApiHandler";
 
 class StorageHandler {
@@ -28,6 +29,8 @@ class StorageHandler {
                 return new RenaultApiHandler();
             case CarMaker.HYUNDAI:
                 return new HyundaiApiHandler();
+            case CarMaker.NISSAN:
+                return new NissanApiHandler();
         };
     };
 

@@ -46,6 +46,8 @@ public func getCarMakerApiClient(usercar: UserCar) -> ApiClient{
     return apiClient
   case .HYUNDAI:
     return HyundaiApiClient(email: usercar.getEmail(), password: password, pin: usercar.pinCode ?? "")
+  case .NISSAN:
+    return NissanApiClient()
   case .DEMO:
     return DemoApiClient()
   }
