@@ -5,7 +5,7 @@ import CarModel from "../../../../lib/clients/cars/carModel";
 import SummaryCard from "./Elements/SummaryCard";
 import CarViewContext from "../../../../lib/Contexts/CarViewContext";
 import Account from "../../../../lib/clients/accounts/account";
-import FullScreenError, { getErrorMessage } from "../../../../FullScreenError";
+import FullScreenError, { getErrorMessage, getErrorText } from "../../../../FullScreenError";
 import FullScreenLoading from "../../../../FullScreenLoading";
 import ChargesSummaryCard from "../../../../packages/kelec-charge-history/views/ChargesSummaryCard";
 import { useChargesHistory } from "../../../../packages/kelec-charge-history/controllers/ChargesHistoryProvider";
@@ -123,12 +123,12 @@ function CarView({ carModel, navigation, account, pagerRef, isActivePage, tfaInP
                         <FullScreenLoading />
                     }
                     {(status == 'error') &&
-                        <FullScreenError message={errorMessage} />
+                        <FullScreenError message={errorMessage} carMaker={carModel.getCarmaker()} />
                     }
                     {status === 'loaded' && softError !== null && (
                         <SoftErrorBanner
                             errorKey={getErrorMessage(softError)}
-                            message={languageHandler.getTranslation(getErrorMessage(softError))}
+                            message={getErrorText(softError, languageHandler, carModel.getCarmaker())}
                             onDismiss={dismissSoftError}
                         />
                     )}

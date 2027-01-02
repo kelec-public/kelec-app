@@ -8,14 +8,18 @@ import { render, waitFor, act } from "@testing-library/react-native";
 
 jest.useFakeTimers();
 
-beforeEach(async () => {
-    jest.useFakeTimers();
+const storeCar = async (carMaker: CarMaker) => {
     await AsyncStorage.clear();
-    const car1 = new RenaultCar('vin1', 'model1', 'image1', CarMaker.RENAULT, 'AA0001AA');
-    const account: Account = new Account('email', 'passwod', CarMaker.RENAULT, car1);
+    const car1 = new RenaultCar('vin1', 'model1', 'image1', carMaker, 'AA0001AA');
+    const account: Account = new Account('email', 'passwod', carMaker, car1);
     const userAccount: UserAccount = new UserAccount([account]);
     await AsyncStorage.setItem('account', JSON.stringify(userAccount));
     await AsyncStorage.setItem('kelecNextGen', "true");
+};
+
+beforeEach(async () => {
+    jest.useFakeTimers();
+    await storeCar(CarMaker.RENAULT);
 });
 
 
@@ -52,14 +56,19 @@ test('should render view with account locked', async () => {
     });
 });
 
-test('should render view with unauthorized car request', async () => {
+test.each([
+    [CarMaker.RENAULT, 'MyRenault'],
+    [CarMaker.DACIA, 'MyDacia'],
+    [CarMaker.ALPINE, 'MyAlpine'],
+])('should name the pairing app of the brand when the car is not paired (%s)', async (carMaker, app) => {
+    await storeCar(carMaker);
     mockGetBatteryStatus.mockReturnValue({
         hasError: true,
         errorMessage: "err.func.not.connected"
     });
     const { getByTestId } = render(<App />);
     await waitFor(() => {
-        expect(getByTestId("errorMessage").props.children).toBe("L'accès aux données de ce véhicule n'est pas autorisé. Il faut d'abord l'appairer en utilisant l'application MyRenault.");
+        expect(getByTestId("errorMessage").props.children).toBe(`L'accès aux données de ce véhicule n'est pas autorisé. Il faut d'abord l'appairer en utilisant l'application ${app}.`);
     });
 });
 

@@ -4,6 +4,8 @@ import { useContext } from "react";
 import MainContext from "./lib/Contexts/MainContext";
 import { useTheme } from "@react-navigation/native";
 import ErrorIllustration from "./ErrorIllustration";
+import LanguageHandler from "./lib/model/localization/languageHandler";
+import { CarMaker } from "./lib/clients/accounts/account";
 
 const getErrorMessage = (message: string) => {
     switch (message) {
@@ -12,7 +14,7 @@ const getErrorMessage = (message: string) => {
         case "invalid_credentials":
             return "invalidCredentials";
         case "err.func.not.connected":
-            return "unauthorizedCarRequest";
+            return "unpairedCarRequest";
         case "err.func.wired.overloaded":
             return "tooManyRequests";
         case "err.func.privacy.on":
@@ -28,13 +30,28 @@ const getErrorMessage = (message: string) => {
             return message;
     }
 };
+
+/** Application du constructeur dans laquelle la voiture doit être appairée. */
+const PAIRING_APP: Partial<Record<CarMaker, string>> = {
+    [CarMaker.RENAULT]: 'MyRenault',
+    [CarMaker.DACIA]: 'MyDacia',
+    [CarMaker.ALPINE]: 'MyAlpine',
+};
+
+/** Texte traduit de l'erreur, avec le nom de l'application qui correspond à la marque de la voiture. */
+const getErrorText = (message: string, languageHandler: LanguageHandler, carMaker: CarMaker = CarMaker.RENAULT): string =>
+    languageHandler.getTranslation(getErrorMessage(message))
+        .replace('{app}', PAIRING_APP[carMaker] ?? 'MyRenault');
+
 interface FullScreenErrorProps {
     readonly message: string;
+    /** Marque de la voiture concernée, si l'erreur vient d'une voiture. */
+    readonly carMaker?: CarMaker;
 }
 
 
 
-function FullScreenError({ message }: FullScreenErrorProps): React.JSX.Element {
+function FullScreenError({ message, carMaker }: FullScreenErrorProps): React.JSX.Element {
 
 
 
@@ -43,7 +60,7 @@ function FullScreenError({ message }: FullScreenErrorProps): React.JSX.Element {
     const errorKey = getErrorMessage(message);
     return <View testID="errorView" style={[styles.loadingSafeArea]} >
         <ErrorIllustration errorKey={errorKey} color={theme.colors.text} />
-        <Text testID="errorMessage" style={styles.message}>{languageHandler.getTranslation(errorKey)}</Text>
+        <Text testID="errorMessage" style={styles.message}>{getErrorText(message, languageHandler, carMaker)}</Text>
 
     </View>
 }
@@ -66,4 +83,4 @@ const styles = StyleSheet.create({
 });
 
 export default FullScreenError;
-export { getErrorMessage };
+export { getErrorMessage, getErrorText };
