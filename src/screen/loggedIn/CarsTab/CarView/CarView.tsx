@@ -123,7 +123,7 @@ function CarView({ carModel, navigation, account, pagerRef, isActivePage, tfaInP
                         <FullScreenLoading />
                     }
                     {(status == 'error') &&
-                        <FullScreenError message={errorMessage} carMaker={carModel.getCarmaker()} />
+                        <FullScreenError message={errorMessage} carMaker={carModel.getCarmaker()} accountEmail={account.getEmail()} />
                     }
                     {status === 'loaded' && softError !== null && (
                         <SoftErrorBanner

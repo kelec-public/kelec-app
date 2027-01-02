@@ -1,8 +1,8 @@
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, useWindowDimensions } from "react-native";
 import Text from "./screen/Common/CustomText";
 import { useContext } from "react";
 import MainContext from "./lib/Contexts/MainContext";
-import { useTheme } from "@react-navigation/native";
+import { cardSpacing, surfaces, useSurfaceColours } from "./packages/kelec-model/view/surfaces";
 import ErrorIllustration from "./ErrorIllustration";
 import LanguageHandler from "./lib/model/localization/languageHandler";
 import { CarMaker } from "./lib/clients/accounts/account";
@@ -47,40 +47,66 @@ interface FullScreenErrorProps {
     readonly message: string;
     /** Marque de la voiture concernée, si l'erreur vient d'une voiture. */
     readonly carMaker?: CarMaker;
+    /** E-mail du compte de la voiture, rappelé quand elle n'est pas appairée. */
+    readonly accountEmail?: string;
 }
 
+/** Largeur d'écran (en points) pour laquelle les tailles de texte ci-dessous sont prévues. */
+const REFERENCE_WIDTH = 390;
 
+/** Facteur appliqué aux textes selon la largeur de l'écran ; la taille de police du système s'y ajoute. */
+const textScaleFor = (screenWidth: number): number => Math.min(1.15, Math.max(0.85, screenWidth / REFERENCE_WIDTH));
 
-function FullScreenError({ message, carMaker }: FullScreenErrorProps): React.JSX.Element {
+const scaled = (fontSize: number, lineHeight: number, scale: number) => ({ fontSize: fontSize * scale, lineHeight: lineHeight * scale });
 
-
-
+function FullScreenError({ message, carMaker, accountEmail }: FullScreenErrorProps): React.JSX.Element {
     const { languageHandler } = useContext(MainContext);
-    const theme = useTheme();
+    const colours = useSurfaceColours();
+    const scale = textScaleFor(useWindowDimensions().width);
     const errorKey = getErrorMessage(message);
-    return <View testID="errorView" style={[styles.loadingSafeArea]} >
-        <ErrorIllustration errorKey={errorKey} color={theme.colors.text} />
-        <Text testID="errorMessage" style={styles.message}>{getErrorText(message, languageHandler, carMaker)}</Text>
-
-    </View>
+    const showAccount = errorKey === 'unpairedCarRequest' && !!accountEmail;
+    return (
+        <View testID="errorView" style={styles.container}>
+            <ErrorIllustration errorKey={errorKey} color={colours.text} size={112 * scale} />
+            <Text testID="errorMessage" style={[styles.message, scaled(15, 22, scale), { color: colours.text }]}>
+                {getErrorText(message, languageHandler, carMaker)}
+            </Text>
+            {showAccount && (
+                <View style={[styles.reminder, { backgroundColor: colours.card }]}>
+                    <Text testID="errorAccount" style={[styles.account, scaled(13, 19, scale), { color: colours.secondaryText }]}>
+                        {/* l'adresse a sa propre ligne, pour ne pas être coupée au milieu */}
+                        {languageHandler.getTranslation('accountReminder').replace(/\s*\{email\}/, () => `\n${accountEmail}`)}
+                    </Text>
+                </View>
+            )}
+        </View>
+    );
 }
 
 const styles = StyleSheet.create({
-    loadingSafeArea: {
-        flex: 1,
-        height: '100%',
+    container: {
+        flexGrow: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        padding: 15,
-        gap: 20
+        paddingHorizontal: cardSpacing.inset,
+        paddingVertical: cardSpacing.inset * 2,
+        gap: cardSpacing.gap,
     },
     message: {
-        fontSize: 15,
-        lineHeight: 21,
         textAlign: 'center',
-        maxWidth: 320,
-    }
+        maxWidth: 340,
+    },
+    reminder: {
+        ...surfaces.inset,
+        maxWidth: 340,
+        marginTop: 6,
+        paddingHorizontal: cardSpacing.inset,
+        paddingVertical: 10,
+    },
+    account: {
+        textAlign: 'center',
+    },
 });
 
 export default FullScreenError;
-export { getErrorMessage, getErrorText };
+export { getErrorMessage, getErrorText, textScaleFor };
