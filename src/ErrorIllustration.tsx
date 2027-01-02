@@ -12,7 +12,7 @@ type Illustration = 'unauthorizedCar' | 'serverError' | 'tooManyRequests' | 'pri
 
 // Keys are the translation keys returned by getErrorMessage.
 const illustrationByErrorKey: Record<string, Illustration> = {
-    unauthorizedCarRequest: 'unauthorizedCar',
+    unpairedCarRequest: 'unauthorizedCar',
     impossibleToConnectToServer: 'serverError',
     tooManyRequests: 'tooManyRequests',
     privacyModeOn: 'privacyMode',
